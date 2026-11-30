@@ -24,6 +24,7 @@ import { SettingsForm } from '@birdspotter/birding-core/SettingsForm.tsx';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
+import { followPersonAgain } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER } from './appIdentity.ts';
@@ -77,6 +78,11 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     setChosenPlace([lng, lat]);
   }
 
+  function lookNearPerson(): void {
+    setChosenPlace(null);
+    if (locationControl) followPersonAgain(locationControl);
+  }
+
   function changeSettings(next: BirdingSettings): void {
     setSettings(next);
     setIsSettingsSaved(writeSettings(storage, BIRDSPOTTER.settingsStorageKey, next));
@@ -105,17 +111,17 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           )}
           <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
-            <button
-              type="button"
-              className="birdspotter-look-here birding-on-map"
-              disabled={!map} onClick={lookAtMapCenter}>
-              Look here
-            </button>
+            <div className="birdspotter-look-here birding-on-map">
+              <button type="button" aria-describedby="birdspotter-look-here-hint" disabled={!map} onClick={lookAtMapCenter}>
+                Look here
+              </button>
+              <p id="birdspotter-look-here-hint">Move the map, then tap to see birds there</p>
+            </div>
           </MapFrame>
           {chosenPlace && (
             <div className="birdspotter-place" role="status">
               <p>The lists are around the place marked on the map.</p>
-              <button type="button" onClick={() => setChosenPlace(null)}>
+              <button type="button" onClick={lookNearPerson}>
                 Near me
               </button>
             </div>

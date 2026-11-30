@@ -47,6 +47,11 @@ export function startTracking(control: GeolocateControl): void {
   control.trigger();
 }
 
+/** Centers the map on the person and follows them again when they panned away; leaves location off when it is off. */
+export function followPersonAgain(control: GeolocateControl): void {
+  if (control._watchState === 'BACKGROUND') control.trigger();
+}
+
 /**
  * Follows the control's location watch, restores tracking on start, and restarts a stopped watch when the page is shown again.
  * @param control a control already added to the map
