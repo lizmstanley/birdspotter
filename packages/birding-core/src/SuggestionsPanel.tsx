@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DisclosureMarker } from './DisclosureMarker.tsx';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { ebirdChecklistUrl, type EbirdObservation } from './ebird.ts';
 import { ListSearch } from './ListSearch.tsx';
@@ -32,8 +33,11 @@ function HotspotSpecies({ species, notableSpecies }: HotspotSpeciesProps) {
   if (species.length === 0) return <>No species reported here in that time</>;
   const byName = [...species].sort((a, b) => a.comName.localeCompare(b.comName));
   return (
-    <details className="birding-hotspot-species">
-      <summary>{species.length} species reported here</summary>
+    <details className="birding-hotspot-species birding-disclosure">
+      <summary>
+        <DisclosureMarker />
+        {species.length} species reported here
+      </summary>
       <ul>
         {byName.map((sighting) => (
           <li key={sighting.speciesCode}>

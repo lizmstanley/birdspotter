@@ -6,6 +6,7 @@ import {
   type EbirdObservation,
 } from './ebird.ts';
 import { directionsUrl } from './directions.ts';
+import { DisclosureMarker } from './DisclosureMarker.tsx';
 import { DirectionsIcon } from './icons.tsx';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { formatDistance, type NearbyRow, type Place } from './nearby.ts';
@@ -42,9 +43,7 @@ export function SightingRow({ row, isNotable, now, distanceUnit, places }: Sight
             aria-label={`${report}. Every place reported`}
             onClick={() => setIsPlacesOpen(!isPlacesOpen)}
           >
-            <span className="birding-places-arrow" aria-hidden="true">
-              ▶
-            </span>
+            <DisclosureMarker />
             {report}
           </button>
         ) : (

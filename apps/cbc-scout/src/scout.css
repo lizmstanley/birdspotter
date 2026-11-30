@@ -331,13 +331,6 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-.scout-stretches summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
 .scout-stretches ul {
   margin: 0;
   padding: 0;
