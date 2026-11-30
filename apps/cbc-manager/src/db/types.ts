@@ -191,10 +191,6 @@ export interface PartyRoute {
   readonly route_geojson: MultiLineString;
 }
 
-export interface SeasonParty extends Party {
-  readonly count_year: number;
-}
-
 /** An area's effort for the season, summed over its parties. */
 export interface AreaPartyTotals {
   readonly area: string;

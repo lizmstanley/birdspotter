@@ -60,11 +60,18 @@ function localTime(date: string, time: string): number | null {
   return Number.isNaN(at) ? null : at;
 }
 
-function amount(text: string): number | null {
+/** @returns hours or miles the parties table can hold, 0 for blank, or null when out of range or not a number */
+export function amountValue(text: string): number | null {
   const trimmed = text.trim();
   if (trimmed === '') return 0;
   const value = Number(trimmed);
   return Number.isFinite(value) && value >= 0 && value <= MAX_AMOUNT ? value : null;
+}
+
+/** @returns the participant count, or null when not a whole number from 1 to what the table holds */
+export function participantsValue(text: string): number | null {
+  const value = Number(text.trim());
+  return Number.isInteger(value) && value >= 1 && value <= MAX_PARTICIPANTS ? value : null;
 }
 
 /** @returns the party to save, or what the compiler must fix first */
@@ -74,16 +81,14 @@ export function partyFromForm(values: PartyFormValues, partyId: string, areaCode
   if (startTime === null || stopTime === null) return { problem: 'Enter the date and the start and stop times.' };
   if (stopTime < startTime) return { problem: 'The stop time is before the start time.' };
 
-  const participants = Number(values.participants.trim());
-  if (!Number.isInteger(participants) || participants < 1 || participants > MAX_PARTICIPANTS) {
-    return { problem: 'Participants must be a whole number, 1 or more.' };
-  }
+  const participants = participantsValue(values.participants);
+  if (participants === null) return { problem: 'Participants must be a whole number, 1 or more.' };
 
-  const carHours = amount(values.carHours);
-  const footHours = amount(values.footHours);
-  const feederHours = amount(values.feederHours);
-  const carMiles = amount(values.carMiles);
-  const footMiles = amount(values.footMiles);
+  const carHours = amountValue(values.carHours);
+  const footHours = amountValue(values.footHours);
+  const feederHours = amountValue(values.feederHours);
+  const carMiles = amountValue(values.carMiles);
+  const footMiles = amountValue(values.footMiles);
   if (carHours === null || footHours === null || feederHours === null || carMiles === null || footMiles === null) {
     return { problem: 'Hours and miles must be numbers from 0 to 99999.99.' };
   }

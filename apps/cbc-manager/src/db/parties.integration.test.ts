@@ -146,54 +146,35 @@ test('a circle lists its seasons newest first', async () => {
   assert.deepEqual(await db.getSeasons(CIRCLE), [season + 1, season]);
 });
 
+function seasonOf(client: PGlite, partyId: string): Promise<unknown> {
+  return scalar(client, 'SELECT count_year FROM public.parties WHERE party_id = $1', [partyId]);
+}
+
 test('a party saved in an earlier season stays out of the current season', async () => {
   const { db, client } = await dbWithCircle();
   const season = await currentSeason(client);
   await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
 
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'), null);
+  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'));
 
   assert.deepEqual(await db.getCurrentParties(CIRCLE), []);
-  assert.equal((await db.findParty(CIRCLE, 'a'))?.count_year, season);
+  assert.equal(await seasonOf(client, 'a'), season);
 });
 
-test('saving a party in another season moves it there instead of adding it twice', async () => {
+test('a party for a season the circle does not have is refused and adds nothing', async () => {
   const { db, client } = await dbWithCircle();
   const season = await currentSeason(client);
-  await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z'));
-  await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
 
-  await db.savePartyInSeason(CIRCLE, season + 1, party('a', '2B', '2026-12-19T07:00:00Z', { participants: 4 }), null);
-
-  assert.deepEqual(
-    (await db.getCurrentParties(CIRCLE)).map((p) => [p.party_id, p.area_code, p.participants]),
-    [['a', '2B', 4]]
-  );
-  assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM public.parties WHERE party_id = 'a'`), 1);
-});
-
-test('a party for a season the circle does not have is refused and the saved party stays', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z'));
-
-  await assert.rejects(db.savePartyInSeason(CIRCLE, season + 5, party('a', '1A', '2026-12-19T07:00:00Z'), null));
-  assert.equal((await db.findParty(CIRCLE, 'a'))?.count_year, season);
+  await assert.rejects(db.savePartyInSeason(CIRCLE, season + 5, party('a', '1A', '2026-12-19T07:00:00Z')));
+  assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.parties'), 0);
 });
 
 test('a pasted party for an area the circle does not have is refused, and no area is added', async () => {
   const { db, client } = await dbWithCircle();
   const season = await currentSeason(client);
 
-  await assert.rejects(db.savePartyInSeason(CIRCLE, season, party('a', '9Z', '2026-12-19T07:00:00Z'), null));
+  await assert.rejects(db.savePartyInSeason(CIRCLE, season, party('a', '9Z', '2026-12-19T07:00:00Z')));
   assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM public.areas WHERE code = '9Z'`), 0);
-});
-
-test('a party ID is found only in its own circle', async () => {
-  const { db } = await dbWithCircle();
-  await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z'));
-
-  assert.equal(await db.findParty('MNBL', 'a'), null);
 });
 
 const ROUTE: MultiLineString = {
@@ -215,12 +196,14 @@ function routeOf(client: PGlite, partyId: string): Promise<unknown> {
   return scalar(client, 'SELECT route_geojson FROM public.parties WHERE party_id = $1', [partyId]);
 }
 
-test('a party added by hand has no route', async () => {
+test('a party added by hand or pasted has no route', async () => {
   const { db, client } = await dbWithCircle();
+  const season = await currentSeason(client);
 
   await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z'));
+  await db.savePartyInSeason(CIRCLE, season, party('b', '1A', '2026-12-19T07:00:00Z'));
 
-  assert.equal(await routeOf(client, 'a'), null);
+  assert.deepEqual([await routeOf(client, 'a'), await routeOf(client, 'b')], [null, null]);
 });
 
 test('fixing a party totals by hand keeps its route', async () => {
@@ -230,19 +213,6 @@ test('fixing a party totals by hand keeps its route', async () => {
 
   await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z', { car_miles: 12 }));
 
-  assert.deepEqual(await routeOf(client, 'a'), ROUTE);
-});
-
-test('a party moved to another season keeps its route', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  await db.saveParty(CIRCLE, party('a', '1A', '2026-12-19T07:00:00Z'));
-  await setRoute(client, 'a', ROUTE);
-  await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
-
-  await db.savePartyInSeason(CIRCLE, season + 1, party('a', '1A', '2026-12-19T07:00:00Z'), null);
-
-  assert.equal((await db.findParty(CIRCLE, 'a'))?.count_year, season + 1);
   assert.deepEqual(await routeOf(client, 'a'), ROUTE);
 });
 
@@ -265,48 +235,17 @@ test('a route that is not a MultiLineString is refused', async () => {
   assert.equal(await routeOf(client, 'a'), null);
 });
 
-test('a pasted party saves its route, and the season lists it', async () => {
+test('the season routes list parties with a route in the current season only', async () => {
   const { db, client } = await dbWithCircle();
   const season = await currentSeason(client);
-
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'), ROUTE);
+  await db.saveParty(CIRCLE, party('old', '1A', '2025-12-20T07:00:00Z'));
+  await setRoute(client, 'old', ROUTE);
+  await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
+  await db.savePartyInSeason(CIRCLE, season + 1, party('routed', '2B', '2026-12-19T07:00:00Z'));
+  await setRoute(client, 'routed', ROUTE);
+  await db.savePartyInSeason(CIRCLE, season + 1, party('by-hand', '1A', '2026-12-19T07:00:00Z'));
 
   assert.deepEqual(await db.getCurrentPartyRoutes(CIRCLE), [
-    { party_id: 'a', area_code: '1A', start_time: Date.parse('2026-12-19T07:00:00Z'), route_geojson: ROUTE },
+    { party_id: 'routed', area_code: '2B', start_time: Date.parse('2026-12-19T07:00:00Z'), route_geojson: ROUTE },
   ]);
-});
-
-test('pasting a party again with a route replaces its route', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  const longer: MultiLineString = { type: 'MultiLineString', coordinates: [...ROUTE.coordinates, [[-86.46, 39.13], [-86.45, 39.14]]] };
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'), ROUTE);
-
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'), longer);
-
-  assert.deepEqual(await routeOf(client, 'a'), longer);
-});
-
-test('pasting a party again with no route keeps its route', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z'), ROUTE);
-
-  await db.savePartyInSeason(CIRCLE, season, party('a', '1A', '2026-12-19T07:00:00Z', { car_miles: 40 }), null);
-
-  assert.deepEqual(await routeOf(client, 'a'), ROUTE);
-});
-
-test('the season routes leave out parties with no route and parties of other seasons', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  await db.savePartyInSeason(CIRCLE, season, party('old', '1A', '2025-12-20T07:00:00Z'), ROUTE);
-  await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
-  await db.savePartyInSeason(CIRCLE, season + 1, party('routed', '2B', '2026-12-19T07:00:00Z'), ROUTE);
-  await db.savePartyInSeason(CIRCLE, season + 1, party('by-hand', '1A', '2026-12-19T07:00:00Z'), null);
-
-  assert.deepEqual(
-    (await db.getCurrentPartyRoutes(CIRCLE)).map((r) => r.party_id),
-    ['routed']
-  );
 });

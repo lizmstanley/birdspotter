@@ -91,10 +91,8 @@ export function TabContent(props: Props) {
       return (
         <div className="stack">
           <PastePartyCard
-            circleCode={circle.code}
             areas={data.areas}
             seasons={data.seasons}
-            onFindParty={areaActions.findParty}
             onSave={areaActions.savePastedParty}
           />
           <AwaitingResultsPage

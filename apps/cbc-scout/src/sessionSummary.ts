@@ -1,4 +1,3 @@
-import { partyCodeLine, type PartyEffort } from '@birdspotter/cbc-manager/services/partyCode.ts';
 import { DISTANCE_UNIT_NAMES, fromMiles, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import type { CountSession, TravelMode } from './countSession.ts';
 import type { SessionTotals } from './sessionStretches.ts';
@@ -29,29 +28,11 @@ export function formatDistanceAmount(miles: number, unit: DistanceUnit): string 
 
 /** A phone records one party. */
 const PARTIES_PER_COUNT = 1;
-/** A field party does no feeder watching; the party code keeps the field for parties the compiler enters. */
-const FEEDER_HOURS = 0;
-
-function partyEffort(session: StoppedSession, totals: SessionTotals): PartyEffort {
-  const { circleCode, areaCode } = session;
-  return {
-    partyId: session.partyId,
-    area: circleCode && areaCode ? { circleCode, areaCode } : null,
-    startTime: session.startTime,
-    stopTime: session.stopTime,
-    participants: session.participants,
-    carHours: totals.carHours,
-    footHours: totals.footHours,
-    feederHours: FEEDER_HOURS,
-    carMiles: totals.carMiles,
-    footMiles: totals.footMiles,
-    route: session.tracks.map((track) => track.map((point) => [point.lng, point.lat])),
-  };
-}
 
 /**
- * @param unit the unit the distance lines show and name; the party code carries miles whatever the unit
- * @returns the totals as plain text, with the count sheet's fields in its order, then the party code
+ * The circle manager reads these lines back (`pastedParty.ts`), so a change to a label or format changes both.
+ * @param unit the unit the distance lines show and name
+ * @returns the totals as plain text, with the count sheet's fields in its order
  */
 export function sessionSummaryText(session: StoppedSession, totals: SessionTotals, unit: DistanceUnit): string {
   const label = DISTANCE_LABELS[unit];
@@ -67,7 +48,6 @@ export function sessionSummaryText(session: StoppedSession, totals: SessionTotal
     `${label} by vehicle: ${formatDistanceAmount(totals.carMiles, unit)}`,
     `${label} by foot: ${formatDistanceAmount(totals.footMiles, unit)}`,
     ...(totals.gapMiles > 0 ? [gapNote(totals.gapMiles, unit)] : []),
-    partyCodeLine(partyEffort(session, totals)),
   ].join('\n');
 }
 
