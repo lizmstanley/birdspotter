@@ -19,6 +19,8 @@ import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
 import { ListSearch } from './ListSearch.tsx';
+import { isSightingsSkeletonShown } from './nearbyProgress.ts';
+import { SkeletonRows } from './SkeletonRows.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -174,13 +176,17 @@ export function NearbyPanel({
               {shown.regular.length === 0 && !data.isLoading && data.sightingsFetchedAt !== null && (
                 <p>{noRecentSightingsText(shown, search)}</p>
               )}
-              <RowGroups
-                rows={shown.regular}
-                titles={groupTitles}
-                renderRow={(row) =>
-                  renderSighting(row, false, { placesSource: regularPlaces, origin, isInRegion, now, distanceUnit })
-                }
-              />
+              {isSightingsSkeletonShown(origin, data) ? (
+                <SkeletonRows />
+              ) : (
+                <RowGroups
+                  rows={shown.regular}
+                  titles={groupTitles}
+                  renderRow={(row) =>
+                    renderSighting(row, false, { placesSource: regularPlaces, origin, isInRegion, now, distanceUnit })
+                  }
+                />
+              )}
             </>
           )}
         </>
