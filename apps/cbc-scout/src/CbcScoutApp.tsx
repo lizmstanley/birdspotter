@@ -6,6 +6,8 @@ import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
+import { ListsFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
+import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
 import { NearbyPanel, type GroupTitles } from '@birdspotter/birding-core/NearbyPanel.tsx';
 import type { AppScreen, Screen } from '@birdspotter/birding-core/screens.ts';
@@ -93,6 +95,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   const [locationControl, setLocationControl] = useState<GeolocateControl | null>(null);
   const live = useLiveLocation(locationControl, storage, CBC_SCOUT);
   const [chosenPanel, setPanel] = useState<Panel>('sightings');
+  const [layout, setLayout] = useState<MapLayout>('split');
   const area = activeArea?.data ?? null;
   // Notes belong to an area, so with none loaded the tab is gone and Sightings shows.
   const panel = chosenPanel === 'notes' && !area ? 'sightings' : chosenPanel;
@@ -153,53 +156,62 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         setError={setError}
         setNotice={setNotice}
         distanceUnit={settings.distanceUnit}
+        layout={layout}
+        onLayoutChange={setLayout}
       />
-      <div className="scout-tabs">
-        <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
-          Sightings
-        </button>
-        <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
-          Hotspots
-        </button>
-        {area && (
-          <button type="button" aria-pressed={panel === 'notes'} onClick={() => setPanel('notes')}>
-            Notes
-          </button>
+      <ListsFrame
+        layout={layout}
+        onLayoutChange={setLayout}
+        tabs={
+          <div className="scout-tabs">
+            <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
+              Sightings
+            </button>
+            <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
+              Hotspots
+            </button>
+            {area && (
+              <button type="button" aria-pressed={panel === 'notes'} onClick={() => setPanel('notes')}>
+                Notes
+              </button>
+            )}
+          </div>
+        }
+      >
+        {panel !== 'notes' && !ebirdApiKey && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
+        {panel === 'sightings' && ebirdApiKey && (
+          <NearbyPanel
+            isInRegion={isInArea}
+            groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
+            data={areaData}
+            live={live}
+            origin={live.position}
+            distanceUnit={settings.distanceUnit}
+            backDays={settings.backDays}
+            onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
+            refreshMinutes={settings.refreshMinutes}
+            onFixKey={() => setScreen('ebird-key')}
+          />
         )}
-      </div>
-      {panel !== 'notes' && !ebirdApiKey && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
-      {panel === 'sightings' && ebirdApiKey && (
-        <NearbyPanel
-          isInRegion={isInArea}
-          groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
-          data={areaData}
-          live={live}
-          origin={live.position}
-          distanceUnit={settings.distanceUnit}
-          backDays={settings.backDays}
-          onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
-          refreshMinutes={settings.refreshMinutes}
-          onFixKey={() => setScreen('ebird-key')}
-        />
-      )}
-      {panel === 'hotspots' && ebirdApiKey && (
-        <SuggestionsPanel
-          isInRegion={isInArea}
-          data={areaData}
-          live={live}
-          origin={live.position}
-          distanceUnit={settings.distanceUnit}
-          backDays={settings.backDays}
-          refreshMinutes={settings.refreshMinutes}
-          onFixKey={() => setScreen('ebird-key')}
-        />
-      )}
-      {panel === 'notes' && area && (
-        <section className="birding-panel scout-notes" aria-label="Notes">
-          <AreaDetails area={area} />
-          {!area.note && <p>No note from your compiler for this area.</p>}
-        </section>
-      )}
+        {panel === 'hotspots' && ebirdApiKey && (
+          <SuggestionsPanel
+            isInRegion={isInArea}
+            data={areaData}
+            live={live}
+            origin={live.position}
+            distanceUnit={settings.distanceUnit}
+            backDays={settings.backDays}
+            refreshMinutes={settings.refreshMinutes}
+            onFixKey={() => setScreen('ebird-key')}
+          />
+        )}
+        {panel === 'notes' && area && (
+          <section className="birding-panel scout-notes" aria-label="Notes">
+            <AreaDetails area={area} />
+            {!area.note && <p>No note from your compiler for this area.</p>}
+          </section>
+        )}
+      </ListsFrame>
       {screen && (
         <BirdingScreen
           screen={screen}

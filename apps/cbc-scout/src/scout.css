@@ -176,7 +176,6 @@ body,
 
 .scout-tabs {
   display: flex;
-  border-top: 1px solid var(--birding-border);
 }
 
 .scout-tabs button {

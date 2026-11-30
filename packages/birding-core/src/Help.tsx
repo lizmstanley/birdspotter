@@ -57,6 +57,12 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         and direction, and a <strong>Directions</strong> link. The dots stay with no signal for as long as the lists
         keep their data.
       </p>
+      <p>
+        The map and the lists share the screen. Tap <strong>Full map</strong> on the map to give the map the whole
+        screen, and tap it again to bring the lists back. Tap <strong>Full list</strong> beside the tabs to give the
+        lists the whole screen, and tap it again to bring the map back. The map keeps its place and zoom. Each time you
+        open {appName}, the map and the lists share the screen again.
+      </p>
 
       <h2>The eBird key</h2>
       <p>

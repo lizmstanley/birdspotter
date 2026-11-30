@@ -110,6 +110,79 @@ button {
   min-height: 0;
 }
 
+.birding-map-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.birding-lists {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The class display rules above would override the hidden attribute. */
+.birding-map-frame[hidden],
+.birding-lists[hidden] {
+  display: none;
+}
+
+.birding-lists-full {
+  flex: 1;
+}
+
+.birding-lists-full .birding-panel {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.birding-lists-head {
+  display: flex;
+  border-top: 1px solid var(--birding-border);
+}
+
+.birding-lists-head > :first-child {
+  flex: 1;
+}
+
+.birding-full-side {
+  color: var(--birding-text);
+  font-weight: 600;
+}
+
+.birding-full-side[aria-pressed='true'] {
+  color: var(--birding-accent);
+}
+
+.birding-full-map {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  border: 1px solid var(--birding-border);
+  border-radius: 6px;
+  background: var(--birding-surface);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 25%);
+}
+
+.birding-full-map[aria-pressed='true'] {
+  border: 2px solid var(--birding-accent);
+}
+
+.birding-full-list {
+  border: 0;
+  border-left: 1px solid var(--birding-border);
+  background: var(--birding-tab-bg);
+}
+
+.birding-full-list[aria-pressed='true'] {
+  background: var(--birding-bg);
+}
+
 .birding-install {
   display: flex;
   align-items: center;
