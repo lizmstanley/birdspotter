@@ -1,5 +1,4 @@
 import type { PGlite } from '@electric-sql/pglite';
-import type { MultiLineString } from 'geojson';
 import * as areas from './areas.ts';
 import * as backup from './backup.ts';
 import * as circles from './circles.ts';
@@ -27,7 +26,6 @@ import type {
   ReminderRow,
   RolloverOptions,
   SavedCircle,
-  SeasonParty,
 } from './types.ts';
 
 export class CbcDb {
@@ -155,12 +153,8 @@ export class CbcDb {
     return parties.saveParty(this.db, circleCode, party);
   }
 
-  savePartyInSeason(circleCode: string, season: number, party: Party, route: MultiLineString | null): Promise<void> {
-    return parties.savePartyInSeason(this.db, circleCode, season, party, route);
-  }
-
-  findParty(circleCode: string, partyId: string): Promise<SeasonParty | null> {
-    return parties.findParty(this.db, circleCode, partyId);
+  savePartyInSeason(circleCode: string, season: number, party: Party): Promise<void> {
+    return parties.savePartyInSeason(this.db, circleCode, season, party);
   }
 
   getSeasons(circleCode: string): Promise<number[]> {

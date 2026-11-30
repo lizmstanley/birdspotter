@@ -1,8 +1,7 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite';
-import type { MultiLineString } from 'geojson';
 import { ensureArea } from './areas.ts';
 import { NoCurrentSeasonError } from './errors.ts';
-import type { AreaPartyTotals, Party, PartyRoute, SeasonParty } from './types.ts';
+import type { AreaPartyTotals, Party, PartyRoute } from './types.ts';
 
 const PARTY_COLUMNS = `pt.party_id, pt.area_code,
        (EXTRACT(EPOCH FROM pt.start_time) * 1000)::FLOAT8 AS start_time,
@@ -58,34 +57,20 @@ export async function getCurrentPartyTotals(db: PGlite, circleCode: string): Pro
   ).rows;
 }
 
-/** @returns the party with this ID in any of the circle's seasons, or null */
-export async function findParty(db: PGlite, circleCode: string, partyId: string): Promise<SeasonParty | null> {
-  const res = await db.query<SeasonParty>(
-    `SELECT ${PARTY_COLUMNS}, pt.count_year
-     FROM public.parties pt
-     WHERE pt.circle_code = $1 AND pt.party_id = $2
-     ORDER BY pt.count_year DESC
-     LIMIT 1`,
-    [circleCode, partyId]
-  );
-  return res.rows[0] ?? null;
-}
-
-/** A null `route` keeps the route already saved, since a party code leaves out a route too large to fit. */
+/** Replaces the party with the same ID in `season`, keeping its route. */
 async function upsertParty(
-  tx: Transaction,
+  tx: Transaction | PGlite,
   circleCode: string,
   season: number,
   areaCode: string,
-  party: Party,
-  route: MultiLineString | null
+  party: Party
 ) {
   await tx.query(
     `INSERT INTO public.parties (
         circle_code, count_year, party_id, area_code, start_time, stop_time, participants,
-        car_hours, foot_hours, feeder_hours, car_miles, foot_miles, route_geojson
+        car_hours, foot_hours, feeder_hours, car_miles, foot_miles
      )
-     VALUES ($1, $2, $3, $4, to_timestamp($5 / 1000.0), to_timestamp($6 / 1000.0), $7, $8, $9, $10, $11, $12, $13::jsonb)
+     VALUES ($1, $2, $3, $4, to_timestamp($5 / 1000.0), to_timestamp($6 / 1000.0), $7, $8, $9, $10, $11, $12)
      ON CONFLICT (circle_code, count_year, party_id) DO UPDATE SET
         area_code = EXCLUDED.area_code,
         start_time = EXCLUDED.start_time,
@@ -95,8 +80,7 @@ async function upsertParty(
         foot_hours = EXCLUDED.foot_hours,
         feeder_hours = EXCLUDED.feeder_hours,
         car_miles = EXCLUDED.car_miles,
-        foot_miles = EXCLUDED.foot_miles,
-        route_geojson = COALESCE(EXCLUDED.route_geojson, public.parties.route_geojson)`,
+        foot_miles = EXCLUDED.foot_miles`,
     [
       circleCode,
       season,
@@ -110,7 +94,6 @@ async function upsertParty(
       party.feeder_hours,
       party.car_miles,
       party.foot_miles,
-      route === null ? null : JSON.stringify(route),
     ]
   );
 }
@@ -129,44 +112,16 @@ export async function saveParty(db: PGlite, circleCode: string, party: Party): P
     const season = current.rows[0]?.year;
     if (season === undefined) throw new NoCurrentSeasonError(circleCode);
     const areaCode = await ensureArea(tx, circleCode, party.area_code);
-    await upsertParty(tx, circleCode, season, areaCode, party, null);
+    await upsertParty(tx, circleCode, season, areaCode, party);
   });
 }
 
 /**
- * Saves the party in `season` of the circle, replacing the party with the same ID in whichever season holds it.
+ * Saves the party in `season` of the circle.
  * The area must be one of the circle's areas and the season one of its seasons; the foreign keys refuse others.
- * @param route replaces the party's route; null keeps the route already saved, in whichever season holds it
  */
-export async function savePartyInSeason(
-  db: PGlite,
-  circleCode: string,
-  season: number,
-  party: Party,
-  route: MultiLineString | null
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    await upsertParty(tx, circleCode, season, party.area_code, party, route);
-    await tx.query(
-      `UPDATE public.parties target
-       SET route_geojson = (
-         SELECT moved.route_geojson
-         FROM public.parties moved
-         WHERE moved.circle_code = $1 AND moved.party_id = $2 AND moved.count_year <> $3
-           AND moved.route_geojson IS NOT NULL
-         ORDER BY moved.count_year DESC
-         LIMIT 1
-       )
-       WHERE target.circle_code = $1 AND target.party_id = $2 AND target.count_year = $3
-         AND target.route_geojson IS NULL`,
-      [circleCode, party.party_id, season]
-    );
-    await tx.query('DELETE FROM public.parties WHERE circle_code = $1 AND party_id = $2 AND count_year <> $3', [
-      circleCode,
-      party.party_id,
-      season,
-    ]);
-  });
+export async function savePartyInSeason(db: PGlite, circleCode: string, season: number, party: Party): Promise<void> {
+  await upsertParty(db, circleCode, season, party.area_code, party);
 }
 
 export async function deleteParty(db: PGlite, circleCode: string, partyId: string): Promise<void> {

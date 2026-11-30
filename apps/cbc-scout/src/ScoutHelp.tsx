@@ -60,8 +60,7 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       </p>
       <p>
         After <strong>Stop</strong>, <strong>Share totals</strong> sends your party&apos;s line of the count sheet as
-        text. The last line, the party code, holds the same totals as a code, with your route: where you went,
-        without times, so the compiler can see which roads were covered.
+        text. Your route stays on the phone.
       </p>
       <p>
         When your compiler set a results email, the area link carries it, and <strong>Share totals</strong> opens a

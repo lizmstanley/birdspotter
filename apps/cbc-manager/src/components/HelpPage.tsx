@@ -221,11 +221,13 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
             the subject and the party&apos;s line of the count sheet as the body. The counter&apos;s own mail app
             sends it. <strong>Share another way</strong>, or an area link with no results email, sends the same
             text through the phone&apos;s share sheet, or copies it. Each distance
-            line names its unit, miles or km, as the counter set it in CBC Scout. The party code at the end
-            carries miles, so the web app records miles either way. Paste the
-            whole message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page
-            (click the Awaiting Results card), check what it read, and save it. The area&apos;s page sums the area&apos;s parties,
-            and <strong>Party Routes</strong> on the Map tab draws where each party went.
+            line names its unit, miles or km, as the counter set it in CBC Scout; the web app turns km into
+            miles. Paste the whole message under <strong>Add Party From CBC Scout</strong> on the Awaiting
+            Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
+            party, so if a party sent its totals twice, remove the older copy on the area&apos;s page. A message
+            missing a line the count sheet needs is refused, and the error names the line. The area&apos;s page
+            sums the area&apos;s parties. The route stays on the counter&apos;s phone, so a pasted party draws
+            nothing under <strong>Party Routes</strong> on the Map tab.
           </li>
           <li>
             <strong>Settings:</strong> in the menu, choose how often to check eBird for new sightings:

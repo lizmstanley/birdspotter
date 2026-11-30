@@ -62,7 +62,7 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
 ## Import boundaries
 
 - Allowed: CBC Scout imports core and web app. Birdspotter imports core only. Web app imports core. Core imports no app.
-- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/partyCode.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
+- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/pastedParty.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
 - `apps/cbc-manager/package.json` `exports` lists only those files. A new shared file needs an `exports` entry.
 - `eslint.config.js` `no-restricted-imports` enforces:
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
@@ -70,7 +70,7 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
   - Birdspotter: its block replaces the apps block. No PGlite, no relative import leaving `apps/birdspotter/`, no `@birdspotter/` package but the core.
   - Circle manager: its block replaces the apps block. May import PGlite and its own `src/db`. No relative path into another app, no `@birdspotter/` package but the core.
 - Lint sees only static imports. It misses `import()` and transitive imports. CBC Scout must never pull in `src/db`, PGlite, or a web app component through a service.
-- `areaShare.ts`, `importPreview.ts`, `audubonImport.ts`, `rosterSummary.ts` import `src/db` as `import type` only. A runtime import there puts PGlite into CBC Scout's build if Scout ever imports that service.
+- `areaShare.ts`, `importPreview.ts`, `audubonImport.ts`, `rosterSummary.ts`, `pastedParty.ts` import `src/db` as `import type` only. A runtime import there puts PGlite into CBC Scout's build if Scout ever imports that service.
 
 ## Build and deploy
 
@@ -101,12 +101,11 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
   - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in.
-- **Party code format** (`partyCode.ts`).
-  - Carries effort and route positions only. No species counts, point times, or links.
-  - `partyCodeLine` simplifies the route to fit `PARTY_CODE_MAX_LENGTH`, and drops it if the coarsest step still does not fit.
-  - Route lines pack with `packedLine.ts`, like the area outline.
-  - Shape change bumps `PARTY_CODE_FORMAT_VERSION`. Decoder rejects unknown versions with `UnsupportedPartyCodeVersionError`. Version 1 reader stays.
-  - Party ID stays the same each time one count is shared.
+- **Shared totals text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
+  - Plain text lines in the count sheet's order. No party code, route, or party ID.
+  - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.
+  - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.
+  - Each paste adds a party with a new ID.
 - **Storage names never change.** `idb://cbc-circle-manager-pgdata`, `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
 - **Shared `localStorage`.** All apps share one origin.
   - eBird key is `cbc_ebird_api_key` in every app.
