@@ -1,7 +1,5 @@
 :root {
   --birding-bar-color: #15803d;
-  --scout-info-bg: #e0f2fe;
-  --scout-info-text: #075985;
   --scout-notice-bg: #fef9c3;
   --scout-notice-text: #854d0e;
   --scout-invalid: #b91c1c;
@@ -14,8 +12,6 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --birding-bar-color: #14532d;
-    --scout-info-bg: #082f49;
-    --scout-info-text: #bae6fd;
     --scout-notice-bg: #422006;
     --scout-notice-text: #fef08a;
     --scout-invalid: #f87171;
@@ -58,11 +54,33 @@ body,
 }
 
 .scout-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 8px 16px;
-  background: var(--scout-info-bg);
-  color: var(--scout-info-text);
   font-weight: 600;
+}
+
+.scout-location svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.scout-location-inside {
+  background: var(--birding-success-bg);
+  color: var(--birding-success-text);
+}
+
+.scout-location-outside {
+  background: var(--scout-notice-bg);
+  color: var(--scout-notice-text);
+}
+
+.scout-location-waiting {
+  background: var(--birding-bg);
+  color: var(--birding-muted);
 }
 
 .scout-location-error {
