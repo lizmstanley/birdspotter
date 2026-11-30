@@ -52,7 +52,7 @@ function siteConfig(): UserConfig {
     build: {
       outDir: repoPath('./dist'),
       emptyOutDir: true,
-      rollupOptions: {
+      rolldownOptions: {
         input: [
           repoPath('./site/index.html'),
           repoPath('./site/cbc/index.html'),
