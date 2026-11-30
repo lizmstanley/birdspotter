@@ -23,7 +23,6 @@ const BASEMAP_BACKGROUND = '#f8f4f0';
 
 const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['#ffffff', '--birding-bar-color'],
-  ['--scout-info-text', '--scout-info-bg'],
   ['--scout-notice-text', '--scout-notice-bg'],
   ['--birding-error-text', '--scout-notice-bg'],
 ];

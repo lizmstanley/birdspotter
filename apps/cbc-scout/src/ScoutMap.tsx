@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import type { Feature, FeatureCollection, GeoJSON, Polygon } from 'geojson';
+import type { FeatureCollection, GeoJSON } from 'geojson';
 import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import type { DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import { MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
@@ -16,7 +17,8 @@ import { areaPausePrompt, isCountArea, shouldPauseOnOutside, type PromptDismissa
 import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
-import { areaStatusAt, areaStatusText, isInsideStatus, type AreaStatus } from './areaStatus.ts';
+import { isInsideStatus } from './areaStatus.ts';
+import { locationLine } from './locationLine.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures } from './routeLayers.ts';
 import type { SavedArea } from './savedAreas.ts';
@@ -80,22 +82,6 @@ interface ScoutMapProps {
   readonly mapLook: MapLook;
   readonly layout: MapLayout;
   readonly onLayoutChange: (layout: MapLayout) => void;
-}
-
-/** @returns the location line's text and whether it is an error, or null when there is nothing to say */
-function locationLine(
-  live: LiveLocation,
-  area: AreaLinkData | null,
-  circle: Feature<Polygon> | null,
-  settled: AreaStatus | null
-): { readonly text: string; readonly isError: boolean } | null {
-  if (live.error) return { text: live.error, isError: true };
-  if (!area || !circle || !live.isTracking) return null;
-  if (settled) return { text: areaStatusText(settled), isError: false };
-  if (!live.position) return { text: 'Finding your location…', isError: false };
-  // Until a fix is good enough to settle on, the line shows the latest one.
-  const [lng, lat] = live.position;
-  return { text: areaStatusText(areaStatusAt(area, circle, lng, lat)), isError: false };
 }
 
 /**
@@ -183,7 +169,8 @@ export function ScoutMap({
   return (
     <>
       {line && (
-        <p className={line.isError ? 'scout-location scout-location-error' : 'scout-location'} role="status">
+        <p className={`scout-location scout-location-${line.tone}`} role="status">
+          {line.tone === 'inside' && <PinIcon />}
           {line.text}
         </p>
       )}
