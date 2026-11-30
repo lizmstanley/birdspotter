@@ -3,7 +3,7 @@ import type { Party } from '../db/types.ts';
 import { amountValue, participantsValue } from './partyForm.ts';
 import { seasonOfCountDay } from './season.ts';
 
-/** One party's effort, as the totals message from CBC Scout states it. Distances are in miles. */
+/** One party's effort, as the effort message from CBC Scout states it. Distances are in miles. */
 export interface PastedParty {
   /** The message's `Area #`, or null when it names none */
   readonly area: string | null;
@@ -211,7 +211,7 @@ function sameCode(a: string, b: string): boolean {
 }
 
 /**
- * Reads one party from the text lines of a pasted CBC Scout totals message. A party code line, which older
+ * Reads one party from the text lines of a pasted CBC Scout effort message. A party code line, which older
  * CBC Scout versions added, is ignored.
  * @param areaCodes the open circle's area codes
  * @param seasons the seasons the open circle has

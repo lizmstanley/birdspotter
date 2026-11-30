@@ -190,7 +190,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
           </li>
           <li>
             <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
-            <strong>Results Email</strong> to the inbox where you want party totals. Leave it empty to use the
+            <strong>Results Email</strong> to the inbox where you want party effort. Leave it empty to use the
             compiler email. Area links and QR codes carry this address, so share an area again after you change
             it. It must be one plain address, like <code>results@example.com</code>. A compiler email that lists
             two people is left out of the link.
@@ -217,14 +217,14 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
           <li>
             <strong>Party hours and distance:</strong> <strong>Start count</strong> records the route and
             sorts each stretch into travel by vehicle or by foot. After <strong>Stop count</strong>,{' '}
-            <strong>Share totals</strong> opens a new email to your results email, with the circle and area in
+            <strong>Share effort</strong> opens a new email to your results email, with the circle and area in
             the subject and the party&apos;s line of the count sheet as the body. The counter&apos;s own mail app
             sends it. <strong>Share another way</strong>, or an area link with no results email, sends the same
             text through the phone&apos;s share sheet, or copies it. Each distance
             line names its unit, miles or km, as the counter set it in CBC Scout; the web app turns km into
             miles. Paste the whole message under <strong>Add Party From CBC Scout</strong> on the Awaiting
             Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
-            party, so if a party sent its totals twice, remove the older copy on the area&apos;s page. A message
+            party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message
             missing a line the count sheet needs is refused, and the error names the line. The area&apos;s page
             sums the area&apos;s parties. The route stays on the counter&apos;s phone, so a pasted party draws
             nothing under <strong>Party Routes</strong> on the Map tab.

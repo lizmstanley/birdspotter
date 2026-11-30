@@ -101,7 +101,7 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
   - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in.
-- **Shared totals text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
+- **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
   - Plain text lines in the count sheet's order. No party code, route, or party ID.
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.
   - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.

@@ -78,7 +78,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               onChange={(e) => setCompilerEmail(e.target.value)}
             />
           </label>
-          <label title="CBC Scout emails each party's totals here. Leave it empty to use the compiler email.">
+          <label title="CBC Scout emails each party's effort here. Leave it empty to use the compiler email.">
             <span>Results Email</span>
             <input
               type="email"

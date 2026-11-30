@@ -15,7 +15,7 @@ test('the count area results email is the address, and the subject names the cir
   const other = areaData({ areaCode: '7', resultsEmail: 'other@example.test' });
   assert.deepEqual(resultsEmailFor(SESSION, savedAreas(other, WITH_EMAIL)), {
     address: 'results@example.test',
-    subject: 'CBC party totals: Minneapolis North: 12 - Richfield',
+    subject: 'CBC party effort: Minneapolis North: 12 - Richfield',
   });
 });
 
@@ -35,10 +35,10 @@ test('an address that is not plain gets no email', () => {
 });
 
 test('the mailto link carries the subject and the body with CRLF line breaks', () => {
-  const href = resultsMailto({ address: 'results@example.test', subject: 'CBC party totals: Area 12 & 13' }, 'Line 1\nCBC1.abc?=&');
+  const href = resultsMailto({ address: 'results@example.test', subject: 'CBC party effort: Area 12 & 13' }, 'Line 1\nCBC1.abc?=&');
   const url = new URL(href);
   assert.equal(url.protocol, 'mailto:');
   assert.equal(url.pathname, 'results@example.test');
-  assert.equal(url.searchParams.get('subject'), 'CBC party totals: Area 12 & 13');
+  assert.equal(url.searchParams.get('subject'), 'CBC party effort: Area 12 & 13');
   assert.equal(url.searchParams.get('body'), 'Line 1\r\nCBC1.abc?=&');
 });

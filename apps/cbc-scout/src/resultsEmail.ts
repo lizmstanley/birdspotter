@@ -23,7 +23,7 @@ export function resultsEmailFor(
   const key = savedAreaKey({ circleCode, areaCode });
   const area = areas.find((saved) => saved.key === key)?.data;
   if (!area?.resultsEmail || !isPlainEmail(area.resultsEmail)) return null;
-  return { address: area.resultsEmail, subject: `CBC party totals: ${areaName(area)}` };
+  return { address: area.resultsEmail, subject: `CBC party effort: ${areaName(area)}` };
 }
 
 /** @param body plain text with `\n` line breaks */

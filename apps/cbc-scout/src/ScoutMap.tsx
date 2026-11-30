@@ -150,7 +150,7 @@ export function ScoutMap({
 
   function resume(): void {
     const isOutside = countAreaStatus !== null && !isInsideStatus(countAreaStatus);
-    const question = 'You are outside your area. Resume the count here? Hours and distance outside it add to its totals.';
+    const question = 'You are outside your area. Resume the count here? Hours and distance outside it add to its effort.';
     if (!isOutside) count.resume();
     else if (window.confirm(question)) count.resumeOutside();
   }

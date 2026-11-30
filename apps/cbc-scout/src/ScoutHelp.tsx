@@ -83,15 +83,15 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         area until you come back in, pause, or stop. With no area loaded, or with another area active, nothing pauses.
       </p>
       <p>
-        After <strong>Stop</strong>, the arrow on the count bar opens your totals. <strong>Share totals</strong> sends
+        After <strong>Stop</strong>, the arrow on the count bar opens your effort. <strong>Share effort</strong> sends
         your party&apos;s line of the count sheet as
         text. Your route stays on the phone.
       </p>
       <p>
-        When your compiler set a results email, the area link carries it, and <strong>Share totals</strong> opens a
-        new email to that address in your mail app, with the circle and area in the subject and the totals as the
+        When your compiler set a results email, the area link carries it, and <strong>Share effort</strong> opens a
+        new email to that address in your mail app, with the circle and area in the subject and the effort as the
         body. Check it and tap send. <strong>Share another way</strong> sends the same text through your
-        phone&apos;s share sheet, or copies it. With no results email in the link, <strong>Share totals</strong>{' '}
+        phone&apos;s share sheet, or copies it. With no results email in the link, <strong>Share effort</strong>{' '}
         does that, to wherever you send it. If your compiler changes the address, load the area&apos;s new link
         before you share.
       </p>
