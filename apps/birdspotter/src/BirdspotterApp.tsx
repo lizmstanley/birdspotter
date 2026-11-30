@@ -177,7 +177,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
             layout={layout}
             onLayoutChange={setLayout}
             tabs={
-              <div className="birdspotter-tabs">
+              <div className="birding-tabs">
                 <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
                   Sightings
                 </button>

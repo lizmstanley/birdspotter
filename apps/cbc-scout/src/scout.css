@@ -1,5 +1,6 @@
 :root {
   --birding-bar-color: #15803d;
+  --birding-tab-mark: #15803d;
   --scout-notice-bg: #fef9c3;
   --scout-notice-text: #854d0e;
   --scout-invalid: #b91c1c;
@@ -12,6 +13,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --birding-bar-color: #14532d;
+    --birding-tab-mark: #4ade80;
     --scout-notice-bg: #422006;
     --scout-notice-text: #fef08a;
     --scout-invalid: #f87171;
@@ -191,24 +193,6 @@ body,
 
 .scout-scanner video[hidden] {
   display: none;
-}
-
-.scout-tabs {
-  display: flex;
-}
-
-.scout-tabs button {
-  flex: 1;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  background: var(--birding-tab-bg);
-  font-weight: var(--birding-font-weight-strong);
-}
-
-.scout-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--birding-accent);
-  background: var(--birding-bg);
 }
 
 .scout-session {

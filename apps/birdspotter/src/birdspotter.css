@@ -1,6 +1,6 @@
 :root {
   --birding-bar-color: #4d7c0f;
-  --birdspotter-tab-mark: #4d7c0f;
+  --birding-tab-mark: #4d7c0f;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, sans-serif;
   background: var(--birding-bg);
@@ -10,7 +10,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --birding-bar-color: #365314;
-    --birdspotter-tab-mark: #a3e635;
+    --birding-tab-mark: #a3e635;
   }
 }
 
@@ -35,24 +35,6 @@ body,
   padding: var(--birding-space-2) var(--birding-space-4);
   background: var(--birding-error-bg);
   color: var(--birding-error-text);
-}
-
-.birdspotter-tabs {
-  display: flex;
-}
-
-.birdspotter-tabs button {
-  flex: 1;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  background: var(--birding-tab-bg);
-  font-weight: var(--birding-font-weight-strong);
-}
-
-.birdspotter-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--birdspotter-tab-mark);
-  background: var(--birding-bg);
 }
 
 /* A size container, so the pill and chip can move aside on a short map. Taps pass through to the map. MapLibre's

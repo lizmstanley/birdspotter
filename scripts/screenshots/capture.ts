@@ -72,7 +72,7 @@ function shots(now: number): readonly Shot[] {
       appPath: 'app/',
       storage: birdspotterStorage,
       readyText: 'Cattail Marsh Boardwalk',
-      taps: [...MAP_TAPS, '.birdspotter-tabs button:nth-child(2)'],
+      taps: [...MAP_TAPS, '.birding-tabs button:nth-child(2)'],
     },
     {
       file: 'apps/cbc-scout/public/screenshot-area.png',

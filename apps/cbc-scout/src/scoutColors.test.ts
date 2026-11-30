@@ -45,6 +45,11 @@ for (const look of ['light', 'dark'] as const) {
     assert.ok(ratio >= AA_GRAPHIC, ratio.toFixed(2));
   });
 
+  test(`CBC Scout's open tab underline stands out in the ${look} look`, () => {
+    const ratio = contrastRatio(resolveColor(palette, '--birding-tab-mark'), resolveColor(palette, '--birding-bg'));
+    assert.ok(ratio >= AA_GRAPHIC, ratio.toFixed(2));
+  });
+
   test(`a button's border stands out on a paused count in the ${look} look`, () => {
     const border = resolveColor(palette, '--birding-control-border');
     const ratio = contrastRatio(border, resolveColor(palette, '--scout-notice-bg'));

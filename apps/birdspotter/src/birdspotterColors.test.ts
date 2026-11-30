@@ -21,7 +21,7 @@ for (const look of ['light', 'dark'] as const) {
     assert.ok(ratio('#ffffff', '--birding-bar-color') >= AA_TEXT);
   });
 
-  test(`Birdspotter's chosen tab mark stands out in the ${look} look`, () => {
-    assert.ok(ratio('--birdspotter-tab-mark', '--birding-bg') >= AA_GRAPHIC);
+  test(`Birdspotter's open tab underline stands out in the ${look} look`, () => {
+    assert.ok(ratio('--birding-tab-mark', '--birding-bg') >= AA_GRAPHIC);
   });
 }
