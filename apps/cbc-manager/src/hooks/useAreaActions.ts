@@ -119,7 +119,7 @@ export function useAreaActions(
     const code = activeCircle.code;
     confirm({
       title: `Remove this party from "${party.area_code}"?`,
-      message: `Its hours, miles, and participants leave the area's totals for this season.`,
+      message: `Its hours, miles, and participants leave the area's effort for this season.`,
       confirmLabel: 'Remove Party',
       onConfirm: () =>
         attempt(async () => {

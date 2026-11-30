@@ -26,7 +26,7 @@ export interface AreaLinkData {
   readonly leaders: readonly AreaLeader[];
   /** The compiler's free-text note for the area's counters. Anyone with the link can read it. */
   readonly note?: string;
-  /** Where counters send their totals. Always a plain address (`isPlainEmail`). */
+  /** Where counters send their effort. Always a plain address (`isPlainEmail`). */
   readonly resultsEmail?: string;
 }
 

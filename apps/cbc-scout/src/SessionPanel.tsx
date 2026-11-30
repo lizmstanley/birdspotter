@@ -100,7 +100,7 @@ type ParticipantsFieldProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
 /**
  * A number with a step button on each side. Keeps the typed text, so the field can be cleared while typing, and
  * saves only a valid count. Leaving the field puts back the saved count, so the field never shows a number the
- * shared totals do not use.
+ * shared effort does not use.
  */
 function ParticipantsField({ participants, onSetParticipants }: ParticipantsFieldProps) {
   const [text, setText] = useState(String(participants));
@@ -271,11 +271,11 @@ type StoppedCountProps = SessionPanelProps & {
   readonly totals: SessionTotals;
 };
 
-/** The stopped count's totals, which fold to one bar so the map and lists come back. */
+/** The stopped count's effort as one bar; it shows only when asked for, so the map stays in view. */
 function StoppedCount(props: StoppedCountProps) {
   const { session, totals, stretches, onStart, onDiscard, onSetMode, onSetParticipants } = props;
   const { setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
 
   function totalsText(): string {
@@ -296,20 +296,20 @@ function StoppedCount(props: StoppedCountProps) {
         return;
       }
       await navigator.clipboard.writeText(text);
-      setNotice('Totals copied. Paste them into a message to your compiler.');
+      setNotice('Effort copied. Paste it into a message to your compiler.');
     } catch (err) {
       // Closing the share sheet is not an error.
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      setError(`Could not share the totals: ${describeError(err)}`);
+      setError(`Could not share the effort: ${describeError(err)}`);
     }
   }
 
   function handleNew(): void {
-    if (window.confirm('Start a new count? These totals are removed from this phone.')) onStart();
+    if (window.confirm('Start a new count? This effort is removed from this phone.')) onStart();
   }
 
   function handleDiscard(): void {
-    if (window.confirm('Remove these totals from this phone?')) onDiscard();
+    if (window.confirm('Remove this effort from this phone?')) onDiscard();
   }
 
   return (
@@ -332,7 +332,7 @@ function StoppedCount(props: StoppedCountProps) {
           {resultsEmail ? (
             <>
               <button type="button" onClick={() => handleEmail(resultsEmail)}>
-                Share totals
+                Share effort
               </button>
               <button type="button" onClick={() => void handleShare()}>
                 Share another way
@@ -340,7 +340,7 @@ function StoppedCount(props: StoppedCountProps) {
             </>
           ) : (
             <button type="button" onClick={() => void handleShare()}>
-              Share totals
+              Share effort
             </button>
           )}
           <button type="button" onClick={handleNew}>

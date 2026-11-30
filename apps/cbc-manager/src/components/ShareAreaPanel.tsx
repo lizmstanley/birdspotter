@@ -73,8 +73,8 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
         {leaderSummary(linkData.leaders.length, isPhoneLeftOut)}
         {linkData.note && ' Includes the note for counters.'}{' '}
         {linkData.resultsEmail
-          ? `CBC Scout emails the party's totals to ${linkData.resultsEmail}.`
-          : 'No results email is set as one plain address, so counters share their totals another way.'}
+          ? `CBC Scout emails the party's effort to ${linkData.resultsEmail}.`
+          : 'No results email is set as one plain address, so counters share their effort another way.'}
       </p>
       {linkData.leaders.some((leader) => leader.phone) && (
         <label className="share-area-option">

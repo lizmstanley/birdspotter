@@ -33,8 +33,8 @@ export function PastePartyCard({ areas, seasons, onSave }: Props) {
     <div className="card">
       <h2>Add Party From CBC Scout</h2>
       <p className="muted">
-        Paste the whole message a party sent with <strong>Share totals</strong> in CBC Scout. Check what it says, then
-        save it. Each paste adds a party, so if a party sent its totals twice, remove the older copy.
+        Paste the whole message a party sent with <strong>Share effort</strong> in CBC Scout. Check what it says, then
+        save it. Each paste adds a party, so if a party sent its effort twice, remove the older copy.
       </p>
       <textarea
         className="paste-party-text"

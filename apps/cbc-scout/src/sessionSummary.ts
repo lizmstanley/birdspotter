@@ -32,7 +32,7 @@ const PARTIES_PER_COUNT = 1;
 /**
  * The circle manager reads these lines back (`pastedParty.ts`), so a change to a label or format changes both.
  * @param unit the unit the distance lines show and name
- * @returns the totals as plain text, with the count sheet's fields in its order
+ * @returns the effort as plain text, with the count sheet's fields in its order
  */
 export function sessionSummaryText(session: StoppedSession, totals: SessionTotals, unit: DistanceUnit): string {
   const label = DISTANCE_LABELS[unit];
