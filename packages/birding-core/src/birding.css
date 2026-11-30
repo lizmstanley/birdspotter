@@ -205,16 +205,83 @@ button {
   font: inherit;
 }
 
-.birding-nearby-search {
+.birding-nearby-head {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
 }
 
-.birding-nearby-search input {
+.birding-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--birding-text);
+}
+
+.birding-search-popup {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  margin: 16px auto auto;
+  padding: 0;
+  border: 1px solid var(--birding-border);
+  border-radius: 8px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+}
+
+.birding-search-popup::backdrop {
+  background: rgb(15 23 42 / 30%);
+}
+
+.birding-search-popup form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+}
+
+.birding-search-popup label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.birding-search-popup input {
   min-height: 44px;
   box-sizing: border-box;
+}
+
+.birding-search-chip {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 12px;
+  border-radius: 8px;
+  background: var(--birding-tab-bg);
+  color: var(--birding-text);
+}
+
+.birding-search-chip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.birding-search-chip button {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
 }
 
 .birding-nearby-list {

@@ -18,6 +18,7 @@ import {
 import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
+import { SpeciesSearch } from './SpeciesSearch.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -124,30 +125,22 @@ export function NearbyPanel({
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Sightings">
-      <label className="birding-nearby-days">
-        Sightings from the last{' '}
-        <select value={backDays} onChange={(event) => onBackDaysChange(Number(event.target.value))}>
-          {BACK_DAY_CHOICES.map((days) => (
-            <option key={days} value={days}>
-              {days === 1 ? '1 day' : `${days} days`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="birding-nearby-head">
+        <label className="birding-nearby-days">
+          Sightings from the last{' '}
+          <select value={backDays} onChange={(event) => onBackDaysChange(Number(event.target.value))}>
+            {BACK_DAY_CHOICES.map((days) => (
+              <option key={days} value={days}>
+                {days === 1 ? '1 day' : `${days} days`}
+              </option>
+            ))}
+          </select>
+        </label>
+        {origin && <SpeciesSearch search={search} onSearchChange={setSearch} />}
+      </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
       {origin && (
         <>
-          <label className="birding-nearby-search">
-            Find a species
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-          </label>
           {shown.notable.length > 0 && (
             <>
               <h2>Notable sightings</h2>
