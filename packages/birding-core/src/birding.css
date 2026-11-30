@@ -297,6 +297,27 @@ button {
   flex: 1;
 }
 
+.birding-tabs {
+  display: flex;
+}
+
+/* Each app sets --birding-tab-mark, as it sets --birding-bar-color. */
+.birding-tabs button {
+  flex: 1;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--birding-muted);
+  font-weight: var(--birding-font-weight-regular);
+}
+
+.birding-tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--birding-tab-mark);
+  color: var(--birding-text);
+  font-weight: var(--birding-font-weight-strong);
+}
+
 .birding-chevron {
   display: block;
 }
@@ -310,7 +331,7 @@ button {
   border: 0;
   border-left: 1px solid var(--birding-border);
   border-radius: 0;
-  background: var(--birding-tab-bg);
+  background: transparent;
   color: var(--birding-text);
 }
 

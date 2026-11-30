@@ -168,7 +168,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         layout={layout}
         onLayoutChange={setLayout}
         tabs={
-          <div className="scout-tabs">
+          <div className="birding-tabs">
             <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
               Sightings
             </button>
