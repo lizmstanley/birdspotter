@@ -15,6 +15,7 @@ import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import { NearbyPanel } from '@birdspotter/birding-core/NearbyPanel.tsx';
 import type { Screen } from '@birdspotter/birding-core/screens.ts';
 import {
+  isRadiusBelowWidest,
   readSettings,
   searchRadiusMiles,
   writeSettings,
@@ -107,6 +108,17 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     setIsSettingsSaved(writeSettings(storage, BIRDSPOTTER.settingsStorageKey, next));
   }
 
+  const emptyActions = (
+    <>
+      {isRadiusBelowWidest(settings) && (
+        <button type="button" onClick={() => setScreen('settings')}>
+          Change search radius
+        </button>
+      )}
+      <p>Or move the map and tap Look here.</p>
+    </>
+  );
+
   function changeKey(key: string): void {
     saveEbirdKey(key);
     setScreen(null);
@@ -171,6 +183,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
                 onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
                 refreshMinutes={settings.refreshMinutes}
                 onFixKey={() => setScreen('ebird-key')}
+                emptyActions={emptyActions}
               />
             )}
             {panel === 'hotspots' && (
@@ -183,6 +196,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
                 backDays={settings.backDays}
                 refreshMinutes={settings.refreshMinutes}
                 onFixKey={() => setScreen('ebird-key')}
+                emptyActions={emptyActions}
               />
             )}
           </ListsFrame>

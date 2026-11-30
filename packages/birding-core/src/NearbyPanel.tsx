@@ -2,7 +2,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import type { EbirdObservation } from './ebird.ts';
 import type { LiveLocation } from './locationTracking.ts';
-import { BACK_DAY_CHOICES, type RefreshMinutes } from './settings.ts';
+import { BACK_DAY_CHOICES, MAX_BACK_DAYS, type RefreshMinutes } from './settings.ts';
 import {
   findSpecies,
   groupSightings,
@@ -15,6 +15,7 @@ import {
   type Place,
   type RegionTest,
 } from './nearby.ts';
+import { EmptyState } from './EmptyState.tsx';
 import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
@@ -43,6 +44,8 @@ interface NearbyPanelProps {
   readonly onBackDaysChange: (backDays: number) => void;
   readonly refreshMinutes: RefreshMinutes;
   readonly onFixKey: () => void;
+  /** The app's next steps for an empty Recent sightings list, after the core's. */
+  readonly emptyActions?: ReactNode;
 }
 
 interface RowGroupsProps<T extends Place> {
@@ -113,6 +116,7 @@ export function NearbyPanel({
   onBackDaysChange,
   refreshMinutes,
   onFixKey,
+  emptyActions,
 }: NearbyPanelProps) {
   const now = useMinuteClock();
   const backDaysName = useId();
@@ -174,7 +178,14 @@ export function NearbyPanel({
             <>
               <h2>Recent sightings</h2>
               {shown.regular.length === 0 && !data.isLoading && data.sightingsFetchedAt !== null && (
-                <p>{noRecentSightingsText(shown, search)}</p>
+                <EmptyState text={noRecentSightingsText(shown, search)}>
+                  {backDays < MAX_BACK_DAYS && (
+                    <button type="button" onClick={() => onBackDaysChange(MAX_BACK_DAYS)}>
+                      Show last {MAX_BACK_DAYS} days
+                    </button>
+                  )}
+                  {emptyActions}
+                </EmptyState>
               )}
               {isSightingsSkeletonShown(origin, data) ? (
                 <SkeletonRows />

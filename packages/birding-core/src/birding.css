@@ -614,6 +614,35 @@ a.birding-nearby-place,
   font-variant-numeric: tabular-nums;
 }
 
+.birding-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  text-align: center;
+}
+
+.birding-empty > svg {
+  color: var(--birding-muted);
+}
+
+.birding-empty p {
+  margin: 0;
+}
+
+.birding-empty-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.birding-empty-steps p {
+  flex-basis: 100%;
+}
+
 /* Line heights match a list row's name line and its 44px report line, so rows that replace the bars do not move the list. */
 .birding-skeleton-line {
   display: flex;

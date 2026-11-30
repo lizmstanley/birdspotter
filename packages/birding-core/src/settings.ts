@@ -21,7 +21,7 @@ export type MapLook = (typeof MAP_LOOKS)[number];
 const DEFAULT_MAP_LOOK: MapLook = 'light';
 
 // eBird returns sightings from at most 30 days back.
-const MAX_BACK_DAYS = 30;
+export const MAX_BACK_DAYS = 30;
 export const BACK_DAY_CHOICES: readonly number[] = [1, 3, 7, 14, MAX_BACK_DAYS];
 
 export interface BirdingSettings {
@@ -129,6 +129,11 @@ export function writeSettings(storage: KeyValueStorage | null, storageKey: strin
 /** @returns the settings in the unit, with the radius moved to the nearest choice in it */
 export function withDistanceUnit(settings: BirdingSettings, distanceUnit: DistanceUnit): BirdingSettings {
   return { ...settings, distanceUnit, radius: nearestRadius(settings.radius, settings.distanceUnit, distanceUnit) };
+}
+
+/** @returns whether a wider radius choice exists in the settings' unit */
+export function isRadiusBelowWidest(settings: BirdingSettings): boolean {
+  return settings.radius < Math.max(...RADIUS_CHOICES[settings.distanceUnit]);
 }
 
 export function searchRadiusMiles(settings: BirdingSettings): number {
