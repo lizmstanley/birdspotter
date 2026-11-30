@@ -63,16 +63,25 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
     const container = containerRef.current;
     if (!container) return;
     setUpMapWorker();
-    const map = new maplibregl.Map({ container, style: BASEMAP_STYLE_URL, center: START_CENTER, zoom: START_ZOOM });
+    const map = new maplibregl.Map({
+      container,
+      style: BASEMAP_STYLE_URL,
+      center: START_CENTER,
+      zoom: START_ZOOM,
+      attributionControl: false,
+    });
+    // Bottom left, so the right-hand stack keeps the map's full height on a short map.
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
     startCreditsFolded(map);
-    map.addControl(new maplibregl.NavigationControl(), 'top-right');
     // Added before load: its setup waits only on a permissions query, so it is done before a saved tracking state restarts it.
+    // Added first, so it tops the stack and stays when a short map hides the zoom buttons below it.
     const locationControl = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true, timeout: POSITION_TIMEOUT_MS },
       trackUserLocation: true,
       showAccuracyCircle: true,
     });
     map.addControl(locationControl, 'top-right');
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
     fallBackToBlankBasemap(map);
     map.once('load', () => {
       latestAddLayers.current?.(map);
