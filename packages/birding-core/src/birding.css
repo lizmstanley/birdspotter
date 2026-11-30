@@ -20,6 +20,7 @@
 
 /* After the color block, which colorScheme.ts reads as the first :root block. */
 :root {
+  --birding-font-size-caption: 0.7rem;
   --birding-font-size-small: 0.85rem;
   --birding-font-size-body: 1rem;
   --birding-font-size-heading: 1.1rem;
@@ -160,7 +161,7 @@ button {
 
 /* The transparent outline is the edge in forced colors, which drops box-shadow. */
 .birding-map .maplibregl-ctrl-group,
-.birding-map .maplibregl-ctrl-attrib.maplibregl-compact {
+.birding-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
   border-radius: 8px;
   background: var(--birding-surface);
   box-shadow: 0 4px 12px rgb(15 23 42 / 0.2);
@@ -198,6 +199,18 @@ button {
   min-height: 44px;
   padding: 0;
   color: var(--birding-text);
+  font-size: var(--birding-font-size-caption);
+  line-height: 1.4;
+}
+
+/* Folded, only MapLibre's round (i) icon shows, with the full 44px button around it to tap. The halo keeps the dark
+   icon visible over dark map marks. */
+.birding-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  background: transparent;
+}
+
+.birding-map .maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-button {
+  filter: drop-shadow(0 0 1px var(--birding-surface)) drop-shadow(0 0 2px var(--birding-surface));
 }
 
 /* Stops short of the right-hand buttons: their 44px width plus 10px at each map edge and 10px between. Scrolls
@@ -206,7 +219,7 @@ button {
   max-width: calc(100cqw - 74px);
   max-height: calc(100cqh - 10px);
   overflow-y: auto;
-  padding: var(--birding-space-3) var(--birding-space-3) var(--birding-space-3) calc(44px + var(--birding-space-2));
+  padding: calc((44px - 1lh) / 2) var(--birding-space-2) var(--birding-space-2) calc(44px + var(--birding-space-1));
 }
 
 .birding-map .maplibregl-ctrl-attrib-button {
