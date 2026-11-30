@@ -10,13 +10,17 @@ function SearchIcon() {
   );
 }
 
-interface SpeciesSearchProps {
+interface ListSearchProps {
+  /** Names the button, the popup, and its field, such as "Find a species". */
+  readonly label: string;
+  /** Starts the active search line, such as "Species matching". */
+  readonly matchingText: string;
   readonly search: string;
   readonly onSearchChange: (search: string) => void;
 }
 
-/** A magnifying-glass button that opens a species search popup, and the active search with a way to clear it. */
-export function SpeciesSearch({ search, onSearchChange }: SpeciesSearchProps) {
+/** A magnifying-glass button that opens a search popup, and the active search with a way to clear it. */
+export function ListSearch({ label, matchingText, search, onSearchChange }: ListSearchProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -38,7 +42,7 @@ export function SpeciesSearch({ search, onSearchChange }: SpeciesSearchProps) {
         ref={buttonRef}
         type="button"
         className="birding-icon-button"
-        aria-label="Find a species"
+        aria-label={label}
         aria-haspopup="dialog"
         onClick={openPopup}
       >
@@ -47,7 +51,7 @@ export function SpeciesSearch({ search, onSearchChange }: SpeciesSearchProps) {
       <dialog
         ref={dialogRef}
         className="birding-search-popup"
-        aria-label="Find a species"
+        aria-label={label}
         onClose={() => buttonRef.current?.focus()}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialogRef.current?.close();
@@ -55,7 +59,7 @@ export function SpeciesSearch({ search, onSearchChange }: SpeciesSearchProps) {
       >
         <form method="dialog">
           <label>
-            Find a species
+            {label}
             {/* Not type="search": Escape in a search field clears it, and Escape here must only close the popup. */}
             <input
               ref={inputRef}
@@ -73,7 +77,7 @@ export function SpeciesSearch({ search, onSearchChange }: SpeciesSearchProps) {
       </dialog>
       {isSearchActive && (
         <div className="birding-search-chip">
-          <span>Species matching &ldquo;{search.trim()}&rdquo;</span>
+          <span>{matchingText} &ldquo;{search.trim()}&rdquo;</span>
           <button type="button" onClick={clearSearch}>
             Clear search
           </button>

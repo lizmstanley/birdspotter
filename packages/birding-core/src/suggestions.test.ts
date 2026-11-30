@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { RegionTest } from './nearby.ts';
-import { hotspotsToVisit } from './suggestions.ts';
+import { speciesSearchKey, type RegionTest } from './nearby.ts';
+import { findHotspots, hotspotsToVisit } from './suggestions.ts';
 
 const isInRegion: RegionTest = ({ lng, lat }) => lng >= -93.3 && lng <= -93.2 && lat >= 44.9 && lat <= 45;
 const here: [number, number] = [-93.25, 45.02];
@@ -78,4 +78,20 @@ test('with no region, ranks every hotspot around the person', () => {
       ['park, middle of the region', 0],
     ]
   );
+});
+
+test('a hotspot search keeps hotspots whose name or a species reported there holds the key', () => {
+  const trail = { locId: 'L1', locName: 'Heron Lake Trail', lng: -93.25, lat: 44.91 };
+  const club = { locId: 'L2', locName: 'Maple Club Park', lng: -93.25, lat: 44.95 };
+  const sightings = [
+    { ...report('rebnut', 'L1', 44.91), comName: 'Red-breasted Nuthatch' },
+    { ...report('bkcchi', 'L2', 44.95), comName: 'Black-capped Chickadee' },
+  ];
+  const ranked = hotspotsToVisit([trail, club], sightings, here, isInRegion);
+  const found = (search: string) => findHotspots(ranked, speciesSearchKey(search)).map(({ row }) => row.item.locName);
+
+  assert.deepEqual(found('CLUB'), ['Maple Club Park']);
+  assert.deepEqual(found('red breasted'), ['Heron Lake Trail']);
+  assert.deepEqual(found('owl'), []);
+  assert.equal(findHotspots(ranked, ''), ranked);
 });

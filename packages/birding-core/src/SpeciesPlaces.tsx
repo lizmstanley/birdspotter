@@ -33,20 +33,18 @@ type Fetched =
   | { readonly status: 'loaded'; readonly list: EbirdList<EbirdObservation> }
   | { readonly status: 'failed'; readonly error: unknown };
 
-/** Every place a species was reported, opened under its row, nearest first. */
+/** Every place a species was reported, nearest first. A fetched source fetches when this mounts. */
 export function SpeciesPlaces({ speciesCode, source, origin, isInRegion, now, distanceUnit }: SpeciesPlacesProps) {
-  const [isOpen, setIsOpen] = useState(false);
   const places = { origin, isInRegion, now, distanceUnit };
   return (
-    <details className="birding-species-places" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
-      <summary>Every place reported</summary>
-      {isOpen && source.kind === 'notable' && (
+    <div className="birding-species-places">
+      {source.kind === 'notable' && (
         <Places reports={source.reports.filter((report) => report.speciesCode === speciesCode)} {...places} />
       )}
-      {isOpen && source.kind === 'fetched' && (
+      {source.kind === 'fetched' && (
         <FetchedPlaces speciesCode={speciesCode} fetchPlaces={source.fetchPlaces} {...places} />
       )}
-    </details>
+    </div>
   );
 }
 

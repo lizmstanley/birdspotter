@@ -31,14 +31,17 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         that match, and the search shows above them. Tap <strong>Clear search</strong> to see every sighting again.
       </p>
       <p>
-        A sighting shows the species&apos; latest report. Tap <strong>Every place reported</strong> under it to see
-        each place it was reported in those days, nearest first, with the latest report there. For a notable species,
+        A sighting shows the species&apos; latest report. Tap its name to open that checklist. Tap the place and time
+        under the name to see each place it was reported in those days, nearest first, with the latest report there.
+        Tap it again to close the list. For a notable species,
         that is every place with a notable report. For any other species, {appName} asks eBird when you open it, so it
         needs a signal, unless you opened that species in the last 6 hours.
       </p>
       <p>
         <strong>Hotspots</strong> lists <strong>Hotspots to visit</strong>, ranked by the species reported there.
-        Tap a hotspot&apos;s species count to see which species, each linked to its eBird checklist.
+        Tap a hotspot&apos;s species count to see which species, each linked to its eBird checklist. To narrow the
+        list, tap the magnifying glass and type part of a hotspot&apos;s name or a species&apos; name. It then shows
+        only the hotspots with that name or with that species reported there.
       </p>
       <p>
         Every place shows its distance from you, its direction once it&apos;s more than{' '}
