@@ -62,12 +62,30 @@ body,
   position: absolute;
   bottom: 12px;
   left: 12px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 9em;
+  padding: 4px;
   border: 1px solid var(--birding-border);
   border-radius: 6px;
   background: var(--birding-surface);
   color: var(--birding-text);
-  font-weight: 600;
   box-shadow: 0 1px 4px rgb(15 23 42 / 25%);
+}
+
+.birdspotter-look-here button {
+  border: 1px solid var(--birding-border);
+  border-radius: 4px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+  font-weight: 600;
+}
+
+.birdspotter-look-here p {
+  margin: 0 2px;
+  font-size: 0.85em;
 }
 
 .birdspotter-place {

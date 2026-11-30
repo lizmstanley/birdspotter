@@ -9,7 +9,7 @@ import {
 } from 'maplibre-gl';
 import { LOCATION_UNAVAILABLE_MESSAGE } from './locationHelp.ts';
 import type { BirdingApp } from './birdingApp.ts';
-import { followLocationControl, NOT_TRACKING, type LiveLocation } from './locationTracking.ts';
+import { followLocationControl, followPersonAgain, NOT_TRACKING, type LiveLocation } from './locationTracking.ts';
 import { MemoryStorage } from './testing/memoryStorage.ts';
 import { FakeLocationControl } from './testing/fakeLocationControl.ts';
 
@@ -214,4 +214,25 @@ test("MapLibre's location events keep the fields of the browser's position and e
   const located = new MapLibreEvent('geolocate', browserStyleObject({ coords, timestamp: 1234 })) as unknown as GeolocatePositionEvent;
   const failed = new MapLibreEvent('error', browserStyleObject({ code: 1 })) as unknown as GeolocateErrorEvent;
   assert.deepEqual([located.coords, located.timestamp, failed.code], [coords, 1234, 1]);
+});
+
+test('follows the person again after they panned away', () => {
+  const control = new FakeLocationControl();
+  control.trigger();
+  control.locate(-93.25, 44.95);
+  control.panAway();
+  followPersonAgain(control as unknown as GeolocateControl);
+  assert.equal(control._watchState, 'ACTIVE_LOCK');
+});
+
+test('leaves location off and a followed person alone when asked to follow again', () => {
+  const off = new FakeLocationControl();
+  followPersonAgain(off as unknown as GeolocateControl);
+  assert.equal(off._watchState, 'OFF');
+
+  const following = new FakeLocationControl();
+  following.trigger();
+  following.locate(-93.25, 44.95);
+  followPersonAgain(following as unknown as GeolocateControl);
+  assert.equal(following._watchState, 'ACTIVE_LOCK');
 });
