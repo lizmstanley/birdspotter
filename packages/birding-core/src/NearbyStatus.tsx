@@ -28,7 +28,7 @@ export function NearbyStatus({ data, live, origin, onFixKey }: NearbyStatusProps
       {data.keyProblem && (
         <div className="birding-nearby-error" role="alert">
           <p>{KEY_PROBLEM_TEXT[data.keyProblem]}</p>
-          <button type="button" onClick={onFixKey}>
+          <button type="button" className="birding-button-primary" onClick={onFixKey}>
             Fix eBird key
           </button>
         </div>

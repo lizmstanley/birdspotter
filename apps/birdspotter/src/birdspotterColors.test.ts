@@ -25,4 +25,8 @@ for (const look of ['light', 'dark'] as const) {
   test(`Birdspotter's chosen tab mark stands out in the ${look} look`, () => {
     assert.ok(ratio('--birdspotter-tab-mark', '--birding-bg') >= AA_GRAPHIC);
   });
+
+  test(`Near me's border stands out on the place line in the ${look} look`, () => {
+    assert.ok(ratio('--birding-control-border', '--birdspotter-place-bg') >= AA_GRAPHIC);
+  });
 }

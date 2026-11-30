@@ -29,7 +29,7 @@ export function AreaPauseAlert({ prompt, onKeepPaused, onResume, onStop }: AreaP
       <div className="scout-alert-actions">
         {isBack ? (
           <>
-            <button ref={firstRef} type="button" onClick={onResume}>
+            <button ref={firstRef} type="button" className="birding-button-primary" onClick={onResume}>
               Resume
             </button>
             <button type="button" onClick={onKeepPaused}>
@@ -41,7 +41,7 @@ export function AreaPauseAlert({ prompt, onKeepPaused, onResume, onStop }: AreaP
             <button ref={firstRef} type="button" onClick={onKeepPaused}>
               Keep paused
             </button>
-            <button type="button" onClick={onStop}>
+            <button type="button" className="birding-button-danger" onClick={onStop}>
               Stop count
             </button>
           </>

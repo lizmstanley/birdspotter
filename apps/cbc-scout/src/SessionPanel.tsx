@@ -244,6 +244,7 @@ function RunningCount(props: RunningCountProps) {
           </button>
           <button
             type="button"
+            className="birding-button-danger"
             onClick={() => {
               if (window.confirm(STOP_QUESTION)) onStop();
             }}
@@ -346,7 +347,7 @@ function StoppedCount(props: StoppedCountProps) {
           <button type="button" onClick={handleNew}>
             New count
           </button>
-          <button type="button" onClick={handleDiscard}>
+          <button type="button" className="birding-button-danger" onClick={handleDiscard}>
             Remove
           </button>
         </div>
@@ -364,7 +365,7 @@ export function SessionPanel(props: SessionPanelProps) {
     return (
       <section className="scout-session" aria-label="Count">
         <div className="scout-actions">
-          <button type="button" onClick={onStart}>
+          <button type="button" className="birding-button-primary" onClick={onStart}>
             Start count
           </button>
         </div>

@@ -49,6 +49,7 @@ body,
   flex: 1;
   border: 0;
   border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: var(--birding-tab-bg);
   font-weight: 600;
 }

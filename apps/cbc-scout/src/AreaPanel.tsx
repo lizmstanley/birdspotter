@@ -75,7 +75,7 @@ function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => boo
       />
       {hint && <p>{hint}</p>}
       <div className="scout-actions">
-        <button type="submit" disabled={!draft.trim()}>
+        <button type="submit" className="birding-button-primary" disabled={!draft.trim()}>
           Load
         </button>
         {canReadClipboard() && (
@@ -130,7 +130,7 @@ function SavedAreaCard({ area, offlineMap, onPick, onRemove }: SavedAreaCardProp
             Make active
           </button>
         )}
-        <button type="button" onClick={handleRemove}>
+        <button type="button" className="birding-button-danger" onClick={handleRemove}>
           Remove area
         </button>
       </div>
