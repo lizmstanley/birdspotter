@@ -201,8 +201,8 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
           </li>
           <li>
             <strong>Sightings:</strong> notable sightings and recent sightings in your area, nearest first. They show once location is on. Each place has its distance,
-            its direction past a tenth of a mile (160 meters), and a{' '}
-            <strong>Directions</strong> link to Apple Maps on iPhone and iPad, or Google Maps elsewhere.
+            its direction past a tenth of a mile (160 meters), and a
+            directions button (an arrow) that opens Apple Maps on iPhone and iPad, or Google Maps elsewhere.
             Notable sightings include reports still waiting for review. One an eBird reviewer has confirmed
             is marked <strong>Confirmed</strong>.
           </li>
@@ -270,7 +270,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
           </a>{' '}
           is a phone app for any birder, with no count to set up. It shows a map of where you are and lists
           recent sightings, notable sightings, and eBird hotspots around you, each with its distance,
-          direction, and a <strong>Directions</strong> link. <strong>Hotspots</strong> lists hotspots
+          direction, and a directions button (an arrow). <strong>Hotspots</strong> lists hotspots
           worth a stop. It has no areas, count sessions, or hours and distance. Install it from{' '}
           <code>{BIRDSPOTTER_URL}</code> the same way as CBC Scout. In <strong>Settings</strong>, choose
           how often to check eBird, miles or kilometers, and how far around you to search, from 2 to 25

@@ -6,6 +6,7 @@ import {
   type EbirdObservation,
 } from './ebird.ts';
 import { directionsUrl } from './directions.ts';
+import { DirectionsIcon } from './icons.tsx';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { formatDistance, type NearbyRow, type Place } from './nearby.ts';
 import { sightingAgeText } from './sightingAge.ts';
@@ -118,7 +119,7 @@ export function PlaceWhere({ row, placeName, distanceUnit }: PlaceWhereProps) {
         rel="noreferrer"
         aria-label={`Directions to ${placeName}`}
       >
-        Directions
+        <DirectionsIcon />
       </a>
     </div>
   );
