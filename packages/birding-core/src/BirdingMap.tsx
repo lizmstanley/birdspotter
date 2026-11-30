@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import { BASEMAP_STYLE_URL, fallBackToBlankBasemap } from './basemap.ts';
 import type { DistanceUnit } from './distanceUnit.ts';
+import { FOLLOW_FIT_OPTIONS } from './followCamera.ts';
 import { startCreditsFolded } from './mapCredits.ts';
 import { mapPlaces, placeFeatures } from './mapPlaces.ts';
 import { setUpMapWorker } from './mapWorker.ts';
@@ -79,6 +80,7 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
       positionOptions: { enableHighAccuracy: true, timeout: POSITION_TIMEOUT_MS },
       trackUserLocation: true,
       showAccuracyCircle: true,
+      fitBoundsOptions: FOLLOW_FIT_OPTIONS,
     });
     map.addControl(locationControl, 'top-right');
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
