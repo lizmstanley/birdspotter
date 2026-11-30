@@ -23,6 +23,25 @@ interface SettingsFormProps {
   readonly children?: ReactNode;
 }
 
+interface SettingGroupProps {
+  /** The id of the control in `children`, which the label names. */
+  readonly id: string;
+  readonly label: string;
+  readonly help?: ReactNode;
+  readonly children: ReactNode;
+}
+
+/** One setting: its label, its control, and its help text, spaced apart from the next setting. */
+export function SettingGroup({ id, label, help, children }: SettingGroupProps) {
+  return (
+    <div className="birding-setting">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {help && <p>{help}</p>}
+    </div>
+  );
+}
+
 const UNIT_LABELS = { mi: 'Miles', km: 'Kilometers' } as const;
 const MAP_LOOK_LABELS: Readonly<Record<MapLook, string>> = { light: 'Light', dark: 'Dark', system: 'Match phone' };
 
@@ -51,35 +70,51 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
 
   return (
     <div className="birding-settings">
-      <label htmlFor="birding-refresh">Check eBird for new sightings</label>
-      <select id="birding-refresh" value={settings.refreshMinutes} onChange={(event) => pickRefresh(event.target.value)}>
-        {REFRESH_MINUTE_CHOICES.map((minutes) => (
-          <option key={minutes} value={minutes}>
-            {refreshIntervalText(minutes)}
-          </option>
-        ))}
-      </select>
-      <p>Checking less often uses less data and battery.</p>
-      <label htmlFor="birding-unit">Show distances in</label>
-      <select id="birding-unit" value={settings.distanceUnit} onChange={(event) => pickUnit(event.target.value)}>
-        {DISTANCE_UNITS.map((unit) => (
-          <option key={unit} value={unit}>
-            {UNIT_LABELS[unit]}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="birding-map-look">Map look</label>
-      <select id="birding-map-look" value={settings.mapLook} onChange={(event) => pickMapLook(event.target.value)}>
-        {MAP_LOOKS.map((look) => (
-          <option key={look} value={look}>
-            {MAP_LOOK_LABELS[look]}
-          </option>
-        ))}
-      </select>
-      <p>Match phone turns the map dark when the phone is set to dark.</p>
+      <SettingGroup
+        id="birding-refresh"
+        label="Check eBird for new sightings"
+        help="Checking less often uses less data and battery."
+      >
+        <select
+          id="birding-refresh"
+          value={settings.refreshMinutes}
+          onChange={(event) => pickRefresh(event.target.value)}
+        >
+          {REFRESH_MINUTE_CHOICES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {refreshIntervalText(minutes)}
+            </option>
+          ))}
+        </select>
+      </SettingGroup>
+      <SettingGroup id="birding-unit" label="Show distances in">
+        <select id="birding-unit" value={settings.distanceUnit} onChange={(event) => pickUnit(event.target.value)}>
+          {DISTANCE_UNITS.map((unit) => (
+            <option key={unit} value={unit}>
+              {UNIT_LABELS[unit]}
+            </option>
+          ))}
+        </select>
+      </SettingGroup>
+      <SettingGroup
+        id="birding-map-look"
+        label="Map look"
+        help="Match phone turns the map dark when the phone is set to dark."
+      >
+        <select id="birding-map-look" value={settings.mapLook} onChange={(event) => pickMapLook(event.target.value)}>
+          {MAP_LOOKS.map((look) => (
+            <option key={look} value={look}>
+              {MAP_LOOK_LABELS[look]}
+            </option>
+          ))}
+        </select>
+      </SettingGroup>
       {isRadiusShown && (
-        <>
-          <label htmlFor="birding-radius">Search radius</label>
+        <SettingGroup
+          id="birding-radius"
+          label="Search radius"
+          help="A wider search lists more places and uses more data."
+        >
           <select id="birding-radius" value={settings.radius} onChange={(event) => pickRadius(event.target.value)}>
             {radiusChoices.map((radius) => (
               <option key={radius} value={radius}>
@@ -87,8 +122,7 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
               </option>
             ))}
           </select>
-          <p>A wider search lists more places and uses more data.</p>
-        </>
+        </SettingGroup>
       )}
       {children}
       {!isSaved && (

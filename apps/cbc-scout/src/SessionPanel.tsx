@@ -1,6 +1,14 @@
 import { useEffect, useId, useState } from 'react';
+import { Chevron } from '@birdspotter/birding-core/Chevron.tsx';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
-import { isParticipantCount, pauseReason, type CountSession, type PauseReason, type TravelMode } from './countSession.ts';
+import {
+  isParticipantCount,
+  pauseReason,
+  steppedParticipants,
+  type CountSession,
+  type PauseReason,
+  type TravelMode,
+} from './countSession.ts';
 import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
@@ -85,60 +93,52 @@ function StretchList({ stretches, onSetMode, distanceUnit, mapLook }: StretchLis
   );
 }
 
-interface NumberFieldProps {
-  readonly label: string;
-  readonly value: number;
-  readonly inputMode: 'numeric' | 'decimal';
-  readonly step: number;
-  readonly min: number;
-  readonly isValid: (value: number) => boolean;
-  readonly onChange: (value: number) => void;
-}
-
-/**
- * Keeps the typed text, so a field can be cleared while typing, and passes on only values that pass `isValid`.
- * Leaving the field puts back the saved value, so the field never shows a number the shared totals do not use.
- */
-function NumberField({ label, value, inputMode, step, min, isValid, onChange }: NumberFieldProps) {
-  const [text, setText] = useState(String(value));
-  const isTextValid = (candidate: string) => candidate.trim() !== '' && isValid(Number(candidate));
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        inputMode={inputMode}
-        step={step}
-        min={min}
-        value={text}
-        aria-invalid={!isTextValid(text)}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          if (isTextValid(next)) onChange(Number(next));
-        }}
-        onBlur={() => setText(String(value))}
-      />
-    </label>
-  );
-}
-
-type PartyFieldsProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
-  readonly session: CountSession;
+type ParticipantsFieldProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
+  readonly participants: number;
 };
 
-function PartyFields({ session, onSetParticipants }: PartyFieldsProps) {
+/**
+ * A number with a step button on each side. Keeps the typed text, so the field can be cleared while typing, and
+ * saves only a valid count. Leaving the field puts back the saved count, so the field never shows a number the
+ * shared totals do not use.
+ */
+function ParticipantsField({ participants, onSetParticipants }: ParticipantsFieldProps) {
+  const [text, setText] = useState(String(participants));
+  const inputId = useId();
+  const isTextValid = (candidate: string) => candidate.trim() !== '' && isParticipantCount(Number(candidate));
+
+  function step(by: 1 | -1): void {
+    const next = steppedParticipants(participants, by);
+    setText(String(next));
+    onSetParticipants(next);
+  }
+
   return (
     <div className="scout-party">
-      <NumberField
-        label="Participants"
-        value={session.participants}
-        inputMode="numeric"
-        step={1}
-        min={1}
-        isValid={isParticipantCount}
-        onChange={onSetParticipants}
-      />
+      <label htmlFor={inputId}>Participants</label>
+      <div className="scout-stepper">
+        <button type="button" aria-label="One fewer participant" disabled={participants <= 1} onClick={() => step(-1)}>
+          −
+        </button>
+        <input
+          id={inputId}
+          type="number"
+          inputMode="numeric"
+          step={1}
+          min={1}
+          value={text}
+          aria-invalid={!isTextValid(text)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(next);
+            if (isTextValid(next)) onSetParticipants(Number(next));
+          }}
+          onBlur={() => setText(String(participants))}
+        />
+        <button type="button" aria-label="One more participant" onClick={() => step(1)}>
+          +
+        </button>
+      </div>
     </div>
   );
 }
@@ -189,13 +189,20 @@ interface DetailsToggleProps {
   readonly isOpen: boolean;
   readonly detailsId: string;
   readonly onToggle: () => void;
-  readonly openText: string;
 }
 
-function DetailsToggle({ isOpen, detailsId, onToggle, openText }: DetailsToggleProps) {
+function DetailsToggle({ isOpen, detailsId, onToggle }: DetailsToggleProps) {
   return (
-    <button type="button" aria-expanded={isOpen} aria-controls={detailsId} onClick={onToggle}>
-      {isOpen ? 'Hide' : openText}
+    <button
+      type="button"
+      className="scout-details-toggle"
+      aria-label="Count details"
+      title="Count details"
+      aria-expanded={isOpen}
+      aria-controls={detailsId}
+      onClick={onToggle}
+    >
+      <Chevron direction={isOpen ? 'left' : 'right'} />
     </button>
   );
 }
@@ -223,7 +230,7 @@ function RunningCount(props: RunningCountProps) {
           {reason ? PAUSED_TEXT[reason] : 'Counting'} {elapsedText(totals.totalHours)},{' '}
           {formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)} {distanceUnit}
         </p>
-        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} openText="Details" />
+        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} />
         <div className="scout-bar-controls">
           <button
             type="button"
@@ -248,7 +255,11 @@ function RunningCount(props: RunningCountProps) {
       <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
         {isLocationOff && <p>Recording paused: location is off. Tap the location button on the map to resume.</p>}
         {isScreenLockable && <p>This browser cannot keep the screen on. Recording pauses while the screen is locked.</p>}
-        <PartyFields key={session.startTime} session={session} onSetParticipants={onSetParticipants} />
+        <ParticipantsField
+          key={session.startTime}
+          participants={session.participants}
+          onSetParticipants={onSetParticipants}
+        />
         <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
       </div>
     </section>
@@ -281,7 +292,7 @@ function StoppedCount(props: StoppedCountProps) {
     const text = totalsText();
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'Count totals', text });
+        await navigator.share({ title: 'Count effort', text });
         return;
       }
       await navigator.clipboard.writeText(text);
@@ -305,14 +316,18 @@ function StoppedCount(props: StoppedCountProps) {
     <section className="scout-session" aria-label="Count">
       <div className="scout-bar">
         <h2 className="scout-bar-status">
-          Count totals, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
+          Count effort, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
         </h2>
-        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} openText="Show" />
+        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} />
       </div>
       <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
         <TotalsTable totals={totals} distanceUnit={distanceUnit} />
         {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
-        <PartyFields key={session.startTime} session={session} onSetParticipants={onSetParticipants} />
+        <ParticipantsField
+          key={session.startTime}
+          participants={session.participants}
+          onSetParticipants={onSetParticipants}
+        />
         <div className="scout-actions">
           {resultsEmail ? (
             <>
