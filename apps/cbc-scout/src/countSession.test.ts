@@ -1,14 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isPaused,
+  isRecording,
+  pauseSession,
   readCountSession,
+  resumeSession,
   SESSION_STORAGE_KEY,
   startSession,
   stopSession,
   withBreak,
   withCorrection,
-  withFeederHours,
   withFix,
+  withModeFrom,
   withParticipants,
   writeCountSession,
   type CountSession,
@@ -80,25 +84,58 @@ test('keeps the area, area number, and circle that were active at start', () => 
   assert.deepEqual([none.areaName, none.areaCode, none.circleCode], [null, null, null]);
 });
 
-test('takes a whole number of participants of at least 1 and feeder hours of at least 0', () => {
+test('takes a whole number of participants of at least 1', () => {
   const session = startSession(START_TIME, null);
   assert.equal(withParticipants(session, 4).participants, 4);
   for (const bad of [0, -1, 2.5, Number.NaN]) assert.equal(withParticipants(session, bad), session, String(bad));
-  assert.equal(withFeederHours(session, 1.25).feederHours, 1.25);
-  assert.equal(withFeederHours(withFeederHours(session, 2), 0).feederHours, 0);
-  for (const bad of [-0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-    assert.equal(withFeederHours(session, bad), session, String(bad));
-  }
 });
 
-test('saves and restores a session with its area, party details, tracks, and corrections', () => {
+test('records nothing while paused, and after resume only fixes from the resume on, in a new track', () => {
+  const paused = pauseSession(recorded(fixAt(0, 1)), START_TIME + 2 * MINUTE_MS);
+  assert.equal(isPaused(paused), true);
+  assert.equal(isRecording(paused), false);
+  assert.equal(pointCount(withFix(paused, fixAt(500, 3))), 1);
+  const resumed = resumeSession(paused, START_TIME + 10 * MINUTE_MS);
+  assert.deepEqual(resumed.pauses, [{ start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 10 * MINUTE_MS }]);
+  const afterResume = withFix(withFix(resumed, fixAt(500, 9)), fixAt(600, 11));
+  assert.deepEqual(
+    afterResume.tracks.map((track) => track.map((point) => point.time)),
+    [[fixAt(0, 1).time], [fixAt(600, 11).time]]
+  );
+});
+
+test('pausing a paused count and resuming a recording one change nothing', () => {
+  const paused = pauseSession(recorded(fixAt(0, 1)), START_TIME + 2 * MINUTE_MS);
+  assert.equal(pauseSession(paused, START_TIME + 3 * MINUTE_MS), paused);
+  const running = recorded(fixAt(0, 1));
+  assert.equal(resumeSession(running, START_TIME + 3 * MINUTE_MS), running);
+});
+
+test('stopping a paused count ends its pause at the stop', () => {
+  const paused = pauseSession(recorded(fixAt(0, 1)), START_TIME + 2 * MINUTE_MS);
+  const stopped = stopSession(paused, START_TIME + 5 * MINUTE_MS);
+  assert.equal(stopped.stopTime, START_TIME + 5 * MINUTE_MS);
+  assert.deepEqual(stopped.pauses, [{ start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 5 * MINUTE_MS }]);
+  assert.equal(isPaused(stopped), false);
+});
+
+test('a mode choice holds from its time on, and is refused once stopped', () => {
+  const session = withModeFrom(recorded(fixAt(0, 1)), START_TIME + 4 * MINUTE_MS, 'car');
+  assert.deepEqual(session.corrections, [{ from: START_TIME + 4 * MINUTE_MS, to: null, mode: 'car' }]);
+  const stopped = stopSession(session, START_TIME + 5 * MINUTE_MS);
+  assert.equal(withModeFrom(stopped, START_TIME + 6 * MINUTE_MS, 'foot'), stopped);
+});
+
+test('saves and restores a session with its area, party details, tracks, corrections, and pauses', () => {
   const storage = new MemoryStorage();
   const withGap = withFix(withBreak(recorded(fixAt(0, 1), fixAt(100, 3))), fixAt(900, 20));
-  const withParty = withFeederHours(
-    withParticipants({ ...withGap, areaName: 'Bloomington: Area 12, Richfield', areaCode: '12', circleCode: 'MNBL' }, 3),
-    1.5
+  const withParty = withParticipants(
+    { ...withGap, areaName: 'Bloomington: Area 12, Richfield', areaCode: '12', circleCode: 'MNBL' },
+    3
   );
-  const session = stopSession(withCorrection(withParty, { from: 1, to: 2, mode: 'car' }), START_TIME + 30 * MINUTE_MS);
+  const corrected = withModeFrom(withCorrection(withParty, { from: 1, to: 2, mode: 'car' }), START_TIME + 21 * MINUTE_MS, 'foot');
+  const paused = pauseSession(corrected, START_TIME + 25 * MINUTE_MS);
+  const session = stopSession(paused, START_TIME + 30 * MINUTE_MS);
   assert.equal(writeCountSession(storage, session), true);
   const read = readCountSession(storage);
   assert.equal(read.status, 'found');
@@ -109,13 +146,46 @@ test('saves and restores a session with its area, party details, tracks, and cor
   assert.equal(read.session.areaCode, '12');
   assert.equal(read.session.circleCode, 'MNBL');
   assert.equal(read.session.participants, 3);
-  assert.equal(read.session.feederHours, 1.5);
   assert.deepEqual(read.session.corrections, session.corrections);
+  assert.deepEqual(read.session.pauses, session.pauses);
   assert.deepEqual(
     read.session.tracks.map((track) => track.map((point) => point.time)),
     session.tracks.map((track) => track.map((point) => point.time))
   );
   assert.ok(Math.abs(read.session.tracks[1][0].lat - session.tracks[1][0].lat) < 1e-6);
+});
+
+test('restores a running count saved by the version before pauses, its feeder hours left behind', () => {
+  const storage = new MemoryStorage();
+  const savedBeforePauses = {
+    version: 1,
+    partyId: '0f8b6c1e-2d4a-4b7e-9c3f-5a6d7e8f9a0b',
+    startTime: START_TIME,
+    stopTime: null,
+    areaName: 'Bloomington: Area 12, Richfield',
+    areaCode: '12',
+    circleCode: 'MNBL',
+    participants: 2,
+    feederHours: 1.5,
+    tracks: [[[-93.3, 44.85, START_TIME + MINUTE_MS]]],
+    corrections: [{ from: START_TIME, to: START_TIME + MINUTE_MS, mode: 'car' }],
+  };
+  storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(savedBeforePauses));
+  const read = readCountSession(storage);
+  assert.equal(read.status, 'found');
+  if (read.status !== 'found') return;
+  assert.deepEqual(read.session, {
+    partyId: savedBeforePauses.partyId,
+    startTime: START_TIME,
+    stopTime: null,
+    areaName: 'Bloomington: Area 12, Richfield',
+    areaCode: '12',
+    circleCode: 'MNBL',
+    participants: 2,
+    tracks: [[{ lng: -93.3, lat: 44.85, time: START_TIME + MINUTE_MS }]],
+    corrections: [{ from: START_TIME, to: START_TIME + MINUTE_MS, mode: 'car' }],
+    pauses: [],
+  });
 });
 
 test('reports no session when nothing is saved', () => {
@@ -126,10 +196,12 @@ test('reports a saved session it cannot read', () => {
   const good = JSON.parse(writeAndRead(startSession(START_TIME, null)));
   const cases = [
     'not json',
-    JSON.stringify({ ...good, version: 2 }),
+    JSON.stringify({ ...good, version: 3 }),
+    JSON.stringify({ ...good, version: undefined }),
+    JSON.stringify({ ...good, pauses: undefined }),
+    JSON.stringify({ ...good, pauses: [{ start: 'noon', end: null }] }),
     JSON.stringify({ ...good, participants: 0 }),
     JSON.stringify({ ...good, participants: 1.5 }),
-    JSON.stringify({ ...good, feederHours: -1 }),
     JSON.stringify({ ...good, areaCode: 12 }),
     JSON.stringify({ ...good, circleCode: 12 }),
     JSON.stringify({ ...good, partyId: '' }),

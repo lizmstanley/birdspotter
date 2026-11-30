@@ -1,4 +1,4 @@
-import { metersBetween, type CountSession, type RoutePoint, type TravelMode } from './countSession.ts';
+import { metersBetween, type CountSession, type Pause, type RoutePoint, type TravelMode } from './countSession.ts';
 
 export interface Stretch {
   readonly mode: TravelMode;
@@ -24,6 +24,8 @@ interface Segment {
   readonly from: RoutePoint;
   readonly to: RoutePoint;
   readonly isGap: boolean;
+  /** A move across a pause: not counted, not drawn */
+  readonly isPaused: boolean;
   readonly meters: number;
   readonly mode: TravelMode;
 }
@@ -39,6 +41,18 @@ function modeFromSpeed(meters: number, from: RoutePoint, to: RoutePoint): Travel
   return seconds > 0 && meters / seconds > CAR_SPEED_M_PER_S ? 'car' : 'foot';
 }
 
+function pauseEnd(pause: Pause): number {
+  return pause.end ?? Number.POSITIVE_INFINITY;
+}
+
+function isPausedBetween(session: CountSession, from: number, to: number): boolean {
+  return session.pauses.some((pause) => pause.start < to && from < pauseEnd(pause));
+}
+
+function isPausedAt(session: CountSession, time: number): boolean {
+  return session.pauses.some((pause) => pause.start <= time && time < pauseEnd(pause));
+}
+
 function routeSegments(session: CountSession): Segment[] {
   const segments: Segment[] = [];
   let previous: RoutePoint | null = null;
@@ -46,7 +60,9 @@ function routeSegments(session: CountSession): Segment[] {
     for (const [index, point] of track.entries()) {
       if (previous) {
         const meters = metersBetween(previous, point);
-        segments.push({ from: previous, to: point, isGap: index === 0, meters, mode: modeFromSpeed(meters, previous, point) });
+        const isGap = index === 0;
+        const isPaused = isGap && isPausedBetween(session, previous.time, point.time);
+        segments.push({ from: previous, to: point, isGap, isPaused, meters, mode: modeFromSpeed(meters, previous, point) });
       }
       previous = point;
     }
@@ -54,13 +70,17 @@ function routeSegments(session: CountSession): Segment[] {
   return segments;
 }
 
-/** Splits segments into runs of one mode; each gap is a run of its own. */
+function isOwnRun(segment: Segment): boolean {
+  return segment.isGap || segment.isPaused;
+}
+
+/** Splits segments into runs of one mode; each gap and each pause is a run of its own. */
 function runsOf(segments: readonly Segment[]): Segment[][] {
   const runs: Segment[][] = [];
   for (const segment of segments) {
     const run = runs.at(-1);
     const last = run?.at(-1);
-    if (run && last && !last.isGap && !segment.isGap && last.mode === segment.mode) run.push(segment);
+    if (run && last && !isOwnRun(last) && !isOwnRun(segment) && last.mode === segment.mode) run.push(segment);
     else runs.push([segment]);
   }
   return runs;
@@ -73,17 +93,21 @@ function runDuration(run: readonly Segment[]): number {
 function withShortRunsMerged(segments: readonly Segment[]): Segment[] {
   let previousMode: TravelMode | null = null;
   return runsOf(segments).flatMap((run) => {
-    if (run[0].isGap) return run;
+    if (isOwnRun(run[0])) return run;
     const mode = previousMode !== null && runDuration(run) < MIN_STRETCH_MS ? previousMode : run[0].mode;
     previousMode = mode;
     return run.map((segment) => ({ ...segment, mode }));
   });
 }
 
+/** @returns the latest correction or mode choice covering `time`, or null when there is none */
+function chosenModeAt(session: CountSession, time: number): TravelMode | null {
+  const correction = session.corrections.filter((item) => item.from <= time && (item.to === null || time <= item.to)).at(-1);
+  return correction?.mode ?? null;
+}
+
 function correctedMode(session: CountSession, segment: Segment): TravelMode {
-  const middle = (segment.from.time + segment.to.time) / 2;
-  const correction = session.corrections.filter((item) => item.from <= middle && middle <= item.to).at(-1);
-  return correction?.mode ?? segment.mode;
+  return chosenModeAt(session, (segment.from.time + segment.to.time) / 2) ?? segment.mode;
 }
 
 function toStretch(run: readonly Segment[]): Stretch {
@@ -98,37 +122,68 @@ function toStretch(run: readonly Segment[]): Stretch {
   };
 }
 
-/** The route in time order, each stretch with its mode: from speed, then the counter's corrections. */
+/** The route in time order, each stretch with its mode: from speed, then the counter's corrections. Moves across a pause are left out. */
 export function sessionStretches(session: CountSession): Stretch[] {
   const segments = withShortRunsMerged(routeSegments(session)).map((segment) => ({
     ...segment,
     mode: correctedMode(session, segment),
   }));
-  return runsOf(segments).map(toStretch);
+  return runsOf(segments)
+    .filter((run) => !run[0].isPaused)
+    .map(toStretch);
 }
 
 function milesFor(stretches: readonly Stretch[], keep: (stretch: Stretch) => boolean): number {
   return stretches.filter(keep).reduce((sum, stretch) => sum + stretch.miles, 0);
 }
 
-/** Time before the first point goes to the first stretch's mode, and time after the last point to the last one's. */
-function carMilliseconds(session: CountSession, stretches: readonly Stretch[], endTime: number): number {
-  const first = stretches.at(0);
-  const last = stretches.at(-1);
-  if (!first || !last) return 0;
-  const inStretches = stretches
-    .filter((stretch) => stretch.mode === 'car')
-    .reduce((sum, stretch) => sum + stretch.endTime - stretch.startTime, 0);
-  const before = first.mode === 'car' ? Math.max(0, first.startTime - session.startTime) : 0;
-  const after = last.mode === 'car' ? Math.max(0, endTime - last.endTime) : 0;
-  return inStretches + before + after;
+/**
+ * The mode at `time`: the stretch's there, else the counter's choice, else the stretch before it, else the first
+ * stretch, else on foot.
+ */
+function modeAt(session: CountSession, stretches: readonly Stretch[], time: number): TravelMode {
+  const inStretch = stretches.find((stretch) => stretch.startTime <= time && time <= stretch.endTime);
+  if (inStretch) return inStretch.mode;
+  const before = stretches.filter((stretch) => stretch.endTime < time).at(-1);
+  return chosenModeAt(session, time) ?? (before ?? stretches.at(0))?.mode ?? 'foot';
+}
+
+/**
+ * The mode the count is in now, for the counter to see and change.
+ * @param now may lag the clock, so the latest route point and mode choice count as now when later
+ */
+export function currentMode(session: CountSession, stretches: readonly Stretch[], now: number): TravelMode {
+  const lastEnd = stretches.at(-1)?.endTime ?? session.startTime;
+  const lastChoice = session.corrections.at(-1)?.from ?? session.startTime;
+  const time = Math.max(now, lastEnd, lastChoice);
+  // A choice wins over the last stretch, whose last segment can straddle the choice and keep the speed's mode.
+  return chosenModeAt(session, time) ?? modeAt(session, stretches, time);
+}
+
+/** Milliseconds counted and by car, from start to `endTime` less every pause; time off the route takes `modeAt`'s mode. */
+function countedMilliseconds(session: CountSession, stretches: readonly Stretch[], endTime: number) {
+  const edges = [
+    ...stretches.flatMap((stretch) => [stretch.startTime, stretch.endTime]),
+    ...session.pauses.flatMap((pause) => [pause.start, pauseEnd(pause)]),
+    ...session.corrections.map((correction) => correction.from),
+  ].filter((time) => session.startTime < time && time < endTime);
+  const times = [session.startTime, ...new Set(edges), endTime].sort((a, b) => a - b);
+  let totalMs = 0;
+  let carMs = 0;
+  for (let index = 1; index < times.length; index += 1) {
+    const [from, to] = [times[index - 1], times[index]];
+    const middle = (from + to) / 2;
+    if (isPausedAt(session, middle)) continue;
+    totalMs += to - from;
+    if (modeAt(session, stretches, middle) === 'car') carMs += to - from;
+  }
+  return { totalMs, carMs };
 }
 
 /** @param now the end time while the session still runs */
 export function sessionTotals(session: CountSession, stretches: readonly Stretch[], now: number): SessionTotals {
-  const endTime = session.stopTime ?? now;
-  const totalMs = Math.max(0, endTime - session.startTime);
-  const carMs = Math.min(totalMs, carMilliseconds(session, stretches, endTime));
+  const endTime = Math.max(session.startTime, session.stopTime ?? now);
+  const { totalMs, carMs } = countedMilliseconds(session, stretches, endTime);
   return {
     totalHours: totalMs / MS_PER_HOUR,
     footHours: (totalMs - carMs) / MS_PER_HOUR,

@@ -29,6 +29,8 @@ export function formatDistanceAmount(miles: number, unit: DistanceUnit): string 
 
 /** A phone records one party. */
 const PARTIES_PER_COUNT = 1;
+/** A field party does no feeder watching; the party code keeps the field for parties the compiler enters. */
+const FEEDER_HOURS = 0;
 
 function partyEffort(session: StoppedSession, totals: SessionTotals): PartyEffort {
   const { circleCode, areaCode } = session;
@@ -40,7 +42,7 @@ function partyEffort(session: StoppedSession, totals: SessionTotals): PartyEffor
     participants: session.participants,
     carHours: totals.carHours,
     footHours: totals.footHours,
-    feederHours: session.feederHours,
+    feederHours: FEEDER_HOURS,
     carMiles: totals.carMiles,
     footMiles: totals.footMiles,
     route: session.tracks.map((track) => track.map((point) => [point.lng, point.lat])),
@@ -62,7 +64,6 @@ export function sessionSummaryText(session: StoppedSession, totals: SessionTotal
     `Parties: ${PARTIES_PER_COUNT}`,
     `Hours by vehicle: ${formatAmount(totals.carHours)}`,
     `Hours by foot: ${formatAmount(totals.footHours)}`,
-    `Hours feeder watching: ${formatAmount(session.feederHours)}`,
     `${label} by vehicle: ${formatDistanceAmount(totals.carMiles, unit)}`,
     `${label} by foot: ${formatDistanceAmount(totals.footMiles, unit)}`,
     ...(totals.gapMiles > 0 ? [gapNote(totals.gapMiles, unit)] : []),

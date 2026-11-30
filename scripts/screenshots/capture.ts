@@ -86,7 +86,7 @@ function shots(now: number): readonly Shot[] {
       file: 'apps/cbc-scout/public/screenshot-count.png',
       appPath: 'cbc/scout/',
       storage: scoutStorage(true),
-      readyText: 'Count running',
+      readyText: 'Counting',
       taps: MAP_TAPS,
     },
   ];

@@ -9,11 +9,17 @@ export interface RoutePoint {
   readonly time: number;
 }
 
-/** The counter's mode for every route segment whose middle falls between `from` and `to`. */
+/** The counter's mode for every route segment whose middle falls between `from` and `to`; null `to` is from then on. */
 export interface ModeCorrection {
   readonly from: number;
-  readonly to: number;
+  readonly to: number | null;
   readonly mode: TravelMode;
+}
+
+/** Time the counter paused the count; null `end` while still paused. */
+export interface Pause {
+  readonly start: number;
+  readonly end: number | null;
 }
 
 /** The area active when the count started. */
@@ -34,12 +40,12 @@ export interface CountSession {
   readonly circleCode: string | null;
   /** People in the party, entered by the counter. */
   readonly participants: number;
-  /** Entered by the counter; feeder watching is not part of the recorded route or its hours. */
-  readonly feederHours: number;
   /** Runs of points recorded without a break; the space between two runs is a gap. */
   readonly tracks: readonly (readonly RoutePoint[])[];
   /** Later corrections win over earlier ones. */
   readonly corrections: readonly ModeCorrection[];
+  /** In time order; only the last can still be open. */
+  readonly pauses: readonly Pause[];
 }
 
 export interface LocationFix extends RoutePoint {
@@ -48,7 +54,8 @@ export interface LocationFix extends RoutePoint {
 }
 
 export const SESSION_STORAGE_KEY = 'cbc_scout_session';
-const SESSION_FORMAT_VERSION = 1;
+const SESSION_FORMAT_VERSION = 2;
+const FIRST_SESSION_FORMAT_VERSION = 1;
 /** Fixes worse than this are too rough to trust for miles or for which side of an edge the counter is on. */
 export const MAX_ACCURACY_M = 50;
 const MIN_STEP_M = 20;
@@ -57,10 +64,6 @@ const COORDINATE_DECIMALS = 6;
 
 export function isParticipantCount(value: number): boolean {
   return Number.isInteger(value) && value >= 1;
-}
-
-export function isFeederHours(value: number): boolean {
-  return Number.isFinite(value) && value >= 0;
 }
 
 export function startSession(
@@ -76,18 +79,43 @@ export function startSession(
     areaCode: area?.code ?? null,
     circleCode: area?.circleCode ?? null,
     participants: 1,
-    feederHours: 0,
     tracks: [[]],
     corrections: [],
+    pauses: [],
   };
-}
-
-export function stopSession(session: CountSession, stopTime: number): CountSession {
-  return session.stopTime === null ? { ...session, stopTime } : session;
 }
 
 export function isRunning(session: CountSession | null): session is CountSession {
   return session !== null && session.stopTime === null;
+}
+
+export function isPaused(session: CountSession | null): boolean {
+  return isRunning(session) && session.pauses.at(-1)?.end === null;
+}
+
+export function isRecording(session: CountSession | null): session is CountSession {
+  return isRunning(session) && !isPaused(session);
+}
+
+function withLastPauseEnded(session: CountSession, end: number): CountSession {
+  const last = session.pauses.at(-1);
+  if (!last || last.end !== null) return session;
+  return { ...session, pauses: [...session.pauses.slice(0, -1), { start: last.start, end: Math.max(last.start, end) }] };
+}
+
+/** Stops a running or paused count; a paused count's pause ends at the stop. */
+export function stopSession(session: CountSession, stopTime: number): CountSession {
+  return session.stopTime === null ? { ...withLastPauseEnded(session, stopTime), stopTime } : session;
+}
+
+/** Stops hours and route recording until `resumeSession`; the route after the pause starts a new track. */
+export function pauseSession(session: CountSession, time: number): CountSession {
+  if (!isRecording(session)) return session;
+  return { ...withBreak(session), pauses: [...session.pauses, { start: time, end: null }] };
+}
+
+export function resumeSession(session: CountSession, time: number): CountSession {
+  return isPaused(session) ? withLastPauseEnded(session, time) : session;
 }
 
 function toRadians(degrees: number): number {
@@ -116,7 +144,9 @@ function lastPoint(session: CountSession): RoutePoint | null {
  * @returns the same session when the fix is dropped
  */
 export function withFix(session: CountSession, fix: LocationFix): CountSession {
-  if (!isRunning(session) || fix.accuracy > MAX_ACCURACY_M || fix.time < session.startTime) return session;
+  if (!isRecording(session) || fix.accuracy > MAX_ACCURACY_M || fix.time < session.startTime) return session;
+  const lastPause = session.pauses.at(-1);
+  if (lastPause && lastPause.end !== null && fix.time < lastPause.end) return session;
   const previous = lastPoint(session);
   if (previous && fix.time <= previous.time) return session;
   const track = session.tracks.at(-1) ?? [];
@@ -136,14 +166,14 @@ export function withCorrection(session: CountSession, correction: ModeCorrection
   return { ...session, corrections: [...session.corrections, correction] };
 }
 
+/** Sets the mode from `time` on, over speed detection, until another choice or correction. */
+export function withModeFrom(session: CountSession, time: number, mode: TravelMode): CountSession {
+  return isRunning(session) ? withCorrection(session, { from: time, to: null, mode }) : session;
+}
+
 /** @returns the same session when the count is not a whole number of at least 1 */
 export function withParticipants(session: CountSession, participants: number): CountSession {
   return isParticipantCount(participants) ? { ...session, participants } : session;
-}
-
-/** @returns the same session when the hours are negative or not a number */
-export function withFeederHours(session: CountSession, feederHours: number): CountSession {
-  return isFeederHours(feederHours) ? { ...session, feederHours } : session;
 }
 
 type StoredPoint = readonly [lng: number, lat: number, time: number];
@@ -157,9 +187,9 @@ interface StoredSession {
   readonly areaCode: string | null;
   readonly circleCode: string | null;
   readonly participants: number;
-  readonly feederHours: number;
   readonly tracks: readonly (readonly StoredPoint[])[];
   readonly corrections: readonly ModeCorrection[];
+  readonly pauses: readonly Pause[];
 }
 
 function roundCoordinate(value: number): number {
@@ -176,11 +206,11 @@ function toStored(session: CountSession): StoredSession {
     areaCode: session.areaCode,
     circleCode: session.circleCode,
     participants: session.participants,
-    feederHours: session.feederHours,
     tracks: session.tracks.map((track) =>
       track.map((point): StoredPoint => [roundCoordinate(point.lng), roundCoordinate(point.lat), point.time])
     ),
     corrections: session.corrections,
+    pauses: session.pauses,
   };
 }
 
@@ -204,40 +234,59 @@ function readTrack(value: unknown): RoutePoint[] | null {
   return points.every((point) => point !== null) ? points : null;
 }
 
+function isFiniteNumberOrNull(value: unknown): value is number | null {
+  return value === null || isFiniteNumber(value);
+}
+
 function readCorrection(value: unknown): ModeCorrection | null {
-  if (!isRecord(value) || !isFiniteNumber(value.from) || !isFiniteNumber(value.to)) return null;
+  if (!isRecord(value) || !isFiniteNumber(value.from) || !isFiniteNumberOrNull(value.to)) return null;
   if (value.mode !== 'foot' && value.mode !== 'car') return null;
   return { from: value.from, to: value.to, mode: value.mode };
+}
+
+function readPause(value: unknown): Pause | null {
+  if (!isRecord(value) || !isFiniteNumber(value.start) || !isFiniteNumberOrNull(value.end)) return null;
+  return { start: value.start, end: value.end };
+}
+
+/** @returns null unless every item reads */
+function readList<T>(value: unknown, readItem: (item: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) return null;
+  const items = value.map(readItem);
+  return items.every((item) => item !== null) ? items : null;
 }
 
 function isTextOrNull(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
 
-type PartyDetails = Pick<
-  CountSession,
-  'partyId' | 'areaName' | 'areaCode' | 'circleCode' | 'participants' | 'feederHours'
->;
+type PartyDetails = Pick<CountSession, 'partyId' | 'areaName' | 'areaCode' | 'circleCode' | 'participants'>;
 
 function readPartyDetails(value: Record<string, unknown>): PartyDetails | null {
-  const { partyId, areaName, areaCode, circleCode, participants, feederHours } = value;
+  const { partyId, areaName, areaCode, circleCode, participants } = value;
   if (typeof partyId !== 'string' || partyId === '') return null;
   if (!isTextOrNull(areaName) || !isTextOrNull(areaCode) || !isTextOrNull(circleCode)) return null;
-  if (!isFiniteNumber(participants) || !isFiniteNumber(feederHours)) return null;
-  if (!isParticipantCount(participants) || !isFeederHours(feederHours)) return null;
-  return { partyId, areaName, areaCode, circleCode, participants, feederHours };
+  if (!isFiniteNumber(participants) || !isParticipantCount(participants)) return null;
+  return { partyId, areaName, areaCode, circleCode, participants };
+}
+
+/** Version 1 has no pauses, and feeder hours CBC Scout no longer uses. */
+function storedPauses(value: Record<string, unknown>): Pause[] | null {
+  if (value.version === FIRST_SESSION_FORMAT_VERSION) return [];
+  if (value.version !== SESSION_FORMAT_VERSION) return null;
+  return readList(value.pauses, readPause);
 }
 
 function fromStored(value: unknown): CountSession | null {
-  if (!isRecord(value) || value.version !== SESSION_FORMAT_VERSION || !isFiniteNumber(value.startTime)) return null;
+  if (!isRecord(value) || !isFiniteNumber(value.startTime)) return null;
   const { startTime, stopTime } = value;
   const details = readPartyDetails(value);
-  if (!details || (stopTime !== null && !isFiniteNumber(stopTime))) return null;
-  if (!Array.isArray(value.tracks) || !Array.isArray(value.corrections)) return null;
-  const tracks = value.tracks.map(readTrack);
-  const corrections = value.corrections.map(readCorrection);
-  if (!tracks.every((track) => track !== null) || !corrections.every((item) => item !== null)) return null;
-  return { startTime, stopTime, ...details, tracks: tracks.length > 0 ? tracks : [[]], corrections };
+  if (!details || !isFiniteNumberOrNull(stopTime)) return null;
+  const tracks = readList(value.tracks, readTrack);
+  const corrections = readList(value.corrections, readCorrection);
+  const pauses = storedPauses(value);
+  if (!tracks || !corrections || !pauses) return null;
+  return { startTime, stopTime, ...details, tracks: tracks.length > 0 ? tracks : [[]], corrections, pauses };
 }
 
 export type StoredSessionRead =
