@@ -248,7 +248,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
             location tracking is on, the count session and its route, the saved street maps, CBC Scout&apos;s
             own files, and recent eBird results.
             CBC Scout sends the key, the place to search, and the days back to eBird. The place is the
-            circle&apos;s center when an area is loaded, or your location when none is. It sends map views
+            circle&apos;s center when an area is loaded, or your location when none is. With an area shape
+            loaded, it also sends the area&apos;s middle with a distance that covers it, and the eBird ID of
+            each hotspot in the area with a report in the days back. It sends map views
             to OpenFreeMap. GitHub, which hosts the site, sends CBC Scout&apos;s files. Each of them sees
             the phone&apos;s IP address. Nothing goes to any other server. The area data sits after the{' '}
             <code>#</code> in the link, so it never reaches a server. The{' '}

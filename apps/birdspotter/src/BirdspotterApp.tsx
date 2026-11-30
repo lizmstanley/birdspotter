@@ -62,7 +62,8 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     live.position,
     searchRadiusMiles(settings),
     settings.backDays,
-    settings.refreshMinutes * 60 * 1000
+    settings.refreshMinutes * 60 * 1000,
+    null
   );
   const takeMap = useCallback((ready: ReadyMap | null) => {
     setMap(ready?.map ?? null);
