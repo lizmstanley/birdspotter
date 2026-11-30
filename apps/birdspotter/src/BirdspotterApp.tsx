@@ -25,6 +25,7 @@ import {
 import { SettingsForm } from '@birdspotter/birding-core/SettingsForm.tsx';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx';
+import { tabMarkerStyle } from '@birdspotter/birding-core/tabMarker.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { followPersonAgain, startTracking } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
@@ -37,6 +38,8 @@ import { useChosenPlaceMarker } from './useChosenPlaceMarker.ts';
 import { useSearchHere } from './useSearchHere.ts';
 
 type Panel = 'sightings' | 'hotspots';
+
+const PANELS: readonly Panel[] = ['sightings', 'hotspots'];
 
 // The privacy page sits at the site root, one folder above app/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../privacy/`;
@@ -177,7 +180,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
             layout={layout}
             onLayoutChange={setLayout}
             tabs={
-              <div className="birding-tabs">
+              <div className="birding-tabs" style={tabMarkerStyle(PANELS.indexOf(panel), PANELS.length)}>
                 <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
                   Sightings
                 </button>

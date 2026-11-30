@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { readDarkRules, readLightRules } from './testing/colorScheme.ts';
-import { literalTokenDeclarations } from './testing/styleTokens.ts';
+import { literalTokenDeclarations, motionOutsideNoPreference } from './testing/styleTokens.ts';
 
 const BIRDING_CSS = join(import.meta.dirname, 'birding.css');
 
@@ -39,6 +39,41 @@ test('literalTokenDeclarations finds literal sizes, weights, and spacing', () =>
 
 test('birding.css sets sizes, weights, and spacing only from its tokens', () => {
   assert.deepEqual(literalTokenDeclarations(readFileSync(BIRDING_CSS, 'utf8')), []);
+});
+
+test('motionOutsideNoPreference finds motion people who ask for less would still see', () => {
+  const css = `
+    .a { transition: color 1s; animation-duration: 1s; }
+    /* .b { transition: none; } */
+    @media (prefers-reduced-motion: no-preference) {
+      .c { transition: color 1s; }
+      @keyframes spin { from { opacity: 0; } }
+      .d { animation: spin 1s; }
+    }
+    @media (prefers-reduced-motion: reduce) { .e { transition-duration: 1s; } }
+    .f { --transition: 1s; will-change: transform; }
+    @media (prefers-reduced-motion: no-preference) and (min-width: 600px) { .g { transition: color 1s; } }
+    @media (prefers-reduced-motion: no-preference), (min-width: 600px) { .h { animation-name: spin; } }
+    @media (prefers-reduced-motion: no-preference) and (hover: none), (min-width: 600px) { .i { transition: none; } }
+  `;
+
+  assert.deepEqual(motionOutsideNoPreference(css), [
+    'transition: color 1s',
+    'animation-duration: 1s',
+    'transition-duration: 1s',
+    'animation-name: spin',
+    'transition: none',
+  ]);
+});
+
+test('motionOutsideNoPreference rejects an unclosed no-preference block', () => {
+  assert.throws(() => motionOutsideNoPreference('@media (prefers-reduced-motion: no-preference) { .a { color: red; }'), {
+    name: 'UnclosedMotionBlockError',
+  });
+});
+
+test('birding.css moves only when people have not asked for less motion', () => {
+  assert.deepEqual(motionOutsideNoPreference(readFileSync(BIRDING_CSS, 'utf8')), []);
 });
 
 test('birding.css tokens hold the scale in both looks', () => {

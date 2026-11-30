@@ -15,6 +15,7 @@ import { writeSettings } from '@birdspotter/birding-core/settings.ts';
 import { SettingsForm } from '@birdspotter/birding-core/SettingsForm.tsx';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx';
+import { tabMarkerStyle } from '@birdspotter/birding-core/tabMarker.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
@@ -33,6 +34,10 @@ import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
 type Panel = 'sightings' | 'hotspots' | 'notes';
+
+const MAP_PANELS: readonly Panel[] = ['sightings', 'hotspots'];
+const AREA_PANELS: readonly Panel[] = [...MAP_PANELS, 'notes'];
+
 type ScoutScreen = Screen | 'areas';
 
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
@@ -100,6 +105,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   const area = activeArea?.data ?? null;
   // Notes belong to an area, so with none loaded the tab is gone and Sightings shows.
   const panel = chosenPanel === 'notes' && !area ? 'sightings' : chosenPanel;
+  const panels = area ? AREA_PANELS : MAP_PANELS;
   const [settings, setSettings] = useState(() =>
     readScoutSettings(storage, CBC_SCOUT.settingsStorageKey, localeDistanceUnit(navigator.language))
   );
@@ -168,7 +174,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         layout={layout}
         onLayoutChange={setLayout}
         tabs={
-          <div className="birding-tabs">
+          <div className="birding-tabs" style={tabMarkerStyle(panels.indexOf(panel), panels.length)}>
             <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
               Sightings
             </button>
