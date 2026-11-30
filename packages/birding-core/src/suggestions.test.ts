@@ -93,5 +93,6 @@ test('a hotspot search keeps hotspots whose name or a species reported there hol
   assert.deepEqual(found('CLUB'), ['Maple Club Park']);
   assert.deepEqual(found('red breasted'), ['Heron Lake Trail']);
   assert.deepEqual(found('owl'), []);
+  assert.deepEqual(found('a'), ['Maple Club Park', 'Heron Lake Trail']);
   assert.equal(findHotspots(ranked, ''), ranked);
 });

@@ -355,6 +355,12 @@ a.birding-nearby-place,
   text-decoration: none;
 }
 
+/* Full width and at least the WCAG 2.2 target size, so a tap just off the name still opens the checklist. */
+.birding-nearby-checklist {
+  display: block;
+  min-height: 24px;
+}
+
 .birding-places-toggle {
   display: flex;
   align-items: baseline;
@@ -367,14 +373,14 @@ a.birding-nearby-place,
   text-align: left;
 }
 
-.birding-places-toggle::before {
-  content: '\25B6';
+.birding-places-arrow {
+  display: inline-block;
   flex-shrink: 0;
   color: var(--birding-accent);
   font-size: 0.7em;
 }
 
-.birding-places-toggle[aria-expanded='true']::before {
+.birding-places-toggle[aria-expanded='true'] .birding-places-arrow {
   transform: rotate(90deg);
 }
 

@@ -41,7 +41,7 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         <strong>Hotspots</strong> lists <strong>Hotspots to visit</strong>, ranked by the species reported there.
         Tap a hotspot&apos;s species count to see which species, each linked to its eBird checklist. To narrow the
         list, tap the magnifying glass and type part of a hotspot&apos;s name or a species&apos; name. It then shows
-        only the hotspots with that name or with that species reported there.
+        only the hotspots with that name or with that species in their species list.
       </p>
       <p>
         Every place shows its distance from you, its direction once it&apos;s more than{' '}

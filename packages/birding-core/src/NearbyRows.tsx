@@ -44,8 +44,12 @@ export function SightingRow({ row, isNotable, now, distanceUnit, places }: Sight
             type="button"
             className="birding-nearby-detail birding-places-toggle"
             aria-expanded={isPlacesOpen}
+            aria-label={`${report}. Every place reported`}
             onClick={() => setIsPlacesOpen(!isPlacesOpen)}
           >
+            <span className="birding-places-arrow" aria-hidden="true">
+              ▶
+            </span>
             {report}
           </button>
         ) : (
