@@ -23,7 +23,7 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
       <h2>What the lists show</h2>
       <p>
         <strong>Sightings</strong> lists notable sightings, then recent sightings, nearest first.
-        Pick how many days back, from 1 to 30. {appName} keeps that choice until you change it. Notable sightings
+        Pick how many days back: 1, 3, 7, 14, or 30. {appName} keeps that choice until you change it. Notable sightings
         include reports still waiting for review. One an eBird reviewer has confirmed is marked{' '}
         <strong>Notable, confirmed</strong>. Each sighting says how long ago it was reported and links to its eBird checklist. To
         find one bird, tap the magnifying glass next to the days and type part of its name, such as &quot;nuth&quot;

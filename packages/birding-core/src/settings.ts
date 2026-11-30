@@ -21,7 +21,8 @@ export type MapLook = (typeof MAP_LOOKS)[number];
 const DEFAULT_MAP_LOOK: MapLook = 'light';
 
 // eBird returns sightings from at most 30 days back.
-export const BACK_DAY_CHOICES: readonly number[] = Array.from({ length: 30 }, (_, index) => index + 1);
+const MAX_BACK_DAYS = 30;
+export const BACK_DAY_CHOICES: readonly number[] = [1, 3, 7, 14, MAX_BACK_DAYS];
 
 export interface BirdingSettings {
   /** How often the Sightings list checks eBird, and how old a saved eBird copy may be. */
@@ -54,8 +55,13 @@ function isRadiusChoice(value: unknown, unit: DistanceUnit): value is number {
   return RADIUS_CHOICES[unit].some((choice) => choice === value);
 }
 
-function isBackDays(value: unknown): value is number {
-  return BACK_DAY_CHOICES.some((choice) => choice === value);
+// Days saved when any whole number up to 30 was a choice open as the nearest choice, the smaller one on a tie.
+function readBackDays(saved: unknown): number {
+  if (typeof saved !== 'number' || !Number.isInteger(saved) || saved < 1 || saved > MAX_BACK_DAYS) {
+    return DEFAULT_BACK_DAYS;
+  }
+  const gap = (choice: number) => Math.abs(choice - saved);
+  return BACK_DAY_CHOICES.reduce((best, choice) => (gap(choice) < gap(best) ? choice : best));
 }
 
 function isMapLook(value: unknown): value is MapLook {
@@ -104,7 +110,7 @@ export function readSettings(
     refreshMinutes: isRefreshMinutes(refreshMinutes) ? refreshMinutes : DEFAULT_REFRESH_MINUTES,
     distanceUnit,
     radius: readRadius(saved, distanceUnit),
-    backDays: isBackDays(backDays) ? backDays : DEFAULT_BACK_DAYS,
+    backDays: readBackDays(backDays),
     mapLook: isMapLook(mapLook) ? mapLook : DEFAULT_MAP_LOOK,
   };
 }

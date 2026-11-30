@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import type { EbirdObservation } from './ebird.ts';
 import type { LiveLocation } from './locationTracking.ts';
@@ -113,6 +113,7 @@ export function NearbyPanel({
   onFixKey,
 }: NearbyPanelProps) {
   const now = useMinuteClock();
+  const backDaysName = useId();
   const sightings = useMemo(() => {
     if (!origin) return groupSightings<EbirdObservation>([], []);
     return groupSightings(sortNearby(data.regular, origin, isInRegion), sortNearby(data.notable, origin, isInRegion));
@@ -126,16 +127,22 @@ export function NearbyPanel({
   return (
     <section className="birding-panel birding-nearby" aria-label="Sightings">
       <div className="birding-nearby-head">
-        <label className="birding-nearby-days">
-          Sightings from the last{' '}
-          <select value={backDays} onChange={(event) => onBackDaysChange(Number(event.target.value))}>
+        <fieldset className="birding-day-chips">
+          <legend>Days back</legend>
+          <div>
             {BACK_DAY_CHOICES.map((days) => (
-              <option key={days} value={days}>
-                {days === 1 ? '1 day' : `${days} days`}
-              </option>
+              <label key={days}>
+                <input
+                  type="radio"
+                  name={backDaysName}
+                  checked={days === backDays}
+                  onChange={() => onBackDaysChange(days)}
+                />
+                <span>{days}</span>
+              </label>
             ))}
-          </select>
-        </label>
+          </div>
+        </fieldset>
         {origin && (
           <ListSearch
             label="Find a species"
