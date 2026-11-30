@@ -3,7 +3,9 @@ import * as maplibregl from 'maplibre-gl';
 import type { Feature, FeatureCollection, GeoJSON, Polygon } from 'geojson';
 import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import type { DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import { MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
+import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
@@ -68,6 +70,8 @@ interface ScoutMapProps {
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
+  readonly layout: MapLayout;
+  readonly onLayoutChange: (layout: MapLayout) => void;
 }
 
 /** @returns the location line's text and whether it is an error, or null when there is nothing to say */
@@ -100,6 +104,8 @@ export function ScoutMap({
   setError,
   setNotice,
   distanceUnit,
+  layout,
+  onLayoutChange,
 }: ScoutMapProps) {
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const circle = useMemo(() => (area ? countCircle(area) : null), [area]);
@@ -140,13 +146,15 @@ export function ScoutMap({
           {line.text}
         </p>
       )}
-      <BirdingMap
-        addLayers={addScoutLayers}
-        onReady={setReady}
-        data={data}
-        origin={live.position}
-        distanceUnit={distanceUnit}
-      />
+      <MapFrame layout={layout} onLayoutChange={onLayoutChange}>
+        <BirdingMap
+          addLayers={addScoutLayers}
+          onReady={setReady}
+          data={data}
+          origin={live.position}
+          distanceUnit={distanceUnit}
+        />
+      </MapFrame>
       <SessionPanel
         session={count.session}
         stretches={stretches}

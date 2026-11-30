@@ -8,7 +8,9 @@ import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { FirstRunScreen } from '@birdspotter/birding-core/FirstRunScreen.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
+import { ListsFrame, MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
+import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import { NearbyPanel } from '@birdspotter/birding-core/NearbyPanel.tsx';
 import type { Screen } from '@birdspotter/birding-core/screens.ts';
@@ -47,6 +49,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
   const [chosenPlace, setChosenPlace] = useState<LngLat | null>(null);
   const origin = chosenPlace ?? live.position;
   const [panel, setPanel] = useState<Panel>('sightings');
+  const [layout, setLayout] = useState<MapLayout>('split');
   const [screen, setScreen] = useState<Screen | null>(null);
   const [settings, setSettings] = useState(() =>
     readSettings(storage, BIRDSPOTTER.settingsStorageKey, localeDistanceUnit(navigator.language))
@@ -99,12 +102,12 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               {live.error}
             </p>
           )}
-          <div className="birdspotter-map">
+          <MapFrame layout={layout} onLayoutChange={setLayout}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
             <button type="button" className="birdspotter-look-here" disabled={!map} onClick={lookAtMapCenter}>
               Look here
             </button>
-          </div>
+          </MapFrame>
           {chosenPlace && (
             <div className="birdspotter-place" role="status">
               <p>The lists are around the place marked on the map.</p>
@@ -113,40 +116,47 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               </button>
             </div>
           )}
-          <div className="birdspotter-tabs">
-            <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
-              Sightings
-            </button>
-            <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
-              Hotspots
-            </button>
-          </div>
-          {panel === 'sightings' && (
-            <NearbyPanel
-              isInRegion={null}
-              groupTitles={null}
-              data={nearby}
-              live={live}
-              origin={origin}
-              distanceUnit={settings.distanceUnit}
-              backDays={settings.backDays}
-              onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
-              refreshMinutes={settings.refreshMinutes}
-              onFixKey={() => setScreen('ebird-key')}
-            />
-          )}
-          {panel === 'hotspots' && (
-            <SuggestionsPanel
-              isInRegion={null}
-              data={nearby}
-              live={live}
-              origin={origin}
-              distanceUnit={settings.distanceUnit}
-              backDays={settings.backDays}
-              refreshMinutes={settings.refreshMinutes}
-              onFixKey={() => setScreen('ebird-key')}
-            />
-          )}
+          <ListsFrame
+            layout={layout}
+            onLayoutChange={setLayout}
+            tabs={
+              <div className="birdspotter-tabs">
+                <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
+                  Sightings
+                </button>
+                <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
+                  Hotspots
+                </button>
+              </div>
+            }
+          >
+            {panel === 'sightings' && (
+              <NearbyPanel
+                isInRegion={null}
+                groupTitles={null}
+                data={nearby}
+                live={live}
+                origin={origin}
+                distanceUnit={settings.distanceUnit}
+                backDays={settings.backDays}
+                onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
+                refreshMinutes={settings.refreshMinutes}
+                onFixKey={() => setScreen('ebird-key')}
+              />
+            )}
+            {panel === 'hotspots' && (
+              <SuggestionsPanel
+                isInRegion={null}
+                data={nearby}
+                live={live}
+                origin={origin}
+                distanceUnit={settings.distanceUnit}
+                backDays={settings.backDays}
+                refreshMinutes={settings.refreshMinutes}
+                onFixKey={() => setScreen('ebird-key')}
+              />
+            )}
+          </ListsFrame>
         </>
       ) : (
         <FirstRunScreen appName={BIRDSPOTTER.name} onSave={saveEbirdKey} onHelp={() => setScreen('help')} />
