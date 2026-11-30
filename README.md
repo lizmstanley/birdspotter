@@ -62,6 +62,8 @@ The web app saves each eBird result in this browser: hotspots for the rest of th
 
 CBC Scout is a phone app for your field counters. It's at https://lizstanley.com/birdspotter/cbc/scout/. It shows a counter their area on a map, where they are, and what's been seen nearby, and it records the party's hours and distance. There's no account to make.
 
+CBC Scout does not record birds. Counters report species and numbers the way their compiler asks, such as an eBird checklist shared with the compiler or a paper count sheet. CBC Scout sends only the party's effort: hours, distance, and participants.
+
 ### Install it
 
 Open the address on the phone.
