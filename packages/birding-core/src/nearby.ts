@@ -35,6 +35,16 @@ export interface NearbyQuery {
   readonly radiusMiles: number;
 }
 
+/**
+ * A smaller search inside the main one. eBird keeps one report per species over a whole search, so a newer report
+ * elsewhere hides one from the place the app cares about most.
+ */
+export interface CloserLook {
+  readonly query: NearbyQuery;
+  /** Which reports and hotspots count as inside. Reports from the query outside it are dropped. */
+  readonly isInside: RegionTest;
+}
+
 /** The default search radius around the person, in miles. */
 export const NEARBY_RADIUS_MILES = 7.5;
 
@@ -130,6 +140,54 @@ export function latestAtEachPlace<T extends PlaceReport>(reports: readonly T[]):
     if (!kept || report.obsDt > kept.obsDt) latest.set(report.locId, report);
   }
   return [...latest.values()];
+}
+
+/**
+ * @param wide the main search's reports, one per species
+ * @param close reports from the closer look, any number per species
+ * @returns one report per species: its newest inside, else its report from the main search
+ */
+export function withNewestInside<T extends Sighting & Pick<PlaceReport, 'obsDt'>>(
+  wide: readonly T[],
+  close: readonly T[],
+  isInside: RegionTest
+): T[] {
+  const kept = new Map<string, T>(wide.map((report) => [report.speciesCode, report]));
+  const newestInside = new Map<string, T>();
+  for (const report of [...wide, ...close]) {
+    if (!isInside(report)) continue;
+    const newest = newestInside.get(report.speciesCode);
+    if (!newest || report.obsDt > newest.obsDt) newestInside.set(report.speciesCode, report);
+  }
+  for (const [speciesCode, report] of newestInside) kept.set(speciesCode, report);
+  return [...kept.values()];
+}
+
+interface VisitedPlace extends Place {
+  readonly locId: string;
+  /** eBird's local date and time of the latest report there, as in PlaceReport. */
+  readonly latestObsDt?: string;
+}
+
+/**
+ * @param now the moment the days back count from
+ * @returns the IDs of the places inside with a report in the days back, or with no latest report date given
+ */
+export function recentlyVisitedInside(
+  places: readonly VisitedPlace[],
+  isInside: RegionTest,
+  backDays: number,
+  now: Date
+): string[] {
+  const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - backDays);
+  const cutoffDay = [
+    cutoff.getFullYear(),
+    String(cutoff.getMonth() + 1).padStart(2, '0'),
+    String(cutoff.getDate()).padStart(2, '0'),
+  ].join('-');
+  return places
+    .filter((place) => isInside(place) && (place.latestObsDt === undefined || place.latestObsDt.slice(0, 10) >= cutoffDay))
+    .map((place) => place.locId);
 }
 
 /**

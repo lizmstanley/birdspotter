@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { describeError } from './describeError.ts';
 import { EbirdKeyRejectedError, EbirdKeyUnsendableError, EbirdUnreachableError } from './errors.ts';
 import {
   EBIRD_DATA_LIFETIME_MS,
   fetchHotspotsInCircle,
   fetchRecentNotableSightingsInCircle,
+  fetchRecentSightingsAtPlace,
   fetchRecentSightingsInCircle,
   fetchRecentSpeciesSightingsInCircle,
   type EbirdHotspot,
   type EbirdList,
   type EbirdObservation,
 } from './ebird.ts';
-import { nearbyQuery, type LngLat, type NearbyQuery } from './nearby.ts';
+import { nearbyQuery, recentlyVisitedInside, withNewestInside, type CloserLook, type LngLat, type NearbyQuery } from './nearby.ts';
 import {
   fetchAgainAt,
   heldAfterFailure,
@@ -29,6 +30,7 @@ interface ListRequest {
 
 interface SightingsRequest extends ListRequest {
   readonly backDays: number;
+  readonly closerLook: CloserLook | null;
 }
 
 interface Sightings {
@@ -79,6 +81,8 @@ const NO_HOTSPOTS: readonly EbirdHotspot[] = [];
  * @param searchRadiusMiles how far around the person to search when nothing is pinned
  * @param refreshMs both the sightings refresh interval and their saved-copy age limit. A copy just short of this age
  *   when the list loads is replaced at the next refresh, so the sightings shown are never twice this old.
+ * @param closerLook a smaller search whose reports, and those of each hotspot inside it, replace the regular sightings
+ *   species by species; null for none
  */
 export function useNearbyData(
   apiKey: string,
@@ -86,7 +90,8 @@ export function useNearbyData(
   position: LngLat | null,
   searchRadiusMiles: number,
   backDays: number,
-  refreshMs: number
+  refreshMs: number,
+  closerLook: CloserLook | null
 ): NearbyData {
   const [query, setQuery] = useState<NearbyQuery | null>(null);
   const [sightingsFetchCount, setSightingsFetchCount] = useState(0);
@@ -101,6 +106,12 @@ export function useNearbyData(
   const [lng, lat] = query?.center ?? [0, 0];
   const radiusMiles = query?.radiusMiles ?? 0;
   const hasQuery = query !== null;
+  const queryHotspots = hotspots && isSameQuery(hotspots.request.query, query) ? hotspots.data : NO_HOTSPOTS;
+  // A string, so the sightings are fetched again only when the set of hotspots asked about changes.
+  const insideHotspotIds = useMemo(
+    () => (closerLook ? recentlyVisitedInside(queryHotspots, closerLook.isInside, backDays, new Date()).join(',') : ''),
+    [queryHotspots, closerLook, backDays]
+  );
 
   useEffect(() => {
     if (!hasQuery) return;
@@ -111,17 +122,31 @@ export function useNearbyData(
 
   useEffect(() => {
     if (!hasQuery) return;
-    const request = { query: { center: [lng, lat] as const, radiusMiles }, backDays, fetchCount: sightingsFetchCount };
+    const request = {
+      query: { center: [lng, lat] as const, radiusMiles },
+      backDays,
+      closerLook,
+      fetchCount: sightingsFetchCount,
+    };
+    const placeIds = insideHotspotIds === '' ? [] : insideHotspotIds.split(',');
     const fetched = Promise.all([
       fetchRecentSightingsInCircle(apiKey, lat, lng, radiusMiles, backDays, refreshMs),
       fetchRecentNotableSightingsInCircle(apiKey, lat, lng, radiusMiles, backDays, refreshMs),
-    ]).then(([regular, notable]) => ({
-      data: { regular: regular.items, notable: notable.items },
-      fetchedAt: Math.min(regular.fetchedAt, notable.fetchedAt),
-      hasNoSignal: regular.isNoSignalCopy || notable.isNoSignalCopy,
-    }));
+      fetchCloserLook(apiKey, closerLook, placeIds, backDays, refreshMs),
+    ]).then(([regular, notable, closeLists]) => {
+      const lists = [regular, notable, ...closeLists];
+      const close = closeLists.flatMap((list) => list.items);
+      return {
+        data: {
+          regular: closerLook ? withNewestInside(regular.items, close, closerLook.isInside) : regular.items,
+          notable: notable.items,
+        },
+        fetchedAt: Math.min(...lists.map((list) => list.fetchedAt)),
+        hasNoSignal: lists.some((list) => list.isNoSignalCopy),
+      };
+    });
     return loadInto(setSightings, request, fetched, NO_SIGHTINGS);
-  }, [apiKey, hasQuery, lng, lat, radiusMiles, backDays, sightingsFetchCount, refreshMs]);
+  }, [apiKey, hasQuery, lng, lat, radiusMiles, backDays, sightingsFetchCount, refreshMs, closerLook, insideHotspotIds]);
 
   const fetchSpeciesPlaces = useCallback(
     (speciesCode: string) =>
@@ -139,7 +164,9 @@ export function useNearbyData(
   useFetchAgainWhileShown(hotspots, hotspotsDelay, setHotspotsFetchCount);
 
   const isSightingsLoaded =
-    isLoadedFor(sightings?.request ?? null, query, sightingsFetchCount) && sightings?.request.backDays === backDays;
+    isLoadedFor(sightings?.request ?? null, query, sightingsFetchCount) &&
+    sightings?.request.backDays === backDays &&
+    sightings.request.closerLook === closerLook;
   const isHotspotsLoaded = isLoadedFor(hotspots?.request ?? null, query, hotspotsFetchCount);
   return {
     hotspots: hotspots?.data ?? NO_HOTSPOTS,
@@ -152,6 +179,32 @@ export function useNearbyData(
     hotspotsFetchedAt: hotspots?.fetchedAt ?? null,
     fetchSpeciesPlaces: hasQuery ? fetchSpeciesPlaces : null,
   };
+}
+
+/**
+ * The closer look only adds to the regular sightings, so a list that fails is left out rather than failing them all.
+ * @returns the closer look's own search and each place, those that loaded; nothing when there is no closer look
+ * @throws EbirdKeyRejectedError or EbirdKeyUnsendableError, so the key problem shows as it does for the other lists
+ */
+export async function fetchCloserLook(
+  apiKey: string,
+  closerLook: CloserLook | null,
+  placeIds: readonly string[],
+  backDays: number,
+  refreshMs: number
+): Promise<EbirdList<EbirdObservation>[]> {
+  if (!closerLook) return [];
+  const [lng, lat] = closerLook.query.center;
+  const settled = await Promise.allSettled([
+    fetchRecentSightingsInCircle(apiKey, lat, lng, closerLook.query.radiusMiles, backDays, refreshMs),
+    ...placeIds.map((locId) => fetchRecentSightingsAtPlace(apiKey, locId, backDays, refreshMs)),
+  ]);
+  const loaded: EbirdList<EbirdObservation>[] = [];
+  for (const result of settled) {
+    if (result.status === 'fulfilled') loaded.push(result.value);
+    else if (keyProblemOf(result.reason) !== null) throw result.reason;
+  }
+  return loaded;
 }
 
 function fromList<T>(list: EbirdList<T>): Fetched<readonly T[]> {

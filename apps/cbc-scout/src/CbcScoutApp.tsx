@@ -20,7 +20,7 @@ import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { CBC_CIRCLE_RADIUS_MILES } from '@birdspotter/cbc-manager/services/cbcCircle.ts';
 import { AreaDetails, AreaPanel } from './AreaPanel.tsx';
-import { countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
+import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
 import type { AreaStartup } from './areaStartup.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { activeSavedArea } from './savedAreas.ts';
@@ -104,6 +104,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   );
   const [isSettingsSaved, setIsSettingsSaved] = useState(true);
   const circleQuery = useMemo(() => (area ? countCircleQuery(area) : null), [area]);
+  const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area)) : null), [area]);
+  const closerLook = useMemo(() => (area && isInArea ? areaCloserLook(area, isInArea) : null), [area, isInArea]);
   // Above the tabs, so Sightings and Hotspots share one load. With no area, the search is the size of a count circle.
   const nearby = useNearbyData(
     ebirdApiKey,
@@ -111,9 +113,9 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     live.position,
     CBC_CIRCLE_RADIUS_MILES,
     settings.backDays,
-    settings.refreshMinutes * 60 * 1000
+    settings.refreshMinutes * 60 * 1000,
+    closerLook
   );
-  const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area)) : null), [area]);
   // A route has no inside, so its places are grouped against the circle instead of kept to the area.
   const isRoute = area?.outline.type === 'LineString';
   const areaShapeTest = isRoute ? null : isInArea;

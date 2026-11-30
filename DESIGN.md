@@ -138,7 +138,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 
 - `areaStartup.ts`: reads an area link from the address before React renders, then strips it.
 - `areaLinkText.ts`: finds the payload in pasted text or a scanned QR code.
-- `areaRegion.ts`: the count circle as the pinned query, and the area test that puts places in the area first.
+- `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
 - `savedAreas.ts`, `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the totals email), `scoutIdentity.ts`.
 

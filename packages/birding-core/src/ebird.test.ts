@@ -4,11 +4,13 @@ import {
   ebirdChecklistUrl,
   fetchHotspotsInCircle,
   fetchRecentNotableSightingsInCircle,
+  fetchRecentSightingsAtPlace,
   fetchRecentSightingsInCircle,
   fetchRecentSpeciesSightingsInCircle,
   isConfirmedReport,
   isSendableEbirdKey,
   recentNotableSightingsUrl,
+  recentPlaceSightingsUrl,
   recentSightingsUrl,
   recentSpeciesSightingsUrl,
 } from './ebird.ts';
@@ -598,4 +600,29 @@ test('a copy saved as a bare list, with no saved time, is fetched again', async 
 
   assert.deepEqual((await fetchHotspotsInCircle('key', 44.8, -93.3, RADIUS_MILES)).items, [HOTSPOT]);
   assert.equal(fetchMock.mock.callCount(), 2);
+});
+
+test('the sightings at one place come from its own endpoint, with the days back kept to what eBird allows', () => {
+  const url = new URL(recentPlaceSightingsUrl('L123456', 45));
+  assert.equal(url.pathname, '/v2/data/obs/L123456/recent');
+  assert.deepEqual([...url.searchParams], [['back', '30'], ['fmt', 'json']]);
+  assert.equal(new URL(recentPlaceSightingsUrl('L1', 0)).searchParams.get('back'), '1');
+  assert.equal(new URL(recentPlaceSightingsUrl('a/b?c', 7)).pathname, '/v2/data/obs/a%2Fb%3Fc/recent');
+});
+
+test('the sightings at one place are saved, and the saved copy is shown with no signal', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));
+  assert.deepEqual((await fetchRecentSightingsAtPlace('key', 'L1', 7)).items, [SIGHTING]);
+  assert.deepEqual((await fetchRecentSightingsAtPlace('key', 'L1', 7)).items, [SIGHTING]);
+  assert.equal(fetchMock.mock.callCount(), 1);
+
+  fetchMock.mock.mockImplementation(async () => {
+    throw new TypeError('Failed to fetch');
+  });
+  const saved = await fetchRecentSightingsAtPlace('key', 'L1', 7, 0);
+  assert.equal(saved.isNoSignalCopy, true);
+  await assert.rejects(
+    fetchRecentSightingsAtPlace('key', 'L2', 7),
+    (err) => err instanceof EbirdUnreachableError && err.endpoint === 'place sightings'
+  );
 });

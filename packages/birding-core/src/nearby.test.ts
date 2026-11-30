@@ -13,8 +13,10 @@ import {
   NEARBY_RADIUS_MILES,
   nearbyQuery,
   noRecentSightingsText,
+  recentlyVisitedInside,
   sortNearby,
   speciesSearchKey,
+  withNewestInside,
   type NearbyQuery,
   type RegionTest,
   type SightingGroups,
@@ -255,4 +257,41 @@ test('gives each sorted row the direction from the person', () => {
     rows.map((row) => row.direction),
     ['N', 'S']
   );
+});
+
+test('a species keeps its newest report inside, even when a newer one elsewhere hid it from the main search', () => {
+  const isInside: RegionTest = (place) => place.lng > -93.3;
+  const report = (speciesCode: string, lng: number, obsDt: string) => ({ speciesCode, lng, lat: 44.95, obsDt });
+  const wide = [
+    report('whtspa', -93.4, '2026-11-27 09:00'),
+    report('sancra', -93.25, '2026-11-26 08:00'),
+    report('amecro', -93.4, '2026-11-27 10:00'),
+  ];
+  const close = [
+    report('whtspa', -93.25, '2026-11-25 08:00'),
+    report('whtspa', -93.2, '2026-11-25 14:00'),
+    report('sancra', -93.25, '2026-11-24 08:00'),
+    report('dowwoo', -93.25, '2026-11-25 08:00'),
+    report('norcar', -93.35, '2026-11-25 08:00'),
+  ];
+
+  assert.deepEqual(withNewestInside(wide, close, isInside), [
+    report('whtspa', -93.2, '2026-11-25 14:00'),
+    report('sancra', -93.25, '2026-11-26 08:00'),
+    report('amecro', -93.4, '2026-11-27 10:00'),
+    report('dowwoo', -93.25, '2026-11-25 08:00'),
+  ]);
+});
+
+test('only hotspots inside with a report in the days back, or with no report date, are asked about', () => {
+  const isInside: RegionTest = (place) => place.lng > -93.3;
+  const hotspot = (locId: string, lng: number, latestObsDt?: string) => ({ locId, lng, lat: 44.95, latestObsDt });
+  const places = [
+    hotspot('recent', -93.25, '2026-11-22 07:00'),
+    hotspot('stale', -93.25, '2026-11-21 18:00'),
+    hotspot('undated', -93.25),
+    hotspot('outside', -93.4, '2026-11-28 07:00'),
+  ];
+
+  assert.deepEqual(recentlyVisitedInside(places, isInside, 7, new Date(2026, 10, 29, 12)), ['recent', 'undated']);
 });
