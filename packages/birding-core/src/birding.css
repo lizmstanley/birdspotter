@@ -51,9 +51,41 @@
   }
 }
 
+button,
 input,
-button {
+select,
+textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--birding-control-border);
+  border-radius: 6px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+}
+
+/* box-shadow, not outline, so an invalid field's outline still shows while focused. The transparent outline
+   is the ring in forced colors, which drops box-shadow. The outer edge keeps the ring 3 to 1 on the dark page,
+   where the bar color alone is not. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 3px var(--birding-bar-color),
+    0 0 0 4px var(--birding-text);
+}
+
+/* Firefox dims placeholders with opacity, which would drop the muted text under 4.5 to 1. */
+::placeholder {
+  color: var(--birding-muted);
+  opacity: 1;
 }
 
 button {
@@ -218,8 +250,6 @@ button {
 
 .birding-key input {
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px;
 }
 
 .birding-key button {
@@ -282,11 +312,6 @@ button {
   color: var(--birding-muted);
 }
 
-.birding-nearby-days select {
-  min-height: 44px;
-  font: inherit;
-}
-
 .birding-nearby-head {
   display: flex;
   flex-wrap: wrap;
@@ -340,11 +365,6 @@ button {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.birding-search-popup input {
-  min-height: 44px;
-  box-sizing: border-box;
 }
 
 .birding-search-chip {
@@ -563,9 +583,6 @@ a.birding-nearby-place,
 
 .birding-setting select {
   max-width: 100%;
-  min-height: 44px;
-  padding: 0 8px;
-  font: inherit;
 }
 
 .birding-setting p {

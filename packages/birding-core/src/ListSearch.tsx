@@ -7,12 +7,14 @@ interface ListSearchProps {
   readonly label: string;
   /** Starts the active search line, such as "Species matching". */
   readonly matchingText: string;
+  /** Hint inside the empty field, such as "Bird name". */
+  readonly placeholder?: string;
   readonly search: string;
   readonly onSearchChange: (search: string) => void;
 }
 
 /** A magnifying-glass button that opens a search popup, and the active search with a way to clear it. */
-export function ListSearch({ label, matchingText, search, onSearchChange }: ListSearchProps) {
+export function ListSearch({ label, matchingText, placeholder, search, onSearchChange }: ListSearchProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -57,6 +59,7 @@ export function ListSearch({ label, matchingText, search, onSearchChange }: List
               ref={inputRef}
               type="text"
               enterKeyHint="done"
+              placeholder={placeholder}
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               autoComplete="off"

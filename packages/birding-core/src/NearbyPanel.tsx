@@ -140,6 +140,7 @@ export function NearbyPanel({
           <ListSearch
             label="Find a species"
             matchingText="Species matching"
+            placeholder="Bird name"
             search={search}
             onSearchChange={setSearch}
           />

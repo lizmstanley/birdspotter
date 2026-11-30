@@ -147,12 +147,6 @@ body,
   margin: 8px 0;
 }
 
-.scout-actions select {
-  flex: 1 1 100%;
-  min-height: 44px;
-  font: inherit;
-}
-
 .scout-paste label {
   display: block;
   margin-bottom: 4px;
@@ -161,9 +155,6 @@ body,
 
 .scout-paste textarea {
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px;
-  font: inherit;
 }
 
 .scout-scanner video {
@@ -320,11 +311,6 @@ body,
   padding: 4px 0;
 }
 
-.scout-stretches select {
-  min-height: 44px;
-  font: inherit;
-}
-
 .scout-swatch {
   display: inline-block;
   width: 14px;
@@ -357,8 +343,6 @@ body,
 
 .scout-stepper input {
   width: 4rem;
-  min-height: 44px;
-  padding: 0 8px;
   text-align: center;
 }
 
