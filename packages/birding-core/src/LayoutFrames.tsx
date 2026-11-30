@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Chevron } from './Chevron.tsx';
+import { Chevron } from './icons.tsx';
 import { layoutButtonLook, toggledLayout, type FullSide, type MapLayout } from './mapLayout.ts';
 import type { MapLook } from './settings.ts';
 
