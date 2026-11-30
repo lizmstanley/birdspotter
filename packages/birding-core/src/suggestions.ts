@@ -1,4 +1,4 @@
-import { sortNearby, type LngLat, type NearbyRow, type Place, type RegionTest, type Sighting } from './nearby.ts';
+import { sortNearby, speciesSearchKey, type LngLat, type NearbyRow, type Place, type RegionTest, type Sighting } from './nearby.ts';
 
 export interface HotspotPlace extends Place {
   readonly locId: string;
@@ -49,4 +49,20 @@ export function hotspotsToVisit<H extends HotspotPlace, S extends ReportedSighti
   return rows
     .map((row) => ({ row, species: latestReports(byLocId.get(row.item.locId) ?? []) }))
     .sort((a, b) => b.species.length - a.species.length || a.row.miles - b.row.miles);
+}
+
+/**
+ * @param searchKey from speciesSearchKey; empty keeps every hotspot
+ * @returns only the hotspots whose name, or the common name of a species reported there, holds the key, in the same
+ * order
+ */
+export function findHotspots<
+  H extends HotspotPlace & { readonly locName: string },
+  S extends ReportedSighting & { readonly comName: string },
+>(suggestions: readonly HotspotSuggestion<H, S>[], searchKey: string): readonly HotspotSuggestion<H, S>[] {
+  if (searchKey === '') return suggestions;
+  const holdsKey = (name: string): boolean => speciesSearchKey(name).includes(searchKey);
+  return suggestions.filter(
+    ({ row, species }) => holdsKey(row.item.locName) || species.some((sighting) => holdsKey(sighting.comName))
+  );
 }

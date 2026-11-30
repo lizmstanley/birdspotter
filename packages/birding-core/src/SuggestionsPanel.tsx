@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { ebirdChecklistUrl, type EbirdObservation } from './ebird.ts';
-import type { LngLat, RegionTest } from './nearby.ts';
+import { ListSearch } from './ListSearch.tsx';
+import { speciesSearchKey, type LngLat, type RegionTest } from './nearby.ts';
 import type { LiveLocation } from './locationTracking.ts';
 import { HotspotRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import type { RefreshMinutes } from './settings.ts';
-import { hotspotsToVisit } from './suggestions.ts';
+import { findHotspots, hotspotsToVisit } from './suggestions.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
 interface SuggestionsPanelProps {
@@ -63,19 +64,33 @@ export function SuggestionsPanel({
     [data.hotspots, data.regular, data.notable, origin, isInRegion]
   );
   const notableSpecies = useMemo(() => new Set(data.notable.map((sighting) => sighting.speciesCode)), [data.notable]);
+  const [search, setSearch] = useState('');
+  const searchKey = speciesSearchKey(search);
+  const shown = useMemo(() => findHotspots(hotspots, searchKey), [hotspots, searchKey]);
+  const isEmptyShown = shown.length === 0 && !data.isLoading && data.hotspotsFetchedAt !== null;
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Hotspots">
-      <p className="birding-nearby-detail">
-        From sightings in the last {backDays === 1 ? 'day' : `${backDays} days`}. Change that on the Sightings tab.
-      </p>
+      <div className="birding-nearby-head">
+        <p className="birding-nearby-detail">
+          From sightings in the last {backDays === 1 ? 'day' : `${backDays} days`}. Change that on the Sightings tab.
+        </p>
+        {origin && (
+          <ListSearch
+            label="Find a hotspot or species"
+            matchingText="Hotspots matching"
+            search={search}
+            onSearchChange={setSearch}
+          />
+        )}
+      </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
       {origin && (
         <>
           <h2>Hotspots to visit</h2>
-          {hotspots.length === 0 && !data.isLoading && data.hotspotsFetchedAt !== null && <p>No eBird hotspots here.</p>}
+          {isEmptyShown && <p>{searchKey ? `No hotspots matching "${search.trim()}".` : 'No eBird hotspots here.'}</p>}
           <ul className="birding-nearby-list">
-            {hotspots.map(({ row, species }) => (
+            {shown.map(({ row, species }) => (
               <HotspotRow
                 key={row.item.locId}
                 row={row}

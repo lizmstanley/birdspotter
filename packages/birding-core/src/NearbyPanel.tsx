@@ -18,7 +18,7 @@ import {
 import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
-import { SpeciesSearch } from './SpeciesSearch.tsx';
+import { ListSearch } from './ListSearch.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -136,7 +136,14 @@ export function NearbyPanel({
             ))}
           </select>
         </label>
-        {origin && <SpeciesSearch search={search} onSearchChange={setSearch} />}
+        {origin && (
+          <ListSearch
+            label="Find a species"
+            matchingText="Species matching"
+            search={search}
+            onSearchChange={setSearch}
+          />
+        )}
       </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
       {origin && (

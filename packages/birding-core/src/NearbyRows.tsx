@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ebirdChecklistUrl,
   isConfirmedReport,
@@ -13,11 +13,10 @@ import { sightingAgeText } from './sightingAge.ts';
 interface SightingRowProps {
   readonly row: NearbyRow<EbirdObservation>;
   readonly isNotable: boolean;
-  readonly reason?: string;
   readonly now: Date;
   readonly distanceUnit: DistanceUnit;
-  /** Shown under the row, outside its checklist link. */
-  readonly places?: ReactNode;
+  /** Shown under the row while its report line is open; null for a report line that does not open. */
+  readonly places: ReactNode;
 }
 
 function sightingRowClass(isNotable: boolean, isConfirmed: boolean): string {
@@ -26,22 +25,39 @@ function sightingRowClass(isNotable: boolean, isConfirmed: boolean): string {
   return 'birding-nearby-row birding-nearby-row-notable birding-nearby-row-confirmed';
 }
 
-export function SightingRow({ row, isNotable, reason, now, distanceUnit, places }: SightingRowProps) {
+/** A species's latest report. The species links to its checklist; the report line opens `places` under the row. */
+export function SightingRow({ row, isNotable, now, distanceUnit, places }: SightingRowProps) {
+  const [isPlacesOpen, setIsPlacesOpen] = useState(false);
   const { comName, howMany, locName, obsDt, subId } = row.item;
   const isConfirmed = isNotable && isConfirmedReport(row.item);
+  const report = `${locName}, ${sightingAgeText(obsDt, now) ?? obsDt}`;
   return (
     <li className={sightingRowClass(isNotable, isConfirmed)}>
-      <a className="birding-nearby-place" href={ebirdChecklistUrl(subId)} target="_blank" rel="noreferrer">
-        {isNotable && <span className="birding-nearby-notable">Notable</span>}
-        {isConfirmed && <span className="birding-nearby-confirmed">Confirmed</span>}
-        <strong>{comName}</strong> <span className="birding-nearby-count">{howMany ?? 'X'}</span>
-        <div className="birding-nearby-detail">
-          {locName}, {sightingAgeText(obsDt, now) ?? obsDt}
-        </div>
-        {reason && <div className="birding-nearby-reason">{reason}</div>}
-      </a>
+      <div className="birding-nearby-place">
+        <a className="birding-nearby-checklist" href={ebirdChecklistUrl(subId)} target="_blank" rel="noreferrer">
+          {isNotable && <span className="birding-nearby-notable">Notable</span>}
+          {isConfirmed && <span className="birding-nearby-confirmed">Confirmed</span>}
+          <strong>{comName}</strong> <span className="birding-nearby-count">{howMany ?? 'X'}</span>
+        </a>
+        {places ? (
+          <button
+            type="button"
+            className="birding-nearby-detail birding-places-toggle"
+            aria-expanded={isPlacesOpen}
+            aria-label={`${report}. Every place reported`}
+            onClick={() => setIsPlacesOpen(!isPlacesOpen)}
+          >
+            <span className="birding-places-arrow" aria-hidden="true">
+              ▶
+            </span>
+            {report}
+          </button>
+        ) : (
+          <div className="birding-nearby-detail">{report}</div>
+        )}
+      </div>
       <PlaceWhere row={row} placeName={locName} distanceUnit={distanceUnit} />
-      {places}
+      {isPlacesOpen && places}
     </li>
   );
 }
