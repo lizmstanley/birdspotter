@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
-import { countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
+import { distanceMiles } from '@birdspotter/birding-core/nearby.ts';
+import {
+  areaCloserLook,
+  areaCoveringQuery,
+  countCircle,
+  countCircleQuery,
+  inAreaOnly,
+  isInAreaTest,
+} from './areaRegion.ts';
 import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95; its area spans -93.3 to -93.2 and 44.9 to 45.
@@ -75,4 +83,28 @@ test('the places fetched for one species are kept to the area, as the lists are'
 test('with no search yet, there is no species fetcher to keep to the area', () => {
   const lists = inAreaOnly({ regular: [], notable: [], hotspots: [], fetchSpeciesPlaces: null }, isInAreaTest(area, circle));
   assert.equal(lists.fetchSpeciesPlaces, null);
+});
+
+test('the closer look is centered on the area and reaches its farthest corner, from every part of a multi-part outline', () => {
+  const query = areaCoveringQuery({
+    type: 'MultiPolygon',
+    coordinates: [
+      [[[-93.3, 44.9], [-93.28, 44.9], [-93.28, 44.92], [-93.3, 44.9]]],
+      [[[-93.2, 45], [-93.22, 45], [-93.22, 44.98], [-93.2, 45]]],
+    ],
+  });
+
+  assert.deepEqual(query.center, [-93.25, 44.95]);
+  assert.equal(query.radiusMiles, distanceMiles([-93.25, 44.95], [-93.3, 44.9]));
+  assert.ok(query.radiusMiles < 7.5);
+});
+
+test('a shaped area gets a closer look kept to its outline; a route line gets none', () => {
+  const isInArea = isInAreaTest(area, circle);
+  const look = areaCloserLook(area, isInArea);
+
+  assert.equal(look?.isInside, isInArea);
+  assert.deepEqual(look?.query.center, [-93.25, 44.95]);
+  const lineArea = areaData({ outline: { type: 'LineString', coordinates: [[-93.3, 44.9], [-93.2, 45]] } });
+  assert.equal(areaCloserLook(lineArea, isInAreaTest(lineArea, circle)), null);
 });

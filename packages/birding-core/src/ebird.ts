@@ -213,11 +213,14 @@ export function ebirdChecklistUrl(subId: string): string {
   return `${EBIRD_SITE_URL}/checklist/${encodeURIComponent(subId)}`;
 }
 
+function clampedBackDays(backDays: number): number {
+  return Math.min(30, Math.max(1, backDays));
+}
+
 function recentObservationsUrl(path: string, lat: number, lng: number, radiusMiles: number, backDays: number): string {
-  const clampedDays = Math.min(30, Math.max(1, backDays));
   return (
     `https://api.ebird.org/v2/data/obs/geo/${path}?lat=${encodeURIComponent(lat)}` +
-    `&lng=${encodeURIComponent(lng)}&dist=${searchDistanceKm(radiusMiles)}&back=${clampedDays}`
+    `&lng=${encodeURIComponent(lng)}&dist=${searchDistanceKm(radiusMiles)}&back=${clampedBackDays(backDays)}`
   );
 }
 
@@ -252,6 +255,11 @@ export function recentSpeciesSightingsUrl(
   backDays: number
 ): string {
   return `${recentObservationsUrl(`recent/${encodeURIComponent(speciesCode)}`, lat, lng, radiusMiles, backDays)}&fmt=json`;
+}
+
+/** Leaves out reports still waiting for review, as the regular sightings do. */
+export function recentPlaceSightingsUrl(locId: string, backDays: number): string {
+  return `https://api.ebird.org/v2/data/obs/${encodeURIComponent(locId)}/recent?back=${clampedBackDays(backDays)}&fmt=json`;
 }
 
 /** @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours */
@@ -299,4 +307,18 @@ export async function fetchRecentSpeciesSightingsInCircle(
 ): Promise<EbirdList<EbirdObservation>> {
   const url = recentSpeciesSightingsUrl(speciesCode, lat, lng, radiusMiles, backDays);
   return fetchObservations('species sightings', url, apiKey, maxAgeMs);
+}
+
+/**
+ * The latest report of each species at one eBird place, such as a hotspot. A search over many places holds only each
+ * species's latest report among all of them, so each place is fetched alone.
+ * @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours
+ */
+export async function fetchRecentSightingsAtPlace(
+  apiKey: string,
+  locId: string,
+  backDays: number,
+  maxAgeMs?: number
+): Promise<EbirdList<EbirdObservation>> {
+  return fetchObservations('place sightings', recentPlaceSightingsUrl(locId, backDays), apiKey, maxAgeMs);
 }
