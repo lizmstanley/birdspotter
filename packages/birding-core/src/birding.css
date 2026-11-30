@@ -422,7 +422,7 @@ a.birding-nearby-place,
 
 .birding-places-toggle {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 6px;
   min-height: 44px;
   padding: 10px 0;
@@ -432,14 +432,39 @@ a.birding-nearby-place,
   text-align: left;
 }
 
-.birding-places-arrow {
-  display: inline-block;
-  flex-shrink: 0;
-  color: var(--birding-accent);
-  font-size: 0.7em;
+/* A summary is not a button, so it sets its own tap height. */
+.birding-disclosure > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
 }
 
-.birding-places-toggle[aria-expanded='true'] .birding-places-arrow {
+.birding-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* One line tall with the chevron centered, so a line that wraps keeps it beside its first line. */
+.birding-disclosure-marker {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 20px;
+  height: 20px;
+  height: 1lh;
+}
+
+.birding-disclosure-marker .birding-chevron {
+  width: 20px;
+  height: 20px;
+}
+
+.birding-disclosure[open] > summary .birding-disclosure-marker,
+.birding-places-toggle[aria-expanded='true'] .birding-disclosure-marker {
   transform: rotate(90deg);
 }
 
@@ -493,10 +518,6 @@ a.birding-nearby-place,
 .birding-nearby-reason {
   font-size: 0.9rem;
   color: var(--birding-accent);
-}
-
-.birding-hotspot-species summary {
-  cursor: pointer;
 }
 
 .birding-hotspot-species ul {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
+import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import {
   isParticipantCount,
@@ -61,8 +62,11 @@ type StretchListProps = Pick<SessionPanelProps, 'stretches' | 'onSetMode' | 'dis
 function StretchList({ stretches, onSetMode, distanceUnit, mapLook }: StretchListProps) {
   if (stretches.length === 0) return null;
   return (
-    <details className="scout-stretches">
-      <summary>Route stretches ({stretches.length})</summary>
+    <details className="scout-stretches birding-disclosure">
+      <summary>
+        <DisclosureMarker />
+        Route stretches ({stretches.length})
+      </summary>
       <ul>
         {stretches.map((stretch) => {
           const span = `${formatTime(stretch.startTime)} to ${formatTime(stretch.endTime)}`;

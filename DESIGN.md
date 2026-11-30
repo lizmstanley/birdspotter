@@ -149,6 +149,7 @@ Birding core (`packages/birding-core/src/`):
 - Screens: `NearbyPanel`, `SuggestionsPanel`, `SettingsForm` (its `SettingGroup` spaces one setting from the next; an app setting uses it too), `EbirdKeyForm`, `InstallBanner`, `FirstRunScreen`, `Help.tsx`, `About.tsx`, `CrashBoundary.tsx`.
 - `BirdingBar.tsx` and `screens.ts`: the menu bar and its full screen.
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
+- `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.
