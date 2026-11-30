@@ -1,5 +1,5 @@
 version: 2
-# xlsx is a cdn.sheetjs.com tarball, which Dependabot cannot track. CLAUDE.md has its update path.
+# xlsx is a cdn.sheetjs.com tarball, which Dependabot cannot track. AGENTS.md has its update path.
 updates:
   - package-ecosystem: npm
     directory: /
