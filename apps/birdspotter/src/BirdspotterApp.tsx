@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { GeolocateControl, Map as MapLibreMap } from 'maplibre-gl';
 import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
@@ -24,11 +24,12 @@ import { SettingsForm } from '@birdspotter/birding-core/SettingsForm.tsx';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
-import { followPersonAgain } from '@birdspotter/birding-core/locationTracking.ts';
+import { followPersonAgain, startTracking } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
+import { waitForFirstFix } from './nearMe.ts';
 import { useChosenPlaceMarker } from './useChosenPlaceMarker.ts';
 
 type Panel = 'sightings' | 'hotspots';
@@ -48,6 +49,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
   const [locationControl, setLocationControl] = useState<GeolocateControl | null>(null);
   const live = useLiveLocation(locationControl, storage, BIRDSPOTTER);
   const [chosenPlace, setChosenPlace] = useState<LngLat | null>(null);
+  const [isFindingPerson, setIsFindingPerson] = useState(false);
   const origin = chosenPlace ?? live.position;
   const [panel, setPanel] = useState<Panel>('sightings');
   const [layout, setLayout] = useState<MapLayout>('split');
@@ -72,13 +74,30 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
   }, []);
   useChosenPlaceMarker(map, chosenPlace);
 
+  useEffect(() => {
+    if (!isFindingPerson || !locationControl) return;
+    return waitForFirstFix(locationControl, (outcome) => {
+      setIsFindingPerson(false);
+      if (outcome === 'failed') return;
+      setChosenPlace(null);
+      followPersonAgain(locationControl);
+    });
+  }, [isFindingPerson, locationControl]);
+
   function lookAtMapCenter(): void {
     if (!map) return;
     const { lng, lat } = map.getCenter();
+    setIsFindingPerson(false);
     setChosenPlace([lng, lat]);
   }
 
   function lookNearPerson(): void {
+    // The place and its rows stay until the person is found, so the lists never go empty while location starts.
+    if (locationControl && !live.position) {
+      startTracking(locationControl);
+      setIsFindingPerson(true);
+      return;
+    }
     setChosenPlace(null);
     if (locationControl) followPersonAgain(locationControl);
   }
@@ -122,7 +141,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
             <div className="birdspotter-place" role="status">
               <p>The lists are around the place marked on the map.</p>
               <button type="button" onClick={lookNearPerson}>
-                Near me
+                {isFindingPerson ? 'Finding you…' : 'Near me'}
               </button>
             </div>
           )}
