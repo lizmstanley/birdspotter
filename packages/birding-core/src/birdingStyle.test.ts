@@ -16,6 +16,7 @@ test('literalTokenDeclarations finds literal sizes, weights, and spacing', () =>
     .e { margin: var(--birding-space-2) 12px; padding-block: calc((44px - 2lh) / 2); padding: min(4px, var(--birding-space-2)); }
     .f { padding: calc(13px); gap: var(--birding-space-2, 13px); font: 700 1.5rem/1 serif; grid-gap: 6px; font: inherit; }
     .g { font-weight: bold; font-size: larger; padding: env(safe-area-inset-top, 13px); margin: var(--pad); }
+    .h { padding: calc((44px - 1lh) / 2) 0 0 calc(44px + var(--birding-space-1)); margin: calc(44px / 2) calc(13px); }
   `;
 
   assert.deepEqual(literalTokenDeclarations(css), [
@@ -34,6 +35,7 @@ test('literalTokenDeclarations finds literal sizes, weights, and spacing', () =>
     'font-size: larger',
     'padding: env(safe-area-inset-top, 13px)',
     'margin: var(--pad)',
+    'margin: calc(44px / 2) calc(13px)',
   ]);
 });
 

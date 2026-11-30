@@ -219,7 +219,7 @@ button {
   max-width: calc(100cqw - 74px);
   max-height: calc(100cqh - 10px);
   overflow-y: auto;
-  padding: var(--birding-space-2) var(--birding-space-2) var(--birding-space-2) calc(44px + var(--birding-space-1));
+  padding: calc((44px - 1lh) / 2) var(--birding-space-2) var(--birding-space-2) calc(44px + var(--birding-space-1));
 }
 
 .birding-map .maplibregl-ctrl-attrib-button {

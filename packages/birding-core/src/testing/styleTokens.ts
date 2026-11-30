@@ -25,7 +25,8 @@ function splitCalc(value: string): { inside: string; outside: string } {
     }
     if (value[index] === '(') depth += 1;
     if (value[index] === ')') depth -= 1;
-    if (depth > 0) inside += value[index];
+    // A space between calc() bodies keeps one body's last number from running into the next body's first.
+    inside += depth > 0 ? value[index] : ' ';
   }
   return { inside, outside };
 }
