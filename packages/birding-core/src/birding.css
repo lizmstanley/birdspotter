@@ -16,9 +16,6 @@
   --birding-success-text: #166534;
   --birding-notable-bg: #fef3c7;
   --birding-notable-text: #92400e;
-  --birding-notable-row-bg: #fffbeb;
-  --birding-confirmed-row-bg: #fde68a;
-  --birding-confirmed-accent: #166534;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,9 +35,6 @@
     --birding-success-text: #bbf7d0;
     --birding-notable-bg: #78350f;
     --birding-notable-text: #fef3c7;
-    --birding-notable-row-bg: #2b1a07;
-    --birding-confirmed-row-bg: #4a2c0a;
-    --birding-confirmed-accent: #4ade80;
   }
 
   .birding-map-frame[data-map-look='system'] .maplibregl-canvas,
@@ -473,7 +467,7 @@ a.birding-nearby-place,
 .birding-nearby-row-notable {
   padding: 8px;
   border-left: 4px solid #d97706;
-  background: var(--birding-notable-row-bg);
+  background: var(--birding-surface);
 }
 
 .birding-nearby-notable {
@@ -483,23 +477,6 @@ a.birding-nearby-place,
   border-radius: 4px;
   background: var(--birding-notable-bg);
   color: var(--birding-notable-text);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.birding-nearby-row-confirmed {
-  --birding-accent: var(--birding-confirmed-accent);
-  border-left-color: #b45309;
-  background: var(--birding-confirmed-row-bg);
-}
-
-.birding-nearby-confirmed {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: #b45309;
-  color: #ffffff;
   font-size: 0.8rem;
   font-weight: 600;
 }
