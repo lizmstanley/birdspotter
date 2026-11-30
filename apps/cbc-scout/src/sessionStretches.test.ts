@@ -1,7 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startSession, stopSession, withBreak, withCorrection, withFix, type CountSession } from './countSession.ts';
-import { sessionStretches, sessionTotals } from './sessionStretches.ts';
+import {
+  pauseSession,
+  resumeSession,
+  startSession,
+  stopSession,
+  withBreak,
+  withCorrection,
+  withFix,
+  withModeFrom,
+  type CountSession,
+} from './countSession.ts';
+import { currentMode, sessionStretches, sessionTotals } from './sessionStretches.ts';
 import { fixAt, MINUTE_MS, START_TIME } from './testing/routeFixtures.ts';
 
 const METERS_PER_MILE = 1609.344;
@@ -102,4 +112,90 @@ test('with no route, all the time is on foot and no miles', () => {
   const session = startSession(START_TIME, null);
   const totals = sessionTotals(session, sessionStretches(session), START_TIME + 90 * MINUTE_MS);
   assert.deepEqual(totals, { totalHours: 1.5, footHours: 1.5, carHours: 0, footMiles: 0, carMiles: 0, gapMiles: 0 });
+});
+
+test('a move across a pause adds no miles, no gap, and no line, and paused time adds no hours', () => {
+  const beforePause = walk(started(), 0, 0, 10, 80);
+  const paused = pauseSession(beforePause, START_TIME + 10 * MINUTE_MS);
+  const resumed = resumeSession(paused, START_TIME + 40 * MINUTE_MS);
+  const session = stopSession(walk(withFix(resumed, fixAt(20_000, 40)), 20_000, 40, 10, 80), START_TIME + 60 * MINUTE_MS);
+  const stretches = sessionStretches(session);
+  assert.deepEqual(
+    stretches.map((stretch) => [stretch.mode, stretch.isGap, stretch.startTime]),
+    [
+      ['foot', false, START_TIME],
+      ['foot', false, START_TIME + 40 * MINUTE_MS],
+    ]
+  );
+  const totals = sessionTotals(session, stretches, Date.now());
+  near(totals.totalHours, 30 / 60);
+  near(totals.footHours, 30 / 60);
+  near(totals.carHours, 0);
+  near(totals.gapMiles, 0);
+  near(totals.footMiles, 1600 / METERS_PER_MILE);
+});
+
+test('while still paused, the clock stays where the pause began', () => {
+  const session = pauseSession(walk(started(), 0, 0, 10, 80), START_TIME + 10 * MINUTE_MS);
+  const totals = sessionTotals(session, sessionStretches(session), START_TIME + 50 * MINUTE_MS);
+  near(totals.totalHours, 10 / 60);
+});
+
+test('a mode chosen from now on wins over speed until another is chosen', () => {
+  const choseCar = withModeFrom(started(), START_TIME, 'car');
+  const slowDrive = walk(choseCar, 0, 0, 10, 80);
+  const choseFoot = withModeFrom(slowDrive, START_TIME + 10 * MINUTE_MS, 'foot');
+  const session = walk(choseFoot, 800, 10, 10, 80);
+  const stretches = sessionStretches(session);
+  assert.deepEqual(
+    stretches.map((stretch) => [stretch.mode, stretch.startTime]),
+    [
+      ['car', START_TIME],
+      ['foot', START_TIME + 10 * MINUTE_MS],
+    ]
+  );
+  const totals = sessionTotals(session, stretches, START_TIME + 20 * MINUTE_MS);
+  near(totals.carHours, 10 / 60);
+  near(totals.footHours, 10 / 60);
+});
+
+test('a stretch correction made after a mode choice wins over it', () => {
+  const chose = walk(withModeFrom(started(), START_TIME, 'car'), 0, 0, 10, 80);
+  const [stretch] = sessionStretches(chose);
+  const session = withCorrection(chose, { from: stretch.startTime, to: stretch.endTime, mode: 'foot' });
+  assert.deepEqual(
+    sessionStretches(session).map((item) => item.mode),
+    ['foot']
+  );
+});
+
+test('time after the last point follows a mode chosen after it', () => {
+  const walked = walk(started(), 0, 0, 10, 80);
+  const session = withModeFrom(walked, START_TIME + 20 * MINUTE_MS, 'car');
+  const stretches = sessionStretches(session);
+  const totals = sessionTotals(session, stretches, START_TIME + 30 * MINUTE_MS);
+  near(totals.footHours, 20 / 60);
+  near(totals.carHours, 10 / 60);
+});
+
+test('the current mode is the latest choice, else the last stretch, else on foot', () => {
+  const nothing = startSession(START_TIME, null);
+  assert.equal(currentMode(nothing, [], START_TIME), 'foot');
+  const driven = walk(started(), 0, 0, 10, 800);
+  assert.equal(currentMode(driven, sessionStretches(driven), START_TIME + 10 * MINUTE_MS), 'car');
+  const chose = withModeFrom(driven, START_TIME + 12 * MINUTE_MS, 'foot');
+  assert.equal(currentMode(chose, sessionStretches(chose), START_TIME + 11 * MINUTE_MS), 'foot');
+});
+
+test('a fix just after a mode choice does not flip the current mode back', () => {
+  const walked = walk(started(), 0, 0, 10, 80);
+  const chose = withModeFrom(walked, START_TIME + 19.9 * MINUTE_MS, 'car');
+  const session = withFix(chose, fixAt(880, 20));
+  assert.equal(currentMode(session, sessionStretches(session), START_TIME + 20 * MINUTE_MS), 'car');
+});
+
+test('a clock behind the start counts no time', () => {
+  const session = startSession(START_TIME, null);
+  const totals = sessionTotals(session, sessionStretches(session), START_TIME - 60 * MINUTE_MS);
+  assert.equal(totals.totalHours, 0);
 });

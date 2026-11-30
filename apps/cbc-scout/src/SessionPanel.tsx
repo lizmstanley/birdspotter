@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
-import { isFeederHours, isParticipantCount, type CountSession, type TravelMode } from './countSession.ts';
+import { isParticipantCount, isPaused, type CountSession, type TravelMode } from './countSession.ts';
 import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
-import { sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
+import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import {
@@ -18,6 +18,7 @@ import {
 } from './sessionSummary.ts';
 
 const CLOCK_TICK_MS = 15_000;
+const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car: 'foot' };
 
 interface SessionPanelProps {
   readonly session: CountSession | null;
@@ -26,10 +27,12 @@ interface SessionPanelProps {
   readonly isLocationOff: boolean;
   readonly onStart: () => void;
   readonly onStop: () => void;
+  readonly onPause: () => void;
+  readonly onResume: () => void;
   readonly onDiscard: () => void;
   readonly onSetMode: (stretch: Stretch, mode: TravelMode) => void;
+  readonly onSetModeFromNow: (mode: TravelMode) => void;
   readonly onSetParticipants: (participants: number) => void;
-  readonly onSetFeederHours: (hours: number) => void;
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
@@ -118,11 +121,11 @@ function NumberField({ label, value, inputMode, step, min, isValid, onChange }: 
   );
 }
 
-type PartyFieldsProps = Pick<SessionPanelProps, 'onSetParticipants' | 'onSetFeederHours'> & {
+type PartyFieldsProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
   readonly session: CountSession;
 };
 
-function PartyFields({ session, onSetParticipants, onSetFeederHours }: PartyFieldsProps) {
+function PartyFields({ session, onSetParticipants }: PartyFieldsProps) {
   return (
     <div className="scout-party">
       <NumberField
@@ -134,26 +137,16 @@ function PartyFields({ session, onSetParticipants, onSetFeederHours }: PartyFiel
         isValid={isParticipantCount}
         onChange={onSetParticipants}
       />
-      <NumberField
-        label="Feeder watching hours"
-        value={session.feederHours}
-        inputMode="decimal"
-        step={0.25}
-        min={0}
-        isValid={isFeederHours}
-        onChange={onSetFeederHours}
-      />
     </div>
   );
 }
 
 interface TotalsTableProps {
   readonly totals: SessionTotals;
-  readonly feederHours: number;
   readonly distanceUnit: DistanceUnit;
 }
 
-function TotalsTable({ totals, feederHours, distanceUnit }: TotalsTableProps) {
+function TotalsTable({ totals, distanceUnit }: TotalsTableProps) {
   return (
     <table className="scout-totals">
       <thead>
@@ -174,11 +167,6 @@ function TotalsTable({ totals, feederHours, distanceUnit }: TotalsTableProps) {
           <td>{formatAmount(totals.footHours)}</td>
           <td>{formatDistanceAmount(totals.footMiles, distanceUnit)}</td>
         </tr>
-        <tr>
-          <th scope="row">Feeder watching</th>
-          <td>{formatAmount(feederHours)}</td>
-          <td />
-        </tr>
       </tbody>
     </table>
   );
@@ -195,66 +183,91 @@ function useClock(isTicking: boolean): number {
   return now;
 }
 
-export function SessionPanel(props: SessionPanelProps) {
-  const { session, stretches, isScreenLockable, isLocationOff, onStart, onStop, onDiscard, onSetMode } = props;
-  const { onSetParticipants, onSetFeederHours, setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
-  const now = useClock(session !== null && session.stopTime === null);
+interface DetailsToggleProps {
+  readonly isOpen: boolean;
+  readonly detailsId: string;
+  readonly onToggle: () => void;
+  readonly openText: string;
+}
 
-  if (!session) {
-    return (
-      <section className="scout-session" aria-label="Count">
-        <div className="scout-actions">
-          <button type="button" onClick={onStart}>
-            Start count
-          </button>
-        </div>
-        <p>
-          Records your party's hours and {DISTANCE_UNIT_NAMES[distanceUnit]} by vehicle and by foot while CBC Scout is
-          open.
+function DetailsToggle({ isOpen, detailsId, onToggle, openText }: DetailsToggleProps) {
+  return (
+    <button type="button" aria-expanded={isOpen} aria-controls={detailsId} onClick={onToggle}>
+      {isOpen ? 'Hide' : openText}
+    </button>
+  );
+}
+
+type RunningCountProps = SessionPanelProps & {
+  readonly session: CountSession;
+  readonly totals: SessionTotals;
+  readonly now: number;
+};
+
+/** The running count as one bar; its details show only when asked for. */
+function RunningCount(props: RunningCountProps) {
+  const { session, totals, now, stretches, isScreenLockable, isLocationOff, onStop, onPause, onResume } = props;
+  const { onSetMode, onSetModeFromNow, onSetParticipants, distanceUnit, mapLook } = props;
+  const [isOpen, setIsOpen] = useState(false);
+  const detailsId = useId();
+  const isCountPaused = isPaused(session);
+  const mode = currentMode(session, stretches, now);
+  const otherMode = OTHER_MODE[mode];
+  return (
+    <section className="scout-session" aria-label="Count" data-paused={isCountPaused}>
+      <div className="scout-bar">
+        <p className="scout-bar-status" role="status">
+          {isCountPaused ? 'Paused' : 'Counting'} {elapsedText(totals.totalHours)},{' '}
+          {formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)} {distanceUnit}
         </p>
-      </section>
-    );
-  }
-
-  const totals = sessionTotals(session, stretches, now);
-  if (session.stopTime === null) {
-    return (
-      <section className="scout-session" aria-label="Count">
-        <div className="scout-actions">
-          <p className="scout-session-status" role="status">
-            Count running {elapsedText(totals.totalHours)},{' '}
-            {formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)} {distanceUnit}
-          </p>
+        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} openText="Details" />
+        <div className="scout-bar-controls">
+          <button
+            type="button"
+            aria-label={`${MODE_LABELS[mode]}. Tap for ${MODE_LABELS[otherMode].toLowerCase()} from now on`}
+            onClick={() => onSetModeFromNow(otherMode)}
+          >
+            {MODE_LABELS[mode]}
+          </button>
+          <button type="button" onClick={isCountPaused ? onResume : onPause}>
+            {isCountPaused ? 'Resume' : 'Pause'}
+          </button>
           <button
             type="button"
             onClick={() => {
               if (window.confirm('Stop the count? Hours stop adding up, and a stopped count cannot restart.')) onStop();
             }}
           >
-            Stop count
+            Stop
           </button>
         </div>
+      </div>
+      <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
         {isLocationOff && <p>Recording paused: location is off. Tap the location button on the map to resume.</p>}
-        {isScreenLockable && (
-          <p>This browser cannot keep the screen on. Recording pauses while the screen is locked.</p>
-        )}
-        <PartyFields
-          key={session.startTime}
-          session={session}
-          onSetParticipants={onSetParticipants}
-          onSetFeederHours={onSetFeederHours}
-        />
+        {isScreenLockable && <p>This browser cannot keep the screen on. Recording pauses while the screen is locked.</p>}
+        <PartyFields key={session.startTime} session={session} onSetParticipants={onSetParticipants} />
         <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
-      </section>
-    );
-  }
+      </div>
+    </section>
+  );
+}
 
-  const stopped: StoppedSession = { ...session, stopTime: session.stopTime };
+type StoppedCountProps = SessionPanelProps & {
+  readonly session: StoppedSession;
+  readonly totals: SessionTotals;
+};
+
+/** The stopped count's totals, which fold to one bar so the map and lists come back. */
+function StoppedCount(props: StoppedCountProps) {
+  const { session, totals, stretches, onStart, onDiscard, onSetMode, onSetParticipants } = props;
+  const { setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
+  const [isOpen, setIsOpen] = useState(true);
+  const detailsId = useId();
 
   function totalsText(): string {
     // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    return sessionSummaryText(stopped, totals, distanceUnit);
+    return sessionSummaryText(session, totals, distanceUnit);
   }
 
   function handleEmail(email: ResultsEmail): void {
@@ -287,40 +300,65 @@ export function SessionPanel(props: SessionPanelProps) {
 
   return (
     <section className="scout-session" aria-label="Count">
-      <h2>
-        Count totals, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
-      </h2>
-      <TotalsTable totals={totals} feederHours={session.feederHours} distanceUnit={distanceUnit} />
-      {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
-      <PartyFields
-        key={session.startTime}
-        session={session}
-        onSetParticipants={onSetParticipants}
-        onSetFeederHours={onSetFeederHours}
-      />
-      <div className="scout-actions">
-        {resultsEmail ? (
-          <>
-            <button type="button" onClick={() => handleEmail(resultsEmail)}>
+      <div className="scout-bar">
+        <h2 className="scout-bar-status">
+          Count totals, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
+        </h2>
+        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} openText="Show" />
+      </div>
+      <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
+        <TotalsTable totals={totals} distanceUnit={distanceUnit} />
+        {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
+        <PartyFields key={session.startTime} session={session} onSetParticipants={onSetParticipants} />
+        <div className="scout-actions">
+          {resultsEmail ? (
+            <>
+              <button type="button" onClick={() => handleEmail(resultsEmail)}>
+                Share totals
+              </button>
+              <button type="button" onClick={() => void handleShare()}>
+                Share another way
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => void handleShare()}>
               Share totals
             </button>
-            <button type="button" onClick={() => void handleShare()}>
-              Share another way
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => void handleShare()}>
-            Share totals
+          )}
+          <button type="button" onClick={handleNew}>
+            New count
           </button>
-        )}
-        <button type="button" onClick={handleNew}>
-          New count
-        </button>
-        <button type="button" onClick={handleDiscard}>
-          Remove
-        </button>
+          <button type="button" onClick={handleDiscard}>
+            Remove
+          </button>
+        </div>
+        <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
       </div>
-      <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
     </section>
   );
+}
+
+export function SessionPanel(props: SessionPanelProps) {
+  const { session, stretches, onStart, distanceUnit } = props;
+  const now = useClock(session !== null && session.stopTime === null);
+
+  if (!session) {
+    return (
+      <section className="scout-session" aria-label="Count">
+        <div className="scout-actions">
+          <button type="button" onClick={onStart}>
+            Start count
+          </button>
+        </div>
+        <p>
+          Records your party's hours and {DISTANCE_UNIT_NAMES[distanceUnit]} by vehicle and by foot while CBC Scout is
+          open.
+        </p>
+      </section>
+    );
+  }
+
+  const totals = sessionTotals(session, stretches, now);
+  if (session.stopTime === null) return <RunningCount {...props} session={session} totals={totals} now={now} />;
+  return <StoppedCount {...props} session={{ ...session, stopTime: session.stopTime }} totals={totals} />;
 }

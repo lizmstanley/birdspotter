@@ -15,6 +15,6 @@
   ],
   "screenshots": [
     { "src": "screenshot-area.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Inside your count area, with the sightings there listed below" },
-    { "src": "screenshot-count.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "A count running, with its hours, distance, and party size" }
+    { "src": "screenshot-count.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "A count running, with its time, distance, and travel mode" }
   ]
 }

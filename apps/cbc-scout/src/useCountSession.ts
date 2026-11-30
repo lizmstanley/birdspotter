@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GeolocateControl } from 'maplibre-gl';
 import {
-  isRunning,
+  isRecording,
+  pauseSession,
   readCountSession,
+  resumeSession,
   startSession,
   stopSession,
   withBreak,
   withCorrection,
-  withFeederHours,
   withFix,
+  withModeFrom,
   withParticipants,
   writeCountSession,
   type CountSession,
@@ -47,13 +49,13 @@ function restoreSession(storage: KeyValueStorage | null): RestoredSession {
   }
 }
 
-/** The count session: restored on start, saved on every change, and recorded from the map's location watch while it runs. */
+/** The count session: restored on start, saved on every change, and recorded from the map's location watch while it runs and is not paused. */
 export function useCountSession({ control, storage, setError }: CountSessionOptions) {
   const [restored] = useState(() => restoreSession(storage));
   const [session, setSession] = useState(restored.session);
   const [isScreenLockable, setIsScreenLockable] = useState(false);
   const hasWarnedUnsavedRef = useRef(false);
-  const isSessionRunning = isRunning(session);
+  const isSessionRecording = isRecording(session);
 
   useEffect(() => {
     if (restored.isUnreadable) setError(SESSION_UNREADABLE_MESSAGE);
@@ -68,31 +70,33 @@ export function useCountSession({ control, storage, setError }: CountSessionOpti
   }, [session, storage, setError]);
 
   useEffect(() => {
-    if (!control || !isSessionRunning) return;
+    if (!control || !isSessionRecording) return;
     return recordFromLocationControl(
       control,
       (fix) => setSession((current) => current && withFix(current, fix)),
       () => setSession((current) => current && withBreak(current))
     );
-  }, [control, isSessionRunning]);
+  }, [control, isSessionRecording]);
 
   useEffect(() => {
-    if (!isSessionRunning) return;
+    if (!isSessionRecording) return;
     return keepScreenOn(() => setIsScreenLockable(true));
-  }, [isSessionRunning]);
+  }, [isSessionRecording]);
 
   return {
     session,
-    isScreenLockable: isSessionRunning && isScreenLockable,
+    isScreenLockable: isSessionRecording && isScreenLockable,
     start: (area: SessionArea | null) => {
       setIsScreenLockable(false);
       setSession(startSession(Date.now(), area));
     },
     stop: () => setSession((current) => current && stopSession(current, Date.now())),
+    pause: () => setSession((current) => current && pauseSession(current, Date.now())),
+    resume: () => setSession((current) => current && resumeSession(current, Date.now())),
     discard: () => setSession(null),
     setParticipants: (participants: number) =>
       setSession((current) => current && withParticipants(current, participants)),
-    setFeederHours: (hours: number) => setSession((current) => current && withFeederHours(current, hours)),
+    setModeFromNow: (mode: TravelMode) => setSession((current) => current && withModeFrom(current, Date.now(), mode)),
     setStretchMode: (stretch: Stretch, mode: TravelMode) =>
       setSession(
         (current) => current && withCorrection(current, { from: stretch.startTime, to: stretch.endTime, mode })

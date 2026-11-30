@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodePartyCode } from '@birdspotter/cbc-manager/services/partyCode.ts';
-import { startSession, withBreak, withFeederHours, withFix, withParticipants } from './countSession.ts';
+import { startSession, withBreak, withFix, withParticipants } from './countSession.ts';
 import { sessionSummaryText } from './sessionSummary.ts';
 import { fixAt, MINUTE_MS, START_TIME } from './testing/routeFixtures.ts';
 
@@ -17,9 +17,9 @@ function partyCodeOf(text: string): ReturnType<typeof decodePartyCode> {
   return decodePartyCode(payload);
 }
 
-test('writes the count sheet fields in the sheet order, with the area and a gap note', () => {
+test('writes the count sheet fields in the sheet order, with the area and a gap note, and no feeder hours', () => {
   const started = startSession(START_TIME, { name: 'Bloomington: Area 12, Richfield', code: '12', circleCode: 'MNBL' }, PARTY_ID);
-  const session = { ...withFeederHours(withParticipants(started, 3), 0.5), stopTime: START_TIME + 570 * MINUTE_MS };
+  const session = { ...withParticipants(started, 3), stopTime: START_TIME + 570 * MINUTE_MS };
   const text = sessionSummaryText(session, TOTALS, 'mi');
   assert.equal(
     text.split('\n').slice(0, -1).join('\n'),
@@ -32,7 +32,6 @@ test('writes the count sheet fields in the sheet order, with the area and a gap 
       'Parties: 1',
       'Hours by vehicle: 5.38',
       'Hours by foot: 4.13',
-      'Hours feeder watching: 0.50',
       'Miles by vehicle: 41.86',
       'Miles by foot: 3.20',
       '1.00 of these miles are straight lines across gaps in the route.',
@@ -46,7 +45,7 @@ test('writes the count sheet fields in the sheet order, with the area and a gap 
     participants: 3,
     carHours: 5.38,
     footHours: 4.13,
-    feederHours: 0.5,
+    feederHours: 0,
     carMiles: 41.86,
     footMiles: 3.2,
     route: [],
@@ -75,7 +74,6 @@ test('leaves out the area lines with no area and the gap note with no gaps', () 
   const text = sessionSummaryText(session, { ...TOTALS, gapMiles: 0 }, 'mi');
   assert.doesNotMatch(text, /Area #|Bloomington|gaps/);
   assert.match(text, /^Participants: 1$/m);
-  assert.match(text, /^Hours feeder watching: 0\.00$/m);
   assert.equal(partyCodeOf(text).area, null);
 });
 

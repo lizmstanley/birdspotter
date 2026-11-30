@@ -237,10 +237,38 @@ body,
   align-items: center;
 }
 
-.scout-session .scout-session-status {
-  flex: 1;
+.scout-session[data-paused='true'] {
+  background: var(--scout-notice-bg);
+  color: var(--scout-notice-text);
+}
+
+.scout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.scout-session .scout-bar-status {
+  flex: 1 1 auto;
   margin: 0;
+  font-size: 1rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-bar-controls {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.scout-bar-controls button {
+  flex: 1;
+}
+
+.scout-session-details {
+  margin-top: 8px;
 }
 
 .scout-totals {

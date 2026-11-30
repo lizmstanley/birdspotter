@@ -170,10 +170,12 @@ export function ScoutMap({
         isLocationOff={ready !== null && !live.isTracking && live.error === null}
         onStart={() => count.start(area ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode } : null)}
         onStop={count.stop}
+        onPause={count.pause}
+        onResume={count.resume}
         onDiscard={count.discard}
         onSetMode={count.setStretchMode}
+        onSetModeFromNow={count.setModeFromNow}
         onSetParticipants={count.setParticipants}
-        onSetFeederHours={count.setFeederHours}
         setError={setError}
         setNotice={setNotice}
         distanceUnit={distanceUnit}
