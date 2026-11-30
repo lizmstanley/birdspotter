@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
-import { isParticipantCount, isPaused, type CountSession, type TravelMode } from './countSession.ts';
+import { isParticipantCount, pauseReason, type CountSession, type PauseReason, type TravelMode } from './countSession.ts';
 import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
@@ -18,7 +18,9 @@ import {
 } from './sessionSummary.ts';
 
 const CLOCK_TICK_MS = 15_000;
+export const STOP_QUESTION = 'Stop the count? Hours stop adding up, and a stopped count cannot restart.';
 const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car: 'foot' };
+const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area,' };
 
 interface SessionPanelProps {
   readonly session: CountSession | null;
@@ -210,14 +212,15 @@ function RunningCount(props: RunningCountProps) {
   const { onSetMode, onSetModeFromNow, onSetParticipants, distanceUnit, mapLook } = props;
   const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
-  const isCountPaused = isPaused(session);
+  const reason = pauseReason(session);
+  const isCountPaused = reason !== null;
   const mode = currentMode(session, stretches, now);
   const otherMode = OTHER_MODE[mode];
   return (
     <section className="scout-session" aria-label="Count" data-paused={isCountPaused}>
       <div className="scout-bar">
         <p className="scout-bar-status" role="status">
-          {isCountPaused ? 'Paused' : 'Counting'} {elapsedText(totals.totalHours)},{' '}
+          {reason ? PAUSED_TEXT[reason] : 'Counting'} {elapsedText(totals.totalHours)},{' '}
           {formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)} {distanceUnit}
         </p>
         <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} openText="Details" />
@@ -235,7 +238,7 @@ function RunningCount(props: RunningCountProps) {
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Stop the count? Hours stop adding up, and a stopped count cannot restart.')) onStop();
+              if (window.confirm(STOP_QUESTION)) onStop();
             }}
           >
             Stop

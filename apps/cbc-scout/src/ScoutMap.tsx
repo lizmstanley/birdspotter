@@ -12,13 +12,15 @@ import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
 import type { AreaLinkData, AreaOutlineGeometry } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
+import { areaPausePrompt, isCountArea, shouldPauseOnOutside, type PromptDismissal } from './areaPause.ts';
+import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
-import { areaStatusAt, areaStatusText, type AreaStatus } from './areaStatus.ts';
+import { areaStatusAt, areaStatusText, isInsideStatus, type AreaStatus } from './areaStatus.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures } from './routeLayers.ts';
 import type { SavedArea } from './savedAreas.ts';
-import { SessionPanel } from './SessionPanel.tsx';
+import { SessionPanel, STOP_QUESTION } from './SessionPanel.tsx';
 import { sessionStretches } from './sessionStretches.ts';
 import { useCountSession } from './useCountSession.ts';
 import { useSettledAreaStatus } from './useSettledAreaStatus.ts';
@@ -118,16 +120,47 @@ export function ScoutMap({
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const circle = useMemo(() => (area ? countCircle(area) : null), [area]);
   const locationControl = ready?.locationControl ?? null;
+  const count = useCountSession({ control: locationControl, storage, setError });
+  const isInCountArea = isCountArea(count.session, area);
+  const { session, pauseOnLeave } = count;
   const settled = useSettledAreaStatus({
     control: locationControl,
     area,
     circle,
     isTracking: live.isTracking,
     isCueOn: isEdgeCueOn,
+    onOutside: (since, arrival) => {
+      if (isInCountArea && shouldPauseOnOutside(session, arrival)) pauseOnLeave(since);
+    },
   });
+  const countAreaStatus = isInCountArea ? settled : null;
+  const [dismissed, setDismissed] = useState<PromptDismissal | null>(null);
+  const prompt = areaPausePrompt(count.session, countAreaStatus, dismissed);
   const line = locationLine(live, area, circle, settled);
-  const count = useCountSession({ control: locationControl, storage, setError });
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
+
+  function dismissPrompt(): void {
+    const pauseStart = count.session?.pauses.at(-1)?.start;
+    if (prompt && pauseStart !== undefined) setDismissed({ pauseStart, prompt });
+  }
+
+  function stopFromAlert(): void {
+    if (window.confirm(STOP_QUESTION)) count.stop();
+  }
+
+  function resume(): void {
+    const isOutside = countAreaStatus !== null && !isInsideStatus(countAreaStatus);
+    const question = 'You are outside your area. Resume the count here? Hours and distance outside it add to its totals.';
+    if (!isOutside) count.resume();
+    else if (window.confirm(question)) count.resumeOutside();
+  }
+
+  const isBackInCountArea = countAreaStatus !== null && isInsideStatus(countAreaStatus);
+  const isCountingOutside = count.session?.isCountingOutside ?? false;
+  const { endCountingOutside } = count;
+  useEffect(() => {
+    if (isBackInCountArea && isCountingOutside) endCountingOutside();
+  }, [isBackInCountArea, isCountingOutside, endCountingOutside]);
 
   useEffect(() => {
     onLocationControl(locationControl);
@@ -168,10 +201,15 @@ export function ScoutMap({
         stretches={stretches}
         isScreenLockable={count.isScreenLockable}
         isLocationOff={ready !== null && !live.isTracking && live.error === null}
-        onStart={() => count.start(area ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode } : null)}
+        onStart={() =>
+          count.start(
+            area ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode } : null,
+            settled !== null && !isInsideStatus(settled)
+          )
+        }
         onStop={count.stop}
         onPause={count.pause}
-        onResume={count.resume}
+        onResume={resume}
         onDiscard={count.discard}
         onSetMode={count.setStretchMode}
         onSetModeFromNow={count.setModeFromNow}
@@ -182,6 +220,9 @@ export function ScoutMap({
         mapLook={mapLook}
         resultsEmail={count.session ? resultsEmailFor(count.session, savedAreas) : null}
       />
+      {prompt && (
+        <AreaPauseAlert prompt={prompt} onKeepPaused={dismissPrompt} onResume={count.resume} onStop={stopFromAlert} />
+      )}
     </>
   );
 }

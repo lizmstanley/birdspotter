@@ -59,6 +59,16 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         stretch, where you can change any stretch&apos;s mode.
       </p>
       <p>
+        If you leave the area the count started in, or the circle when your area is a route line, CBC Scout pauses
+        the count. It waits until you are clearly past the edge, as the edge cue does, then stops hours and{' '}
+        {DISTANCE_UNIT_NAMES[distanceUnit]} from your first location clearly past it. A warning covers the screen: tap{' '}
+        <strong>Keep paused</strong> or <strong>Stop count</strong>. It also pauses when you are outside as CBC Scout
+        reopens or location comes back on. A count started outside your area, once CBC Scout knows where you are, keeps
+        running until you come in and leave again. When you come back in, CBC Scout asks whether to resume; it never resumes
+        on its own. If you tap <strong>Resume</strong> while still outside, it asks first, then counts outside your
+        area until you come back in, pause, or stop. With no area loaded, or with another area active, nothing pauses.
+      </p>
+      <p>
         After <strong>Stop</strong>, <strong>Share totals</strong> sends your party&apos;s line of the count sheet as
         text. Your route stays on the phone.
       </p>

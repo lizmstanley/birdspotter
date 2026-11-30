@@ -9,6 +9,7 @@ import {
   stopSession,
   withBreak,
   withCorrection,
+  withCountingOutside,
   withFix,
   withModeFrom,
   withParticipants,
@@ -86,13 +87,19 @@ export function useCountSession({ control, storage, setError }: CountSessionOpti
   return {
     session,
     isScreenLockable: isSessionRecording && isScreenLockable,
-    start: (area: SessionArea | null) => {
+    /** @param isOutside the counter starts outside the area, so being found outside later does not pause */
+    start: (area: SessionArea | null, isOutside: boolean) => {
       setIsScreenLockable(false);
-      setSession(startSession(Date.now(), area));
+      setSession(withCountingOutside(startSession(Date.now(), area), isOutside));
     },
     stop: () => setSession((current) => current && stopSession(current, Date.now())),
     pause: () => setSession((current) => current && pauseSession(current, Date.now())),
+    /** @param since the first fix outside the area; what was recorded from then on is dropped */
+    pauseOnLeave: (since: number) => setSession((current) => current && pauseSession(current, since, 'left-area')),
     resume: () => setSession((current) => current && resumeSession(current, Date.now())),
+    resumeOutside: () =>
+      setSession((current) => current && withCountingOutside(resumeSession(current, Date.now()), true)),
+    endCountingOutside: () => setSession((current) => current && withCountingOutside(current, false)),
     discard: () => setSession(null),
     setParticipants: (participants: number) =>
       setSession((current) => current && withParticipants(current, participants)),

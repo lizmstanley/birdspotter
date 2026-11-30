@@ -30,15 +30,20 @@ function run(fixes: readonly StatusFix[], start: SettledState = UNSETTLED) {
     state = next.state;
     if (next.crossing) crossings.push(next.crossing);
   }
-  return { settled: state.settled, crossings };
+  return { settled: state.settled, crossings, since: state.settledSince };
 }
 
 test('settles on the first good fix with no crossing', () => {
-  assert.deepEqual(run([fix(IN_AREA, 1)]), { settled: IN_AREA, crossings: [] });
+  assert.deepEqual(run([fix(IN_AREA, 1)]), { settled: IN_AREA, crossings: [], since: 1 });
+});
+
+test('a new status settles from the first fix of the run that settled it', () => {
+  const fixes = [fix(IN_AREA, 1), fix(OUTSIDE_AREA, 2), fix(IN_AREA, 3), fix(OUTSIDE_AREA, 4), fix(OUTSIDE_AREA, 5)];
+  assert.deepEqual(run(fixes), { settled: OUTSIDE_AREA, crossings: ['outward'], since: 4 });
 });
 
 test('does not settle on a fix worse than 50 m', () => {
-  assert.deepEqual(run([fix(IN_AREA, 1, { accuracy: 80 })]), { settled: null, crossings: [] });
+  assert.deepEqual(run([fix(IN_AREA, 1, { accuracy: 80 })]), { settled: null, crossings: [], since: null });
 });
 
 test('crosses outward after two fixes in a row clear of the edge', () => {
@@ -47,6 +52,7 @@ test('crosses outward after two fixes in a row clear of the edge', () => {
   assert.deepEqual(run([fix(IN_AREA, 1), fix(OUTSIDE_AREA, 2), fix(OUTSIDE_AREA, 3)]), {
     settled: OUTSIDE_AREA,
     crossings: ['outward'],
+    since: 2,
   });
 });
 
@@ -65,7 +71,7 @@ test('ignores wobble across the edge while standing on it', () => {
   const fixes = Array.from({ length: 20 }, (_, index) =>
     fix(index % 3 === 0 ? IN_AREA : OUTSIDE_AREA, index + 1, { edgeMeters: 8 })
   );
-  assert.deepEqual(run([fix(IN_AREA, 0), ...fixes]), { settled: IN_AREA, crossings: [] });
+  assert.deepEqual(run([fix(IN_AREA, 0), ...fixes]), { settled: IN_AREA, crossings: [], since: 0 });
 });
 
 test('needs a margin of the fix accuracy when it is larger than 20 m', () => {
@@ -106,13 +112,13 @@ test('starts the hold over after a rough fix', () => {
 test('follows the location watch, settling on the first fix and cueing a later crossing', () => {
   const area = areaData();
   const control = new FakeLocationControl();
-  const settled: AreaStatus[] = [];
+  const settled: [AreaStatus, number][] = [];
   const crossings: Crossing[] = [];
   const stop = followSettledStatus(
     control as unknown as GeolocateControl,
     area,
     countCircle(area),
-    (status) => settled.push(status),
+    (status, since) => settled.push([status, since]),
     (crossing) => crossings.push(crossing)
   );
   control.locate(-93.25, 44.95, 1);
@@ -122,6 +128,9 @@ test('follows the location watch, settling on the first fix and cueing a later c
   stop();
   control.locate(-93.25, 44.95, 5);
   control.locate(-93.25, 44.95, 6);
-  assert.deepEqual(settled, [IN_AREA, OUTSIDE_AREA]);
+  assert.deepEqual(settled, [
+    [IN_AREA, 1],
+    [OUTSIDE_AREA, 3],
+  ]);
   assert.deepEqual(crossings, ['outward']);
 });

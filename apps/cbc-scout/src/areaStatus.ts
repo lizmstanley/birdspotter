@@ -22,6 +22,21 @@ export function areaStatusAt(area: AreaLinkData, circle: Feature<Polygon>, lng: 
   return { kind: 'outside-area' };
 }
 
+/** In the area, or in the circle when the area is a route line */
+export function isInsideStatus(status: AreaStatus): boolean {
+  return status.kind === 'in-area' || status.kind === 'in-circle';
+}
+
+/** `left`: from inside to outside. `found`: outside on the first status since settling started over. */
+export type OutsideArrival = 'left' | 'found';
+
+/** @returns null unless `to` is outside and `from` was not */
+export function outsideArrival(from: AreaStatus | null, to: AreaStatus): OutsideArrival | null {
+  if (isInsideStatus(to)) return null;
+  if (from === null) return 'found';
+  return isInsideStatus(from) ? 'left' : null;
+}
+
 export function areaStatusText(status: AreaStatus): string {
   switch (status.kind) {
     case 'outside-circle':

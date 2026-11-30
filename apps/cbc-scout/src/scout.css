@@ -341,3 +341,38 @@ body,
 .scout-party input[aria-invalid='true'] {
   outline: 2px solid var(--scout-invalid);
 }
+
+.scout-alert {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--scout-notice-bg);
+  color: var(--scout-notice-text);
+  text-align: center;
+}
+
+.scout-alert h2 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.scout-alert p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.scout-alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scout-alert-actions button {
+  min-height: 56px;
+  font-size: 1.1rem;
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countCircle } from './areaRegion.ts';
-import { areaStatusAt, areaStatusText } from './areaStatus.ts';
+import { areaStatusAt, areaStatusText, outsideArrival, type AreaStatus } from './areaStatus.ts';
 import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95; its area spans -93.3 to -93.2 and 44.9 to 45.
@@ -86,4 +86,18 @@ test('reads In the circle for a line outline, which has no inside', () => {
   });
   assert.equal(statusTextAt(-93.25, 44.95, lineArea), 'In the circle');
   assert.equal(statusTextAt(-93.25, 45.1, lineArea), 'Outside the circle');
+});
+
+test('arriving outside is leaving from inside, or being outside on the first status', () => {
+  const inArea: AreaStatus = { kind: 'in-area', areaName: 'Area 12' };
+  const inCircle: AreaStatus = { kind: 'in-circle' };
+  const outsideArea: AreaStatus = { kind: 'outside-area' };
+  const outsideCircle: AreaStatus = { kind: 'outside-circle' };
+  assert.equal(outsideArrival(inArea, outsideArea), 'left');
+  assert.equal(outsideArrival(inArea, outsideCircle), 'left');
+  assert.equal(outsideArrival(inCircle, outsideCircle), 'left');
+  assert.equal(outsideArrival(null, outsideArea), 'found');
+  assert.equal(outsideArrival(outsideArea, outsideCircle), null);
+  assert.equal(outsideArrival(outsideArea, inArea), null);
+  assert.equal(outsideArrival(null, inCircle), null);
 });
