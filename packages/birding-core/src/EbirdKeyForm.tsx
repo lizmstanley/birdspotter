@@ -71,7 +71,7 @@ export function EbirdKeyForm({ appName, savedKey, onSave }: EbirdKeyFormProps) {
           {UNSENDABLE_KEY_TEXT}
         </p>
       )}
-      <button type="submit" disabled={!isChanged || !draft.trim()}>
+      <button type="submit" className="birding-button-primary" disabled={!isChanged || !draft.trim()}>
         Save key
       </button>
       <p>

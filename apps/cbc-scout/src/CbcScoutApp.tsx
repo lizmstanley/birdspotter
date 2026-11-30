@@ -71,7 +71,7 @@ function EbirdKeyNeeded({ onAddKey }: { readonly onAddKey: () => void }) {
         Sightings and hotspots come from eBird and need your own free eBird key. Your area, the map, notes, and the
         count work without one.
       </p>
-      <button type="button" onClick={onAddKey}>
+      <button type="button" className="birding-button-primary" onClick={onAddKey}>
         Add eBird key
       </button>
     </section>

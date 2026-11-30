@@ -13,6 +13,7 @@ import {
 
 const BIRDING_CSS = join(import.meta.dirname, 'birding.css');
 const AA_TEXT = 4.5;
+const AA_GRAPHIC = 3;
 
 const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['--birding-text', '--birding-bg'],
@@ -23,6 +24,8 @@ const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['--birding-accent', '--birding-bg'],
   ['--birding-accent', '--birding-surface'],
   ['--birding-error-text', '--birding-bg'],
+  ['--birding-error-text', '--birding-surface'],
+  ['--birding-text', '--birding-divider'],
   ['--birding-error-text', '--birding-error-bg'],
   ['--birding-success-text', '--birding-success-bg'],
   ['--birding-notable-text', '--birding-notable-bg'],
@@ -40,6 +43,13 @@ for (const [look, palette] of Object.entries(readPalettes(BIRDING_CSS))) {
     for (const [text, background] of TEXT_PAIRS) {
       const ratio = contrastRatio(resolveColor(palette, text), resolveColor(palette, background));
       assert.ok(ratio >= AA_TEXT, `${text} on ${background}: ${ratio.toFixed(2)}`);
+    }
+  });
+
+  test(`a button's border stands out on the page, the surface, and the install banner in the ${look} look`, () => {
+    for (const background of ['--birding-bg', '--birding-surface', '--birding-success-bg']) {
+      const ratio = contrastRatio(resolveColor(palette, '--birding-control-border'), resolveColor(palette, background));
+      assert.ok(ratio >= AA_GRAPHIC, `--birding-control-border on ${background}: ${ratio.toFixed(2)}`);
     }
   });
 }

@@ -36,14 +36,14 @@ export function OfflineMapControl({ offlineMap }: { readonly offlineMap: Offline
       <p role="status">{statusText(state)}</p>
       {canSave && (
         <div className="scout-actions">
-          <button type="button" onClick={offlineMap.save}>
+          <button type="button" className="birding-button-primary" onClick={offlineMap.save}>
             Save street map
           </button>
         </div>
       )}
       {state.status === 'saved' && (
         <div className="scout-actions">
-          <button type="button" onClick={offlineMap.remove}>
+          <button type="button" className="birding-button-danger" onClick={offlineMap.remove}>
             Remove street map
           </button>
         </div>

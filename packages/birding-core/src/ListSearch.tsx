@@ -72,7 +72,7 @@ export function ListSearch({ label, matchingText, search, onSearchChange }: List
               spellCheck={false}
             />
           </label>
-          <button type="submit">Done</button>
+          <button type="submit" className="birding-button-primary">Done</button>
         </form>
       </dialog>
       {isSearchActive && (

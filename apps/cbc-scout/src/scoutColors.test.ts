@@ -25,6 +25,7 @@ const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['#ffffff', '--birding-bar-color'],
   ['--scout-info-text', '--scout-info-bg'],
   ['--scout-notice-text', '--scout-notice-bg'],
+  ['--birding-error-text', '--scout-notice-bg'],
 ];
 
 const core = readPalettes(CORE_CSS);
@@ -42,6 +43,12 @@ for (const look of ['light', 'dark'] as const) {
 
   test(`CBC Scout's invalid field outline stands out in the ${look} look`, () => {
     const ratio = contrastRatio(resolveColor(palette, '--scout-invalid'), resolveColor(palette, '--birding-bg'));
+    assert.ok(ratio >= AA_GRAPHIC, ratio.toFixed(2));
+  });
+
+  test(`a button's border stands out on a paused count in the ${look} look`, () => {
+    const border = resolveColor(palette, '--birding-control-border');
+    const ratio = contrastRatio(border, resolveColor(palette, '--scout-notice-bg'));
     assert.ok(ratio >= AA_GRAPHIC, ratio.toFixed(2));
   });
 }
