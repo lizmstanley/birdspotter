@@ -148,6 +148,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       {screen !== 'areas' && <Messages error={error} notice={notice} />}
       <ScoutMap
         area={area}
+        savedAreas={areas}
         live={live}
         data={areaData}
         onLocationControl={setLocationControl}

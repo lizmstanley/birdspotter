@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CbcDb } from './cbcDb.ts';
 import { seasonInPreparation } from '../services/season.ts';
-import { CircleNotFoundError, CountDateOutsideSeasonError, DatabaseNotOpenError } from './errors.ts';
+import { CircleNotFoundError, CountDateOutsideSeasonError, DatabaseNotOpenError, CircleResultsEmailNotPlainError } from './errors.ts';
 import { migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
 
 const circle = (code: string, name: string, extra = {}) => ({
@@ -52,6 +52,32 @@ test('a count date outside the season window or not a real day is refused and ch
     );
   }
   assert.equal((await db.getSavedCircles())[0].count_date, `${season}-12-19`);
+});
+
+test('a results email is saved trimmed, and a blank one is saved as none', async () => {
+  const { db } = await openTestDb();
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
+
+  await db.updateCircleInfo('AAAA', { results_email: ' results@example.test ' });
+  assert.equal((await db.getSavedCircles())[0].results_email, 'results@example.test');
+
+  await db.updateCircleInfo('AAAA', { results_email: '  ' });
+  assert.equal((await db.getSavedCircles())[0].results_email, null);
+});
+
+test('a results email that is not one plain address is refused and changes nothing', async () => {
+  const { db } = await openTestDb();
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
+  await db.updateCircleInfo('AAAA', { compiler_name: 'Chris', results_email: 'results@example.test' });
+
+  for (const typed of ['results@example.test, sam@example.test', 'results@example.test?cc=x@example.test', 'results', 'x%40evil.test%2Cresults@example.test']) {
+    await assert.rejects(
+      db.updateCircleInfo('AAAA', { compiler_name: 'Changed', results_email: typed }),
+      (err) => err instanceof CircleResultsEmailNotPlainError && err.email === typed && err.circleCode === 'AAAA'
+    );
+  }
+  const [saved] = await db.getSavedCircles();
+  assert.deepEqual([saved.compiler_name, saved.results_email], ['Chris', 'results@example.test']);
 });
 
 test('clearing the count date is allowed', async () => {

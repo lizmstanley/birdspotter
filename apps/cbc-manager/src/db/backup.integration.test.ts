@@ -71,6 +71,27 @@ test('an area note survives a backup and restore', async () => {
   assert.deepEqual(notes, [['1A', 'Meet at the boat launch.\nGate code is on the sign-up sheet.'], ['2B', null]]);
 });
 
+test('a results email survives a backup and restore', async () => {
+  const source = await seededDb();
+  await source.db.updateCircleInfo(CIRCLE, { compiler_name: 'Pat Compiler', results_email: 'results@example.com' });
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(await source.db.exportJsonBackup());
+
+  assert.equal((await target.db.getSavedCircles())[0].results_email, 'results@example.com');
+});
+
+test('a restored results email that is not one plain address is left empty', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  backup.saved_circles[0].results_email = 'results@example.com?cc=x@example.com';
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  assert.equal((await target.db.getSavedCircles())[0].results_email, null);
+});
+
 test('a backup from before area notes restores with no note', async () => {
   const source = await seededDb();
   const backup = JSON.parse(await source.db.exportJsonBackup());

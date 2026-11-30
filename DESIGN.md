@@ -117,7 +117,7 @@ Rejected: saving tiles as the counter pans, which leaves parts of the area blank
   - `src/services`: pure functions and network clients.
   - `src/hooks` and `src/components`: state and UI, one component per tab.
 - `packages/birding-core`: the birding features with no Christmas Bird Count in them: the eBird client and its cache, nearby lists and suggestions, live location, the base map, install prompts, and the screens built on them, including the menu bar, Help, and About, so they read the same in every app. Each app passes in its name and its own storage keys, because apps on one origin share `localStorage`. The About text is the one exception to the no-CBC rule: it is the author's bio, and the count she compiles is why the apps exist.
-- `apps/cbc-scout`: CBC Scout. It adds count areas, the count circle, and the count session to the core. It also imports the circle manager's area link, party code, circle, and map text code through the `@birdspotter/cbc-manager` package, whose `exports` lists only those files, so the database code cannot be imported by package path.
+- `apps/cbc-scout`: CBC Scout. It adds count areas, the count circle, and the count session to the core. It also imports the circle manager's area link, plain email, party code, circle, and map text code through the `@birdspotter/cbc-manager` package, whose `exports` lists only those files, so the database code cannot be imported by package path.
 - `apps/birdspotter`: Birdspotter, for any birder. It uses the core alone, with no region: the lists follow the person, with a search radius from its settings. **Look here** pins the search to the map's center instead, and the lists measure from there, so a birder can plan a trip or look with location off. The place comes from moving the map rather than a tap, so panning never moves the lists, and there is no place search, so no new outside service. The core panels take the point rows are measured from apart from the live location, so the location state always means the phone, and CBC Scout passes the phone's position. It has no effort tracking, because birders record checklists and effort in eBird. It is a separate app rather than a mode of CBC Scout, so neither carries the other's screens. It is served from the same origin as the others, so the saved eBird key and eBird cache carry over; a separate domain would lose them and need its own DNS and Pages site.
 
 The repo is one npm workspace, so the core changes with its apps in one pull request and needs no release. Lint stops the core from importing an app, stops a phone app from importing the web app's database, and stops Birdspotter from importing anything but the core.
@@ -131,7 +131,7 @@ Circle manager (`apps/cbc-manager/`):
 - `src/db/pgliteDb.ts`: `LocalCbcDb` on IndexedDB. `browserMigrations.ts` bundles the SQL with `import.meta.glob`; `testing/testDb.ts` reads the same files from disk.
 - `src/db/migrations.ts`: runner. Pending migrations, their `schema_version` rows, and `views.sql` run in one transaction. A database newer than the app throws `SchemaTooNewError`.
 - `src/db/legacySingleCircle.ts`: moves the pre-multi-circle format into a circle coded `LEGACY`.
-- `src/services/`: logic, network clients, browser storage helpers. Audubon circle search (`audubonCircles.ts`, ArcGIS), circle page scraping (`audubonCirclePage.ts`), KML/KMZ/GeoJSON parsing, roster import checks, seasons and count dates, the area link (`areaLink.ts`), share addresses (`shareApp.ts`), Auto-Save (`autoSave.ts`).
+- `src/services/`: logic, network clients, browser storage helpers. Audubon circle search (`audubonCircles.ts`, ArcGIS), circle page scraping (`audubonCirclePage.ts`), KML/KMZ/GeoJSON parsing, roster import checks, seasons and count dates, the area link (`areaLink.ts`), the plain email rule both apps share (`plainEmail.ts`), share addresses (`shareApp.ts`), Auto-Save (`autoSave.ts`).
 - `src/hooks/`: state and actions. `src/components/TabContent.tsx` maps each `Tab` in `src/tabs.ts` to its component. The map is `CircleMap.tsx` with parts in `components/map/`; roster import is `SpreadsheetImporter.tsx` with parts in `components/import/`.
 
 CBC Scout (`apps/cbc-scout/src/`):
@@ -139,7 +139,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaStartup.ts`: reads an area link from the address before React renders, then strips it.
 - `areaLinkText.ts`: finds the payload in pasted text or a scanned QR code.
 - `areaRegion.ts`: the count circle as the pinned query, and the area test that puts places in the area first.
-- `savedAreas.ts`, `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `scoutIdentity.ts`.
+- `savedAreas.ts`, `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the totals email), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 

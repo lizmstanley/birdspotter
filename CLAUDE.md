@@ -62,7 +62,7 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
 ## Import boundaries
 
 - Allowed: CBC Scout imports core and web app. Birdspotter imports core only. Web app imports core. Core imports no app.
-- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/partyCode.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
+- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/partyCode.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
 - `apps/cbc-manager/package.json` `exports` lists only those files. A new shared file needs an `exports` entry.
 - `eslint.config.js` `no-restricted-imports` enforces:
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
@@ -96,10 +96,11 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
 - **Area link format** (`areaLink.ts`).
   - Payload goes after `#`, never to a server.
   - Shape change bumps `AREA_LINK_FORMAT_VERSION`. Scout rejects unknown versions with `UnsupportedAreaLinkVersionError`.
-  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 reader stays.
+  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 and 2 readers stay.
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
-  - Carries only leader name, phone, email, and the area note (`areas.counter_note`, free text anyone with the link can read). Nothing else about people.
+  - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in.
 - **Party code format** (`partyCode.ts`).
   - Carries effort and route positions only. No species counts, point times, or links.
   - `partyCodeLine` simplifies the route to fit `PARTY_CODE_MAX_LENGTH`, and drops it if the coarsest step still does not fit.

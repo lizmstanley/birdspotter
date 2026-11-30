@@ -1,14 +1,15 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
 import { countDateInSeason } from '../services/countDay.ts';
-import { CircleNotFoundError, CountDateOutsideSeasonError } from './errors.ts';
+import { isPlainEmail } from '../services/plainEmail.ts';
+import { CircleNotFoundError, CountDateOutsideSeasonError, CircleResultsEmailNotPlainError } from './errors.ts';
 import { currentSeasonOf } from './seasons.ts';
 import type { CircleInfoInput, CircleInput, SavedCircle } from './types.ts';
 
 export async function getSavedCircles(db: PGlite): Promise<SavedCircle[]> {
   const res = await db.query<SavedCircle>(
     `SELECT sc.code, sc.name, sc.state_province, sc.center_lat, sc.center_lng, sc.radius_miles,
-            sc.is_favorite, sc.is_active, sc.compiler_name, sc.compiler_email, sc.count_date,
+            sc.is_favorite, sc.is_active, sc.compiler_name, sc.compiler_email, sc.results_email, sc.count_date,
             sc.audubon_url, cy.year AS current_year
      FROM public.saved_circles sc
      LEFT JOIN public.count_years cy ON cy.circle_code = sc.code AND cy.is_current
@@ -111,7 +112,10 @@ export async function renameCircle(db: PGlite, code: string, newName: string): P
   );
 }
 
-/** @throws CountDateOutsideSeasonError when the count date is not a real day in the season's window */
+/**
+ * @throws CountDateOutsideSeasonError when the count date is not a real day in the season's window
+ * @throws CircleResultsEmailNotPlainError when the results email is not one plain address, since area links carry only those
+ */
 export async function updateCircleInfo(
   db: PGlite,
   code: string,
@@ -122,17 +126,21 @@ export async function updateCircleInfo(
     const typedDate = info.count_date?.trim() || null;
     const countDate = countDateInSeason(typedDate, season);
     if (typedDate && !countDate) throw new CountDateOutsideSeasonError(code, typedDate, season);
+    const resultsEmail = info.results_email?.trim() || null;
+    if (resultsEmail && !isPlainEmail(resultsEmail)) throw new CircleResultsEmailNotPlainError(code, resultsEmail);
 
     await tx.query(
       `UPDATE public.saved_circles
        SET compiler_name = $1,
            compiler_email = $2,
-           count_date = $3,
-           audubon_url = $4
-       WHERE code = $5`,
+           results_email = $3,
+           count_date = $4,
+           audubon_url = $5
+       WHERE code = $6`,
       [
         info.compiler_name?.trim() || null,
         info.compiler_email?.trim() || null,
+        resultsEmail,
         countDate,
         info.audubon_url?.trim() || null,
         code,

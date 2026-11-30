@@ -128,6 +128,7 @@ export function useCircleActions(
       await db.updateCircleInfo(circle.code, {
         compiler_name: details.compilerName ?? circle.compiler_name,
         compiler_email: details.compilerEmail ?? circle.compiler_email,
+        results_email: circle.results_email,
         count_date: audubonDate ?? savedDate,
         audubon_url: details.pageUrl,
       });

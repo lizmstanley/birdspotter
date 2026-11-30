@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import { isFeederHours, isParticipantCount, type CountSession, type TravelMode } from './countSession.ts';
+import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
@@ -33,6 +34,8 @@ interface SessionPanelProps {
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
+  /** Null shares through the share sheet or the clipboard. */
+  readonly resultsEmail: ResultsEmail | null;
 }
 
 function elapsedText(hours: number): string {
@@ -194,7 +197,7 @@ function useClock(isTicking: boolean): number {
 
 export function SessionPanel(props: SessionPanelProps) {
   const { session, stretches, isScreenLockable, isLocationOff, onStart, onStop, onDiscard, onSetMode } = props;
-  const { onSetParticipants, onSetFeederHours, setError, setNotice, distanceUnit, mapLook } = props;
+  const { onSetParticipants, onSetFeederHours, setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
   const now = useClock(session !== null && session.stopTime === null);
 
   if (!session) {
@@ -248,10 +251,18 @@ export function SessionPanel(props: SessionPanelProps) {
 
   const stopped: StoppedSession = { ...session, stopTime: session.stopTime };
 
-  async function handleShare(): Promise<void> {
+  function totalsText(): string {
     // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    const text = sessionSummaryText(stopped, totals, distanceUnit);
+    return sessionSummaryText(stopped, totals, distanceUnit);
+  }
+
+  function handleEmail(email: ResultsEmail): void {
+    window.location.href = resultsMailto(email, totalsText());
+  }
+
+  async function handleShare(): Promise<void> {
+    const text = totalsText();
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: 'Count totals', text });
@@ -288,9 +299,20 @@ export function SessionPanel(props: SessionPanelProps) {
         onSetFeederHours={onSetFeederHours}
       />
       <div className="scout-actions">
-        <button type="button" onClick={() => void handleShare()}>
-          Share totals
-        </button>
+        {resultsEmail ? (
+          <>
+            <button type="button" onClick={() => handleEmail(resultsEmail)}>
+              Share totals
+            </button>
+            <button type="button" onClick={() => void handleShare()}>
+              Share another way
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => void handleShare()}>
+            Share totals
+          </button>
+        )}
         <button type="button" onClick={handleNew}>
           New count
         </button>

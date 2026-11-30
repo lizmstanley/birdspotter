@@ -11,6 +11,8 @@ export interface SavedCircle {
   is_active: boolean;
   compiler_name: string | null;
   compiler_email: string | null;
+  /** Null means counters email the compiler email. */
+  results_email: string | null;
   count_date: string | null;
   audubon_url: string | null;
   current_year: number | null;
@@ -152,6 +154,7 @@ export interface CircleInput {
 export interface CircleInfoInput {
   compiler_name?: string | null;
   compiler_email?: string | null;
+  results_email?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;
 }
