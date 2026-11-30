@@ -1,8 +1,6 @@
 :root {
   --birding-bar-color: #4d7c0f;
   --birdspotter-tab-mark: #4d7c0f;
-  --birdspotter-place-bg: #ecfccb;
-  --birdspotter-place-text: #365314;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, sans-serif;
   background: var(--birding-bg);
@@ -13,8 +11,6 @@
   :root {
     --birding-bar-color: #365314;
     --birdspotter-tab-mark: #a3e635;
-    --birdspotter-place-bg: #1a2e05;
-    --birdspotter-place-text: #d9f99d;
   }
 }
 
@@ -59,51 +55,107 @@ body,
   background: var(--birding-bg);
 }
 
-/* Above the map credits button in the same corner. On a short map it scrolls inside the map, button first, rather
-   than cover the app bar. */
-.birdspotter-look-here {
+/* A size container, so the pill and chip can move aside on a short map. Taps pass through to the map. MapLibre's
+   control corners are z-index 2; matching it, later in the page, keeps the open credits from covering the pill or
+   chip. */
+.birdspotter-map-overlay {
   position: absolute;
-  bottom: 62px;
-  box-sizing: border-box;
-  max-height: calc(100% - 72px);
-  overflow-y: auto;
-  left: 12px;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: 9em;
-  padding: 4px;
-  border: 1px solid var(--birding-border);
-  border-radius: 6px;
-  background: var(--birding-surface);
-  color: var(--birding-text);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 25%);
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  pointer-events: none;
 }
 
-.birdspotter-look-here button {
-  border: 1px solid var(--birding-border);
-  border-radius: 4px;
+/* 24px wide: searchHere.ts counts the center as on the lists' point within half that. */
+.birdspotter-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(var(--birding-text), var(--birding-text)) center / 2px 100% no-repeat,
+    linear-gradient(var(--birding-text), var(--birding-text)) center / 100% 2px no-repeat;
+}
+
+.birdspotter-search-here,
+.birdspotter-place-chip {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 22px;
   background: var(--birding-surface);
+  color: var(--birding-text);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.2);
+  outline: 1px solid transparent;
+  pointer-events: auto;
+}
+
+/* Above the layout chevron: its 6px from the edge, its 44px height, and an 8px gap. */
+.birdspotter-search-here {
+  bottom: 58px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 12px;
+  transform: translateX(-50%);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.birdspotter-search-here svg {
+  width: 20px;
+  height: 20px;
+}
+
+.birdspotter-place-chip {
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 84px);
+  padding-left: 14px;
+}
+
+.birdspotter-place-chip button {
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid var(--birding-divider);
+  border-radius: 0 22px 22px 0;
+  margin-left: 10px;
+  background: transparent;
   color: var(--birding-text);
   font-weight: 600;
 }
 
-.birdspotter-look-here p {
-  margin: 0 2px;
-  font-size: 0.85em;
+.birdspotter-search-here:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 3px var(--birding-bar-color),
+    0 0 0 4px var(--birding-text);
 }
 
-.birdspotter-place {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 16px;
-  background: var(--birdspotter-place-bg);
-  color: var(--birdspotter-place-text);
+.birdspotter-search-here:active,
+.birdspotter-place-chip button:active {
+  background: var(--birding-divider);
 }
 
-.birdspotter-place p {
-  flex: 1;
-  margin: 0;
+/* The chip, the pill, and the chevron would stack into each other. The chip moves right of the credits button, and
+   the pill right of the chevron, clear of the chip. The widths are the 44px buttons, 10px map margins, and 8px gaps.
+   The chip's words wrap to fit. */
+@container (height < 170px) {
+  .birdspotter-place-chip {
+    left: 62px;
+    max-width: calc(50% - 98px);
+  }
+
+  .birdspotter-search-here {
+    bottom: 6px;
+    left: calc(50% + 36px);
+    max-width: calc(50% - 46px);
+    transform: none;
+    white-space: normal;
+  }
 }

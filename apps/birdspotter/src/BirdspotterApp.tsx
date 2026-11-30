@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GeolocateControl, Map as MapLibreMap } from 'maplibre-gl';
 import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
@@ -7,6 +7,7 @@ import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { FirstRunScreen } from '@birdspotter/birding-core/FirstRunScreen.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
+import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
 import { ListsFrame, MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
@@ -32,6 +33,7 @@ import { BIRDSPOTTER } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
 import { waitForFirstFix } from './nearMe.ts';
 import { useChosenPlaceMarker } from './useChosenPlaceMarker.ts';
+import { useSearchHere } from './useSearchHere.ts';
 
 type Panel = 'sightings' | 'hotspots';
 
@@ -74,6 +76,9 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     setLocationControl(ready?.locationControl ?? null);
   }, []);
   useChosenPlaceMarker(map, chosenPlace);
+  const searchHere = useSearchHere(map, origin);
+  // The pill leaves once the place is marked, so focus moves to Near me rather than drop to the page.
+  const isNearMeFocusDue = useRef(false);
 
   useEffect(() => {
     if (!isFindingPerson || !locationControl) return;
@@ -85,11 +90,18 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     });
   }, [isFindingPerson, locationControl]);
 
-  function lookAtMapCenter(): void {
+  function searchAtMapCenter(): void {
     if (!map) return;
     const { lng, lat } = map.getCenter();
     setIsFindingPerson(false);
     setChosenPlace([lng, lat]);
+    isNearMeFocusDue.current = true;
+  }
+
+  function focusNearMeIfDue(button: HTMLButtonElement | null): void {
+    if (!button || !isNearMeFocusDue.current) return;
+    isNearMeFocusDue.current = false;
+    button.focus();
   }
 
   function lookNearPerson(): void {
@@ -115,7 +127,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           Change search radius
         </button>
       )}
-      <p>Or move the map and tap Look here.</p>
+      <p>Or move the map and tap Search here.</p>
     </>
   );
 
@@ -142,21 +154,24 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           )}
           <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
-            <div className="birdspotter-look-here birding-on-map">
-              <button type="button" aria-describedby="birdspotter-look-here-hint" disabled={!map} onClick={lookAtMapCenter}>
-                Look here
-              </button>
-              <p id="birdspotter-look-here-hint">Move the map, then tap to see birds there</p>
+            <div className="birdspotter-map-overlay">
+              {searchHere.isMoving && <div className="birdspotter-crosshair birding-on-map" aria-hidden="true" />}
+              {chosenPlace && (
+                <div className="birdspotter-place-chip birding-on-map" role="status">
+                  <span>Around the pin</span>
+                  <button type="button" ref={focusNearMeIfDue} onClick={lookNearPerson}>
+                    {isFindingPerson ? 'Finding you…' : 'Near me'}
+                  </button>
+                </div>
+              )}
+              {searchHere.isPillShown && (
+                <button type="button" className="birdspotter-search-here birding-on-map" onClick={searchAtMapCenter}>
+                  <PinIcon />
+                  Search here
+                </button>
+              )}
             </div>
           </MapFrame>
-          {chosenPlace && (
-            <div className="birdspotter-place" role="status">
-              <p>The lists are around the place marked on the map.</p>
-              <button type="button" onClick={lookNearPerson}>
-                {isFindingPerson ? 'Finding you…' : 'Near me'}
-              </button>
-            </div>
-          )}
           <ListsFrame
             layout={layout}
             onLayoutChange={setLayout}
