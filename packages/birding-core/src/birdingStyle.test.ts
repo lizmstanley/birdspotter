@@ -88,6 +88,7 @@ test('birding.css tokens hold the scale in both looks', () => {
 
   assert.deepEqual(tokensIn(readDarkRules(BIRDING_CSS)), {});
   assert.deepEqual(tokens, {
+    '--birding-font-size-caption': '0.7rem',
     '--birding-font-size-small': '0.85rem',
     '--birding-font-size-body': '1rem',
     '--birding-font-size-heading': '1.1rem',
