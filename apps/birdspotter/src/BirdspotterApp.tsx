@@ -31,6 +31,7 @@ import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
+import { BirdspotterMark } from './BirdspotterMark.tsx';
 import { waitForFirstFix } from './nearMe.ts';
 import { useChosenPlaceMarker } from './useChosenPlaceMarker.ts';
 import { useSearchHere } from './useSearchHere.ts';
@@ -138,7 +139,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
 
   return (
     <div className="birdspotter">
-      {ebirdApiKey && <BirdingBar title={BIRDSPOTTER.name} onOpen={setScreen} />}
+      {ebirdApiKey && <BirdingBar title={BIRDSPOTTER.name} mark={<BirdspotterMark />} onOpen={setScreen} />}
       <InstallBanner appName={BIRDSPOTTER.name} installPrompt={installPrompt} />
       {error && (
         <p className="birdspotter-error" role="alert">

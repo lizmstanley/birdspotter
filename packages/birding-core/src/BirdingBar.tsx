@@ -6,6 +6,8 @@ const MENU_ID = 'birding-menu';
 
 interface BirdingBarProps<AppScreenId extends string> {
   readonly title: string;
+  /** The app's own glyph, shown before the title. */
+  readonly mark?: ReactNode;
   /** Shown in the menu before the core's screens. */
   readonly appScreens?: readonly AppScreen<AppScreenId>[];
   readonly onOpen: (screen: Screen | NoInfer<AppScreenId>) => void;
@@ -14,6 +16,7 @@ interface BirdingBarProps<AppScreenId extends string> {
 /** The top bar, with a menu that opens each screen. */
 export function BirdingBar<AppScreenId extends string = never>({
   title,
+  mark,
   appScreens = [],
   onOpen,
 }: BirdingBarProps<AppScreenId>) {
@@ -53,6 +56,7 @@ export function BirdingBar<AppScreenId extends string = never>({
       >
         <MenuIcon />
       </button>
+      {mark}
       <span className="birding-bar-title">{title}</span>
       <nav id={MENU_ID} className="birding-menu" hidden={!isOpen} aria-label="Menu">
         <ul>
