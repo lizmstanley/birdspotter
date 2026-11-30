@@ -271,11 +271,11 @@ type StoppedCountProps = SessionPanelProps & {
   readonly totals: SessionTotals;
 };
 
-/** The stopped count's totals, which fold to one bar so the map and lists come back. */
+/** The stopped count's totals as one bar; they show only when asked for, so the map stays in view. */
 function StoppedCount(props: StoppedCountProps) {
   const { session, totals, stretches, onStart, onDiscard, onSetMode, onSetParticipants } = props;
   const { setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
 
   function totalsText(): string {

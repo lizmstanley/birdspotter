@@ -83,7 +83,8 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         area until you come back in, pause, or stop. With no area loaded, or with another area active, nothing pauses.
       </p>
       <p>
-        After <strong>Stop</strong>, <strong>Share totals</strong> sends your party&apos;s line of the count sheet as
+        After <strong>Stop</strong>, the arrow on the count bar opens your totals. <strong>Share totals</strong> sends
+        your party&apos;s line of the count sheet as
         text. Your route stays on the phone.
       </p>
       <p>
