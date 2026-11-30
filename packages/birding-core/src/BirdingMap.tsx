@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import { BASEMAP_STYLE_URL, fallBackToBlankBasemap } from './basemap.ts';
 import type { DistanceUnit } from './distanceUnit.ts';
+import { startCreditsFolded } from './mapCredits.ts';
 import { mapPlaces, placeFeatures } from './mapPlaces.ts';
 import { setUpMapWorker } from './mapWorker.ts';
 import type { LngLat } from './nearby.ts';
@@ -63,6 +64,7 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
     if (!container) return;
     setUpMapWorker();
     const map = new maplibregl.Map({ container, style: BASEMAP_STYLE_URL, center: START_CENTER, zoom: START_ZOOM });
+    startCreditsFolded(map);
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     // Added before load: its setup waits only on a permissions query, so it is done before a saved tracking state restarts it.
     const locationControl = new maplibregl.GeolocateControl({
