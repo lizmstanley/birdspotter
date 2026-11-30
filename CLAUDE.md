@@ -42,7 +42,7 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
 
 - Phone apps keep manifest, icons, service worker, and screenshots in `apps/<app>/public/`.
 - CBC Scout: identity and keys in `scoutIdentity.ts`. Birdspotter: in `appIdentity.ts`.
-- Birdspotter has no region, areas, count session, or effort tracking. Its Look here place lives in React state only; the eBird cache still holds it in its request addresses.
+- Birdspotter has no region, areas, count session, or effort tracking. Its Search here place lives in React state only; the eBird cache still holds it in its request addresses.
 - CBC Scout count session (`countSession.ts`): a format change bumps `SESSION_FORMAT_VERSION` and keeps a reader for the old version, so a count in progress survives an update.
 
 ## Birding core rules
