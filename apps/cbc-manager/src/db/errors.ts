@@ -73,6 +73,18 @@ export class CountDateOutsideSeasonError extends Error {
   }
 }
 
+export class CircleResultsEmailNotPlainError extends Error {
+  readonly circleCode: string;
+  readonly email: string;
+
+  constructor(circleCode: string, email: string) {
+    super('circles: the results email must be one address, like results@example.com.');
+    this.circleCode = circleCode;
+    this.email = email;
+    this.name = 'CircleResultsEmailNotPlainError';
+  }
+}
+
 export class SeasonRolloverError extends Error {
   readonly circleCode: string;
   readonly currentYear: number | null;

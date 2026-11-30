@@ -189,6 +189,13 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
             can read the note.
           </li>
           <li>
+            <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
+            <strong>Results Email</strong> to the inbox where you want party totals. Leave it empty to use the
+            compiler email. Area links and QR codes carry this address, so share an area again after you change
+            it. It must be one plain address, like <code>results@example.com</code>. A compiler email that lists
+            two people is left out of the link.
+          </li>
+          <li>
             <strong>Map:</strong> the circle and the area&apos;s outline. Tap the location button to show
             where you are and whether you&apos;re in your area, outside it, or outside the circle.
           </li>
@@ -210,7 +217,10 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
           <li>
             <strong>Party hours and distance:</strong> <strong>Start count</strong> records the route and
             sorts each stretch into travel by vehicle or by foot. After <strong>Stop count</strong>,{' '}
-            <strong>Share totals</strong> sends the party&apos;s line of the count sheet as text. Each distance
+            <strong>Share totals</strong> opens a new email to your results email, with the circle and area in
+            the subject and the party&apos;s line of the count sheet as the body. The counter&apos;s own mail app
+            sends it. <strong>Share another way</strong>, or an area link with no results email, sends the same
+            text through the phone&apos;s share sheet, or copies it. Each distance
             line names its unit, miles or km, as the counter set it in CBC Scout. The party code at the end
             carries miles, so the web app records miles either way. Paste the
             whole message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page

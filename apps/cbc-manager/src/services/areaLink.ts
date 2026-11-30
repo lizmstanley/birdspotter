@@ -4,6 +4,7 @@ import type { LineString, MultiPolygon, Polygon, Position } from 'geojson';
 import { isLatitude, isLongitude } from '@birdspotter/birding-core/coordinates.ts';
 import { isRecord } from '@birdspotter/birding-core/http.ts';
 import { fromBase64Url, toBase64Url } from './base64Url.ts';
+import { isPlainEmail } from './plainEmail.ts';
 import { isDeltaList, packLine, SIMPLIFY_TOLERANCES_DEGREES, toScaled, unpackLine } from './packedLine.ts';
 
 export type AreaOutlineGeometry = Polygon | MultiPolygon | LineString;
@@ -25,6 +26,8 @@ export interface AreaLinkData {
   readonly leaders: readonly AreaLeader[];
   /** The compiler's free-text note for the area's counters. Anyone with the link can read it. */
   readonly note?: string;
+  /** Where counters send their totals. Always a plain address (`isPlainEmail`). */
+  readonly resultsEmail?: string;
 }
 
 export interface AreaLink {
@@ -37,12 +40,17 @@ export interface AreaLink {
 
 /** Byte-mode capacity of the largest QR code (version 40) at medium error correction. */
 export const QR_MAX_BYTES_MEDIUM = 2331;
-export const AREA_LINK_FORMAT_VERSION = 2;
+export const AREA_LINK_FORMAT_VERSION = 3;
 /** Counted in UTF-16 code units, as a textarea's `maxLength` and `String.length` count. */
 export const AREA_NOTE_MAX_LENGTH = 300;
 // Saved areas on counters' phones are stored as version 1 payloads, so the reader keeps it.
 const FORMAT_VERSION_WITHOUT_NOTE = 1;
-const READABLE_FORMAT_VERSIONS: readonly unknown[] = [FORMAT_VERSION_WITHOUT_NOTE, AREA_LINK_FORMAT_VERSION];
+const FORMAT_VERSION_WITHOUT_RESULTS_EMAIL = 2;
+const READABLE_FORMAT_VERSIONS: readonly unknown[] = [
+  FORMAT_VERSION_WITHOUT_NOTE,
+  FORMAT_VERSION_WITHOUT_RESULTS_EMAIL,
+  AREA_LINK_FORMAT_VERSION,
+];
 
 const MAX_OUTLINE_POINTS = 20_000;
 const MIN_RING_POINTS = 4;
@@ -68,6 +76,7 @@ interface PackedAreaLink {
   readonly p: readonly (readonly (readonly number[])[])[];
   readonly l?: readonly PackedLeader[];
   readonly m?: string;
+  readonly r?: string;
 }
 
 export class InvalidAreaLinkError extends Error {
@@ -97,6 +106,16 @@ export class AreaNoteTooLongError extends Error {
     super(`areaLink: the area note is longer than ${AREA_NOTE_MAX_LENGTH} characters`);
     this.name = 'AreaNoteTooLongError';
     this.length = length;
+  }
+}
+
+export class ResultsEmailNotPlainError extends Error {
+  readonly email: string;
+
+  constructor(email: string) {
+    super('areaLink: the results email is not one plain address');
+    this.name = 'ResultsEmailNotPlainError';
+    this.email = email;
   }
 }
 
@@ -162,10 +181,13 @@ function packLeader(leader: AreaLeader): PackedLeader {
 /**
  * @returns the base64url text that goes after `#` in an area link
  * @throws AreaNoteTooLongError when the note is over `AREA_NOTE_MAX_LENGTH`, since the reader would reject it
+ * @throws ResultsEmailNotPlainError when the results email is not a plain address, since the reader would reject it
  */
 export function encodeAreaLink(data: AreaLinkData): string {
   const note = data.note?.trim() ? data.note : undefined;
   if (note && note.length > AREA_NOTE_MAX_LENGTH) throw new AreaNoteTooLongError(note.length);
+  const resultsEmail = data.resultsEmail?.trim();
+  if (resultsEmail !== undefined && !isPlainEmail(resultsEmail)) throw new ResultsEmailNotPlainError(resultsEmail);
   const packed: PackedAreaLink = {
     v: AREA_LINK_FORMAT_VERSION,
     c: data.circleCode,
@@ -177,6 +199,7 @@ export function encodeAreaLink(data: AreaLinkData): string {
     p: geometryParts(data.outline).map((part) => part.map((line) => packLine(line))),
     ...(data.leaders.length > 0 ? { l: data.leaders.map(packLeader) } : {}),
     ...(note ? { m: note } : {}),
+    ...(resultsEmail ? { r: resultsEmail } : {}),
   };
   return toBase64Url(deflateSync(strToU8(JSON.stringify(packed)), { level: 9 }));
 }
@@ -233,6 +256,14 @@ function readNote(version: unknown, value: unknown): string | undefined {
   return value;
 }
 
+function readResultsEmail(version: unknown, value: unknown): string | undefined {
+  if (version !== AREA_LINK_FORMAT_VERSION || value === undefined) return undefined;
+  if (typeof value !== 'string' || value !== value.trim() || !isPlainEmail(value)) {
+    throw new InvalidAreaLinkError('malformed results email');
+  }
+  return value;
+}
+
 function partsToGeometry(type: TypeCode, parts: Position[][][]): AreaOutlineGeometry | null {
   if (type === 'M') return toAreaOutlineGeometry({ type: 'MultiPolygon', coordinates: parts });
   if (parts.length !== 1) return null;
@@ -267,6 +298,7 @@ export function decodeAreaLink(payload: string): AreaLinkData {
   if (!isDeltaList(packed.o) || packed.o.length !== 2) throw new InvalidAreaLinkError('missing circle center');
   const [lng, lat] = readLine(packed.o)[0];
   const note = readNote(packed.v, packed.m);
+  const resultsEmail = readResultsEmail(packed.v, packed.r);
   return {
     circleCode: packed.c,
     circleName: packed.n,
@@ -276,6 +308,7 @@ export function decodeAreaLink(payload: string): AreaLinkData {
     outline: readOutline(packed.t, packed.p),
     leaders: readLeaders(packed.l),
     ...(note !== undefined ? { note } : {}),
+    ...(resultsEmail !== undefined ? { resultsEmail } : {}),
   };
 }
 
@@ -289,6 +322,7 @@ function simplified(geometry: AreaOutlineGeometry, toleranceDegrees: number): Ar
  * @param baseUrl the CBC Scout page the link opens
  * @throws AreaLinkTooLargeError when even the coarsest step does not fit
  * @throws AreaNoteTooLongError when the note is over `AREA_NOTE_MAX_LENGTH`
+ * @throws ResultsEmailNotPlainError when the results email is not a plain address
  */
 export function buildAreaLink(baseUrl: string, data: AreaLinkData): AreaLink {
   const encoder = new TextEncoder();

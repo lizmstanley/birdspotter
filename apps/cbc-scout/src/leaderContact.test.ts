@@ -27,3 +27,9 @@ test('an email carrying prefilled fields gets no link', () => {
   assert.equal(emailHref('pat@example.test?subject=hi'), null);
   assert.equal(emailHref('not an email'), null);
 });
+
+test('an email that a mail app would decode or split into more recipients gets no link', () => {
+  for (const email of ['x%40evil.test%2Cpat@example.test', 'pat@example.test,sam@example.test', 'pat@example.test;sam@example.test']) {
+    assert.equal(emailHref(email), null);
+  }
+});

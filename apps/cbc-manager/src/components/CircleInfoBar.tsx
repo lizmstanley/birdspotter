@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { SavedCircle } from '../db/pgliteDb';
 import { countDateInSeason, isoDay } from '../services/countDay';
+import { isPlainEmail } from '../services/plainEmail';
 import { countWindowEnd, countWindowStart } from '../services/season';
 
 export interface CircleInfoInput {
   compiler_name: string;
   compiler_email: string;
+  results_email: string;
   count_date: string;
 }
 
@@ -21,6 +23,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
   const [isEditing, setIsEditing] = useState(false);
   const [compilerName, setCompilerName] = useState('');
   const [compilerEmail, setCompilerEmail] = useState('');
+  const [resultsEmail, setResultsEmail] = useState('');
   const [countDate, setCountDate] = useState('');
 
   const season = circle.current_year;
@@ -28,12 +31,18 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
   function startEditing() {
     setCompilerName(circle.compiler_name ?? '');
     setCompilerEmail(circle.compiler_email ?? '');
+    setResultsEmail(circle.results_email ?? '');
     setCountDate(season === null ? '' : (countDateInSeason(circle.count_date, season) ?? ''));
     setIsEditing(true);
   }
 
   async function save() {
-    const isSaved = await onSave({ compiler_name: compilerName, compiler_email: compilerEmail, count_date: countDate });
+    const isSaved = await onSave({
+      compiler_name: compilerName,
+      compiler_email: compilerEmail,
+      results_email: resultsEmail,
+      count_date: countDate,
+    });
     if (isSaved) setIsEditing(false);
   }
 
@@ -69,6 +78,15 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               onChange={(e) => setCompilerEmail(e.target.value)}
             />
           </label>
+          <label title="CBC Scout emails each party's totals here. Leave it empty to use the compiler email.">
+            <span>Results Email</span>
+            <input
+              type="email"
+              placeholder={isPlainEmail(compilerEmail) ? compilerEmail.trim() : 'results@example.com'}
+              value={resultsEmail}
+              onChange={(e) => setResultsEmail(e.target.value)}
+            />
+          </label>
           <div className="row-actions" style={{ alignSelf: 'flex-end' }}>
             <button type="button" className="btn-primary" onClick={() => void save()}>
               Save Info
@@ -93,6 +111,11 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               <strong>Compiler:</strong> {circle.compiler_name || 'Not set'}
               {circle.compiler_email ? ` (${circle.compiler_email})` : ''}
             </span>
+            {circle.results_email && (
+              <span>
+                <strong>Results Email:</strong> {circle.results_email}
+              </span>
+            )}
             {circle.audubon_url && (
               <a href={circle.audubon_url} target="_blank" rel="noreferrer">
                 Audubon CBC Page &rarr;

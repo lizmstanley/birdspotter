@@ -12,6 +12,7 @@ import {
   encodeAreaLink,
   InvalidAreaLinkError,
   QR_MAX_BYTES_MEDIUM,
+  ResultsEmailNotPlainError,
   UnsupportedAreaLinkVersionError,
   type AreaLinkData,
 } from './areaLink.ts';
@@ -144,6 +145,30 @@ test('a version 1 link still decodes, and a note field in it is ignored', () => 
   assert.equal('note' in decoded, false);
 });
 
+test('a results email decodes trimmed', () => {
+  const decoded = decodeAreaLink(encodeAreaLink({ ...AREA, resultsEmail: ' results@example.test ' }));
+  assert.equal(decoded.resultsEmail, 'results@example.test');
+});
+
+test('a link with no results email decodes without one', () => {
+  assert.equal('resultsEmail' in decodeAreaLink(encodeAreaLink(AREA)), false);
+});
+
+test('a version 2 link still decodes with its note, and a results email field in it is ignored', () => {
+  const decoded = decodeAreaLink(packedPayload({ ...VALID_PACKED, v: 2, m: 'Gate code 12', r: 'x@example.test' }));
+  assert.equal(decoded.note, 'Gate code 12');
+  assert.equal('resultsEmail' in decoded, false);
+});
+
+test('encoding a results email that is not one plain address throws ResultsEmailNotPlainError', () => {
+  for (const resultsEmail of ['pat@example.test?cc=sam@example.test', 'pat@example.test, sam@example.test', '']) {
+    assert.throws(
+      () => encodeAreaLink({ ...AREA, resultsEmail }),
+      (err: unknown) => err instanceof ResultsEmailNotPlainError && err.email === resultsEmail.trim()
+    );
+  }
+});
+
 test('a note of exactly the limit round trips', () => {
   const note = 'n'.repeat(AREA_NOTE_MAX_LENGTH);
   assert.equal(decodeAreaLink(encodeAreaLink({ ...AREA, note })).note, note);
@@ -195,6 +220,10 @@ const REJECTED: readonly [string, string, string][] = [
   ['a note that is not text', packedPayload({ ...VALID_PACKED, m: 42 }), 'malformed note'],
   ['a blank note', packedPayload({ ...VALID_PACKED, m: '  ' }), 'malformed note'],
   ['a note over the limit', packedPayload({ ...VALID_PACKED, m: 'n'.repeat(AREA_NOTE_MAX_LENGTH + 1) }), 'malformed note'],
+  ['a results email with a prefilled field', packedPayload({ ...VALID_PACKED, r: 'x@example.test?body=hi' }), 'malformed results email'],
+  ['a percent-encoded second recipient', packedPayload({ ...VALID_PACKED, r: 'x%40evil.test%2Cchris@example.test' }), 'malformed results email'],
+  ['a results email that is not text', packedPayload({ ...VALID_PACKED, r: ['x@example.test'] }), 'malformed results email'],
+  ['a results email with spaces around it', packedPayload({ ...VALID_PACKED, r: ' x@example.test' }), 'malformed results email'],
   ['an outline over 20,000 points', packedPayload({ ...VALID_PACKED, t: 'L', p: [[[0, 0, ...Array(40_002).fill(0)]]] }), 'too many points'],
 ];
 

@@ -53,8 +53,16 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       </p>
       <p>
         After <strong>Stop count</strong>, <strong>Share totals</strong> sends your party&apos;s line of the count
-        sheet as text, to wherever you send it. The last line, the party code, holds the same totals as a code,
-        with your route: where you went, without times, so the compiler can see which roads were covered.
+        sheet as text. The last line, the party code, holds the same totals as a code, with your route: where you
+        went, without times, so the compiler can see which roads were covered.
+      </p>
+      <p>
+        When your compiler set a results email, the area link carries it, and <strong>Share totals</strong> opens a
+        new email to that address in your mail app, with the circle and area in the subject and the totals as the
+        body. Check it and tap send. <strong>Share another way</strong> sends the same text through your
+        phone&apos;s share sheet, or copies it. With no results email in the link, <strong>Share totals</strong>{' '}
+        does that, to wherever you send it. If your compiler changes the address, load the area&apos;s new link
+        before you share.
       </p>
       <p>
         The phone also keeps the saved areas and the count session with its route. With an area loaded, the place

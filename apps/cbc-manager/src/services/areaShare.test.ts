@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AreaBoundaryRow, AssignmentRow, SavedCircle } from '../db/types.ts';
-import { buildAreaLinkData } from './areaShare.ts';
+import { buildAreaLinkData, circleResultsEmail } from './areaShare.ts';
 
 const CIRCLE: SavedCircle = {
   code: 'MNMI',
@@ -14,6 +14,7 @@ const CIRCLE: SavedCircle = {
   is_active: true,
   compiler_name: 'Chris Compiler',
   compiler_email: 'chris@example.test',
+  results_email: null,
   count_date: null,
   audubon_url: null,
   current_year: 2026,
@@ -71,7 +72,24 @@ test('the link data holds the circle, the area outline, and only area leaders of
     outline: { type: 'Polygon', coordinates: [RING] },
     leaders: [{ name: 'Pat Leader', phone: '612-555-0100', email: 'pat@example.test' }, { name: 'Sam Second' }],
     note: 'Meet at the\nnature center lot.',
+    resultsEmail: 'chris@example.test',
   });
+});
+
+test('the results email wins over the compiler email', () => {
+  const circle = { ...CIRCLE, results_email: ' results@example.test ' };
+  assert.equal(buildAreaLinkData(circle, BOUNDARIES, [], '12', null)?.resultsEmail, 'results@example.test');
+});
+
+test('a blank results email falls back to the compiler email', () => {
+  assert.equal(circleResultsEmail({ results_email: '  ', compiler_email: ' chris@example.test ' }), 'chris@example.test');
+});
+
+test('a fallback compiler email that is not one plain address is left out of the link data', () => {
+  const circle = { ...CIRCLE, compiler_email: 'chris@example.test; sam@example.test' };
+  const data = buildAreaLinkData(circle, BOUNDARIES, [], '12', null);
+  assert.equal(data && 'resultsEmail' in data, false);
+  assert.equal(circleResultsEmail({ results_email: null, compiler_email: null }), undefined);
 });
 
 test('a blank note is left out of the link data', () => {

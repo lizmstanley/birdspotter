@@ -15,7 +15,9 @@ import { areaName } from './areaName.ts';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
 import { areaStatusAt, areaStatusText, type AreaStatus } from './areaStatus.ts';
+import { resultsEmailFor } from './resultsEmail.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures } from './routeLayers.ts';
+import type { SavedArea } from './savedAreas.ts';
 import { SessionPanel } from './SessionPanel.tsx';
 import { sessionStretches } from './sessionStretches.ts';
 import { useCountSession } from './useCountSession.ts';
@@ -60,6 +62,8 @@ function setSourceData(map: maplibregl.Map, sourceId: string, data: GeoJSON): vo
 
 interface ScoutMapProps {
   readonly area: AreaLinkData | null;
+  /** Searched for the area the count started in, which may no longer be the active one. */
+  readonly savedAreas: readonly SavedArea[];
   readonly live: LiveLocation;
   /** The eBird data the lists show, kept to the area as they keep it. */
   readonly data: NearbyData;
@@ -98,6 +102,7 @@ function locationLine(
  */
 export function ScoutMap({
   area,
+  savedAreas,
   live,
   data,
   onLocationControl,
@@ -173,6 +178,7 @@ export function ScoutMap({
         setNotice={setNotice}
         distanceUnit={distanceUnit}
         mapLook={mapLook}
+        resultsEmail={count.session ? resultsEmailFor(count.session, savedAreas) : null}
       />
     </>
   );
