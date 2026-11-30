@@ -133,6 +133,96 @@ button {
 .birding-map {
   flex: 1;
   min-height: 0;
+  container-type: size;
+}
+
+/* The transparent outline is the edge in forced colors, which drops box-shadow. */
+.birding-map .maplibregl-ctrl-group,
+.birding-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  border-radius: 8px;
+  background: var(--birding-surface);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.2);
+  outline: 1px solid transparent;
+}
+
+.birding-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: inherit;
+}
+
+.birding-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--birding-divider);
+  border-radius: 0;
+}
+
+.birding-map .maplibregl-ctrl-group button:first-child:not(:only-child) {
+  border-radius: 8px 8px 0 0;
+}
+
+.birding-map .maplibregl-ctrl-group button:last-child:not(:only-child) {
+  border-radius: 0 0 8px 8px;
+}
+
+.birding-map .maplibregl-ctrl button:not(:disabled):active {
+  background-color: var(--birding-divider);
+}
+
+.birding-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--birding-text);
+}
+
+/* Stops short of the right-hand buttons: their 44px width plus 10px at each map edge and 10px between. Scrolls
+   rather than run off the top of a short map. */
+.birding-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-width: calc(100cqw - 74px);
+  max-height: calc(100cqh - 10px);
+  overflow-y: auto;
+  padding: 12px 12px 12px 52px;
+}
+
+.birding-map .maplibregl-ctrl-attrib-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.birding-map .maplibregl-ctrl-attrib a {
+  color: var(--birding-text);
+}
+
+/* A short map hides what does not fit under the location button: the zoom buttons first, then the compass. The
+   heights are MapLibre's 10px margins plus the 44px buttons. */
+@container (height < 196px) {
+  .birding-map .maplibregl-ctrl-zoom-in,
+  .birding-map .maplibregl-ctrl-zoom-out {
+    display: none;
+  }
+
+  .birding-map .maplibregl-ctrl-group button.maplibregl-ctrl-compass:last-child {
+    border-top: 0;
+    border-radius: inherit;
+  }
+}
+
+@container (height < 108px) {
+  .birding-map .maplibregl-ctrl-group:has(.maplibregl-ctrl-compass) {
+    display: none;
+  }
+
+  /* Two lines of credits then fill the 44px button height. */
+  .birding-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    padding-block: 2px;
+  }
 }
 
 /* Inverting a light map keeps the basemap's street and label contrast, the app's layer hues, and the popup and

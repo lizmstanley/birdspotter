@@ -59,9 +59,14 @@ body,
   background: var(--birding-bg);
 }
 
+/* Above the map credits button in the same corner. On a short map it scrolls inside the map, button first, rather
+   than cover the app bar. */
 .birdspotter-look-here {
   position: absolute;
-  bottom: 12px;
+  bottom: 62px;
+  box-sizing: border-box;
+  max-height: calc(100% - 72px);
+  overflow-y: auto;
   left: 12px;
   display: flex;
   flex-direction: column-reverse;
