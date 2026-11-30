@@ -31,7 +31,6 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 - CBC Scout: identity and keys in `scoutIdentity.ts`. Birdspotter: in `appIdentity.ts`.
 - Birdspotter has no region, areas, count session, or effort tracking. Its Search here place lives in React state only; the eBird cache still holds it in its request addresses.
 - CBC Scout count session (`countSession.ts`): a format change bumps `SESSION_FORMAT_VERSION` and keeps a reader for the old version, so a count in progress survives an update.
-- Before changing anything under `apps/cbc-manager/`, read `apps/cbc-manager/AGENTS.md`: migrations, database access, SheetJS.
 
 ## Birding core rules
 
@@ -105,10 +104,16 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - eBird key is `cbc_ebird_api_key` in every app.
   - eBird cache (`ebirdCache.ts`) uses prefix `cbc_ebird_cache:`. Hotspots keep for the local day, sightings 6 hours max or the caller's max age. On write it drops yesterday's entries once 6 hours old and all older ones.
   - Per-app state goes under keys from the app's `BirdingApp`, never shared.
+- **Migrations.**
+  - Add a new numbered file in `apps/cbc-manager/db/migrations/`. Never edit a shipped one. `parseMigrationFiles` throws on a numbering gap.
+  - `views.sql` runs on every start. Every statement must be safe to rerun.
+  - Rows are scoped by `circle_code` with composite foreign keys.
+- **Database access.** The UI calls only `CbcDb` (`src/db/cbcDb.ts`). Only `pgliteDb.ts` opens PGlite on IndexedDB.
 - **Node type stripping.** `npm test` runs `.ts` directly in Node. In any module a test reaches:
   - Relative and core runtime imports need the `.ts` extension.
   - Type-only imports need `import type`.
   - No TypeScript-only runtime syntax (`enum`, constructor parameter properties).
+- **SheetJS comes from its CDN.** `xlsx` is a `cdn.sheetjs.com` tarball URL, because SheetJS no longer publishes to npm and the npm copy has open advisories. npm audit and Dependabot do not track it. Update with `npm install --save <url> -w apps/cbc-manager` after checking the SheetJS changelog.
 - **Privacy page** (`site/privacy/index.html`).
   - A change to what Birdspotter or CBC Scout sends off the phone or keeps updates, in the same PR: the page, its "Last changed" date, and the core Help's "What stays on the phone".
   - `site/privacyPage.test.ts` catches only literal outside hosts in phone app folders, the core, and the manager's exported files. It misses transitive imports, MapLibre and OpenFreeMap links, and new data sent to a known host. Check those by hand.
