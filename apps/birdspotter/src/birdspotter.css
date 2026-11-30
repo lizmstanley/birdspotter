@@ -32,7 +32,7 @@ body,
 
 .birdspotter-error {
   margin: 0;
-  padding: 8px 16px;
+  padding: var(--birding-space-2) var(--birding-space-4);
   background: var(--birding-error-bg);
   color: var(--birding-error-text);
 }
@@ -47,7 +47,7 @@ body,
   border-bottom: 3px solid transparent;
   border-radius: 0;
   background: var(--birding-tab-bg);
-  font-weight: 600;
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birdspotter-tabs button[aria-pressed='true'] {
@@ -98,10 +98,10 @@ body,
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 16px 0 12px;
+  gap: var(--birding-space-1);
+  padding: 0 var(--birding-space-4) 0 var(--birding-space-3);
   transform: translateX(-50%);
-  font-weight: 600;
+  font-weight: var(--birding-font-weight-strong);
   white-space: nowrap;
 }
 
@@ -116,18 +116,18 @@ body,
   display: flex;
   align-items: center;
   max-width: calc(100% - 84px);
-  padding-left: 14px;
+  padding-left: var(--birding-space-3);
 }
 
 .birdspotter-place-chip button {
-  padding: 0 14px;
+  padding: 0 var(--birding-space-3);
   border: 0;
   border-left: 1px solid var(--birding-divider);
   border-radius: 0 22px 22px 0;
-  margin-left: 10px;
+  margin-left: var(--birding-space-2);
   background: transparent;
   color: var(--birding-text);
-  font-weight: 600;
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birdspotter-search-here:focus-visible {

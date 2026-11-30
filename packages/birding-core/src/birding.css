@@ -18,6 +18,21 @@
   --birding-notable-text: #92400e;
 }
 
+/* After the color block, which colorScheme.ts reads as the first :root block. */
+:root {
+  --birding-font-size-small: 0.85rem;
+  --birding-font-size-body: 1rem;
+  --birding-font-size-heading: 1.1rem;
+  --birding-font-size-large: 1.4rem;
+  --birding-font-weight-regular: 400;
+  --birding-font-weight-strong: 600;
+  --birding-space-1: 4px;
+  --birding-space-2: 8px;
+  --birding-space-3: 12px;
+  --birding-space-4: 16px;
+  --birding-space-5: 24px;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --birding-bg: #0f172a;
@@ -52,12 +67,18 @@ textarea {
   font: inherit;
 }
 
+h1,
+h2,
+h3 {
+  font-weight: var(--birding-font-weight-strong);
+}
+
 input,
 select,
 textarea {
   box-sizing: border-box;
   min-height: 44px;
-  padding: 8px;
+  padding: var(--birding-space-2);
   border: 1px solid var(--birding-control-border);
   border-radius: 6px;
   background: var(--birding-surface);
@@ -85,7 +106,7 @@ textarea:focus-visible,
 
 button {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: var(--birding-space-2) var(--birding-space-3);
 }
 
 /* No specificity, so any rule that gives a button its own look wins, pressed or disabled too. MapLibre's buttons
@@ -184,7 +205,7 @@ button {
   max-width: calc(100cqw - 74px);
   max-height: calc(100cqh - 10px);
   overflow-y: auto;
-  padding: 12px 12px 12px 52px;
+  padding: var(--birding-space-3) var(--birding-space-3) var(--birding-space-3) calc(44px + var(--birding-space-2));
 }
 
 .birding-map .maplibregl-ctrl-attrib-button {
@@ -221,7 +242,7 @@ button {
 
   /* Two lines of credits then fill the 44px button height. */
   .birding-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    padding-block: 2px;
+    padding-block: calc((44px - 2lh) / 2);
   }
 }
 
@@ -285,7 +306,7 @@ button {
   align-items: center;
   justify-content: center;
   min-width: 44px;
-  padding: 0 10px;
+  padding: 0 var(--birding-space-2);
   border: 0;
   border-left: 1px solid var(--birding-border);
   border-radius: 0;
@@ -312,9 +333,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--birding-space-3);
   margin: 0;
-  padding: 8px 16px;
+  padding: var(--birding-space-2) var(--birding-space-4);
   background: var(--birding-success-bg);
   color: var(--birding-success-text);
 }
@@ -324,13 +345,13 @@ button {
   max-width: 32rem;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--birding-space-4);
 }
 
 .birding-key label {
   display: block;
-  margin: 16px 0 4px;
-  font-weight: 600;
+  margin: var(--birding-space-4) 0 var(--birding-space-1);
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birding-key input {
@@ -338,7 +359,7 @@ button {
 }
 
 .birding-key button {
-  margin-top: 12px;
+  margin-top: var(--birding-space-3);
 }
 
 .birding-key-field {
@@ -346,7 +367,7 @@ button {
 }
 
 .birding-key .birding-key-field input {
-  padding-right: 52px;
+  padding-right: calc(44px + var(--birding-space-2));
 }
 
 .birding-key .birding-key-toggle {
@@ -369,17 +390,17 @@ button {
 .birding-panel {
   height: 35dvh;
   overflow-y: auto;
-  padding: 12px 16px;
+  padding: var(--birding-space-3) var(--birding-space-4);
   border-top: 1px solid var(--birding-border);
 }
 
 .birding-panel h1 {
-  margin: 0 0 8px;
-  font-size: 1.1rem;
+  margin: 0 0 var(--birding-space-2);
+  font-size: var(--birding-font-size-heading);
 }
 
 .birding-panel p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--birding-space-2);
 }
 
 .birding-nearby {
@@ -387,13 +408,13 @@ button {
 }
 
 .birding-nearby h2 {
-  margin: 12px 0 4px;
-  font-size: 1.05rem;
+  margin: var(--birding-space-3) 0 var(--birding-space-1);
+  font-size: var(--birding-font-size-heading);
 }
 
 .birding-nearby h3 {
-  margin: 8px 0 0;
-  font-size: 0.9rem;
+  margin: var(--birding-space-2) 0 0;
+  font-size: var(--birding-font-size-small);
   color: var(--birding-muted);
 }
 
@@ -402,7 +423,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: var(--birding-space-1) var(--birding-space-2);
 }
 
 .birding-nearby-head > p {
@@ -419,16 +440,16 @@ button {
 }
 
 .birding-day-chips legend {
-  margin-bottom: 4px;
+  margin-bottom: var(--birding-space-1);
   padding: 0;
   color: var(--birding-muted);
-  font-size: 0.9rem;
+  font-size: var(--birding-font-size-small);
 }
 
 /* Five chips and the search button fit one line in a 320px phone's 288px of panel. */
 .birding-day-chips div {
   display: flex;
-  gap: 4px;
+  gap: var(--birding-space-1);
 }
 
 .birding-day-chips label {
@@ -465,7 +486,7 @@ button {
   border-color: var(--birding-accent);
   background: var(--birding-accent);
   color: var(--birding-bg);
-  font-weight: 600;
+  font-weight: var(--birding-font-weight-strong);
 }
 
 /* Forced colors drop the fill, which alone marks the chosen chip. */
@@ -490,7 +511,7 @@ button {
 .birding-search-popup {
   box-sizing: border-box;
   width: min(360px, calc(100vw - 32px));
-  margin: 16px auto auto;
+  margin: var(--birding-space-4) auto auto;
   padding: 0;
   border: 1px solid var(--birding-border);
   border-radius: 8px;
@@ -505,15 +526,15 @@ button {
 .birding-search-popup form {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--birding-space-2);
+  padding: var(--birding-space-3);
 }
 
 .birding-search-popup label {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--birding-space-1);
   min-width: 0;
 }
 
@@ -522,8 +543,8 @@ button {
   flex-basis: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-left: 12px;
+  gap: var(--birding-space-2);
+  padding-left: var(--birding-space-3);
   border-radius: 8px;
   background: var(--birding-tab-bg);
   color: var(--birding-text);
@@ -553,8 +574,8 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--birding-space-3);
+  padding: var(--birding-space-2) 0;
   border-bottom: 1px solid var(--birding-divider);
 }
 
@@ -579,9 +600,9 @@ a.birding-nearby-place,
 .birding-places-toggle {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--birding-space-1);
   min-height: 44px;
-  padding: 10px 0;
+  padding: var(--birding-space-2) 0;
   border: 0;
   background: transparent;
   font-family: inherit;
@@ -592,10 +613,10 @@ a.birding-nearby-place,
 .birding-disclosure > summary {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--birding-space-1);
   box-sizing: border-box;
   min-height: 44px;
-  padding: 10px 0;
+  padding: var(--birding-space-2) 0;
   list-style: none;
   cursor: pointer;
 }
@@ -627,7 +648,7 @@ a.birding-nearby-place,
 .birding-nearby-where {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--birding-space-2);
   flex-shrink: 0;
 }
 
@@ -646,20 +667,20 @@ a.birding-nearby-place,
 }
 
 .birding-nearby-row-notable {
-  padding: 8px;
+  padding: var(--birding-space-2);
   border-left: 4px solid #d97706;
   background: var(--birding-surface);
 }
 
 .birding-nearby-notable {
   display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
+  margin-right: var(--birding-space-1);
+  padding: 0 var(--birding-space-1);
   border-radius: 4px;
   background: var(--birding-notable-bg);
   color: var(--birding-notable-text);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--birding-font-size-small);
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birding-nearby-count,
@@ -668,31 +689,31 @@ a.birding-nearby-place,
 }
 
 .birding-nearby-detail {
-  font-size: 0.9rem;
+  font-size: var(--birding-font-size-small);
 }
 
 .birding-nearby-reason {
-  font-size: 0.9rem;
+  font-size: var(--birding-font-size-small);
   color: var(--birding-accent);
 }
 
 .birding-hotspot-species ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--birding-space-1) 0 0;
+  padding-left: var(--birding-space-4);
   color: var(--birding-text);
 }
 
 .birding-hotspot-species li {
-  padding: 2px 0;
+  padding: var(--birding-space-1) 0;
 }
 
 .birding-hotspot-species .birding-nearby-notable {
-  margin-left: 6px;
+  margin-left: var(--birding-space-1);
 }
 
 .birding-species-places {
   flex-basis: 100%;
-  font-size: 0.9em;
+  font-size: var(--birding-font-size-small);
 }
 
 .birding-species-places .birding-nearby-row:last-child {
@@ -708,8 +729,8 @@ a.birding-nearby-place,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px 0;
+  gap: var(--birding-space-2);
+  padding: var(--birding-space-4) 0;
   text-align: center;
 }
 
@@ -726,7 +747,7 @@ a.birding-nearby-place,
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: var(--birding-space-2);
 }
 
 .birding-empty-steps p {
@@ -791,25 +812,25 @@ a.birding-nearby-place,
 }
 
 .birding-nearby-credit {
-  margin-top: 12px;
-  font-size: 0.85rem;
+  margin-top: var(--birding-space-3);
+  font-size: var(--birding-font-size-small);
   color: var(--birding-muted);
 }
 
 .birding-settings {
   max-width: 32rem;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--birding-space-4);
 }
 
 .birding-setting {
-  margin-bottom: 24px;
+  margin-bottom: var(--birding-space-5);
 }
 
 .birding-setting label {
   display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
+  margin-bottom: var(--birding-space-1);
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birding-setting select {
@@ -817,7 +838,7 @@ a.birding-nearby-place,
 }
 
 .birding-setting p {
-  margin: 6px 0 0;
+  margin: var(--birding-space-1) 0 0;
   color: var(--birding-muted);
 }
 
@@ -829,8 +850,8 @@ a.birding-nearby-place,
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+  gap: var(--birding-space-2);
+  padding: 0 var(--birding-space-2);
   background: var(--birding-bar-color);
   color: #fff;
 }
@@ -850,8 +871,8 @@ a.birding-nearby-place,
 
 .birding-bar-title {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: var(--birding-font-size-heading);
+  font-weight: var(--birding-font-weight-strong);
 }
 
 .birding-menu {
@@ -869,7 +890,7 @@ a.birding-nearby-place,
 
 .birding-menu ul {
   margin: 0;
-  padding: 4px 0;
+  padding: var(--birding-space-1) 0;
   list-style: none;
 }
 
@@ -895,16 +916,16 @@ a.birding-nearby-place,
 
 .birding-first-run h1 {
   max-width: 32rem;
-  margin: 16px auto 0;
-  padding: 0 16px;
-  font-size: 1.4rem;
+  margin: var(--birding-space-4) auto 0;
+  padding: 0 var(--birding-space-4);
+  font-size: var(--birding-font-size-large);
 }
 
 .birding-first-run-help {
   max-width: 32rem;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 var(--birding-space-4);
 }
 
 .birding-first-run-help button {
@@ -919,12 +940,12 @@ a.birding-nearby-place,
 .birding-about {
   max-width: 32rem;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--birding-space-4);
 }
 
 .birding-help h2 {
-  margin: 20px 0 4px;
-  font-size: 1.05rem;
+  margin: var(--birding-space-4) 0 var(--birding-space-1);
+  font-size: var(--birding-font-size-heading);
 }
 
 .birding-help h2:first-child {
@@ -932,28 +953,28 @@ a.birding-nearby-place,
 }
 
 .birding-place-popup {
-  padding-right: 20px;
-  font-size: 0.95rem;
+  padding-right: var(--birding-space-5);
+  font-size: var(--birding-font-size-body);
 }
 
 .birding-place-popup p {
-  margin: 6px 0;
+  margin: var(--birding-space-1) 0;
 }
 
 .birding-place-popup .birding-nearby-where {
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: var(--birding-space-2);
 }
 
 .birding-place-kind {
   display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
+  margin-left: var(--birding-space-1);
+  padding: 0 var(--birding-space-1);
   border-radius: 4px;
   background: var(--birding-success-bg);
   color: var(--birding-success-text);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--birding-font-size-small);
+  font-weight: var(--birding-font-weight-strong);
 }
 
 /* Overrides the 44px button rule above, which would cover the popup text. */
@@ -961,5 +982,5 @@ a.birding-nearby-place,
   width: 32px;
   min-height: 32px;
   padding: 0;
-  font-size: 1.4rem;
+  font-size: var(--birding-font-size-large);
 }

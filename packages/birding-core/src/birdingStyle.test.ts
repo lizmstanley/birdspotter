@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { readDarkRules, readLightRules } from './testing/colorScheme.ts';
+import { literalTokenDeclarations } from './testing/styleTokens.ts';
+
+const BIRDING_CSS = join(import.meta.dirname, 'birding.css');
+
+test('literalTokenDeclarations finds literal sizes, weights, and spacing', () => {
+  const css = `
+    .a { font-size: 0.9rem; font-weight: 600; padding: 0 6px; margin-left: 2px; row-gap: 4px; }
+    .b { padding: 0; margin: 0 auto; gap: var(--birding-space-2); font-size: inherit; }
+    .c { padding-right: calc(44px + var(--birding-space-2)); padding: env(safe-area-inset-top) 0; }
+    .d { --birding-space-1: 4px; /* margin: 8px; */ width: 8px; top: 6px; }
+    .e { margin: var(--birding-space-2) 12px; padding-block: calc((44px - 2lh) / 2); padding: min(4px, var(--birding-space-2)); }
+    .f { padding: calc(13px); gap: var(--birding-space-2, 13px); font: 700 1.5rem/1 serif; grid-gap: 6px; font: inherit; }
+    .g { font-weight: bold; font-size: larger; padding: env(safe-area-inset-top, 13px); margin: var(--pad); }
+  `;
+
+  assert.deepEqual(literalTokenDeclarations(css), [
+    'font-size: 0.9rem',
+    'font-weight: 600',
+    'padding: 0 6px',
+    'margin-left: 2px',
+    'row-gap: 4px',
+    'margin: var(--birding-space-2) 12px',
+    'padding: min(4px, var(--birding-space-2))',
+    'padding: calc(13px)',
+    'gap: var(--birding-space-2, 13px)',
+    'font: 700 1.5rem/1 serif',
+    'grid-gap: 6px',
+    'font-weight: bold',
+    'font-size: larger',
+    'padding: env(safe-area-inset-top, 13px)',
+    'margin: var(--pad)',
+  ]);
+});
+
+test('birding.css sets sizes, weights, and spacing only from its tokens', () => {
+  assert.deepEqual(literalTokenDeclarations(readFileSync(BIRDING_CSS, 'utf8')), []);
+});
+
+test('birding.css tokens hold the scale in both looks', () => {
+  const tokensIn = (css: string) =>
+    Object.fromEntries(
+      [...css.matchAll(/(--birding-(?:font-size|font-weight|space)-[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [
+        name,
+        value.trim(),
+      ]),
+    );
+  const tokens = tokensIn(readLightRules(BIRDING_CSS));
+
+  assert.deepEqual(tokensIn(readDarkRules(BIRDING_CSS)), {});
+  assert.deepEqual(tokens, {
+    '--birding-font-size-small': '0.85rem',
+    '--birding-font-size-body': '1rem',
+    '--birding-font-size-heading': '1.1rem',
+    '--birding-font-size-large': '1.4rem',
+    '--birding-font-weight-regular': '400',
+    '--birding-font-weight-strong': '600',
+    '--birding-space-1': '4px',
+    '--birding-space-2': '8px',
+    '--birding-space-3': '12px',
+    '--birding-space-4': '16px',
+    '--birding-space-5': '24px',
+  });
+});
