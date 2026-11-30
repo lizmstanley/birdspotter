@@ -614,6 +614,55 @@ a.birding-nearby-place,
   font-variant-numeric: tabular-nums;
 }
 
+/* Line heights match a list row's name line and its 44px report line, so rows that replace the bars do not move the list. */
+.birding-skeleton-line {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.birding-skeleton-detail-line {
+  min-height: 44px;
+}
+
+/* A place row's age line is plain text, not a 44px button. */
+.birding-species-places .birding-skeleton-detail-line {
+  min-height: 0;
+}
+
+.birding-skeleton-bar {
+  display: block;
+  height: 0.8em;
+  border-radius: 4px;
+  background: var(--birding-divider);
+}
+
+.birding-skeleton-name {
+  width: 55%;
+}
+
+.birding-skeleton-detail {
+  width: 75%;
+}
+
+.birding-skeleton-distance {
+  width: 3.5em;
+}
+
+.birding-skeleton-directions {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+/* Forced colors drop backgrounds, which alone draw the bars. */
+@media (forced-colors: active) {
+  .birding-skeleton-bar {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+}
+
 .birding-nearby-error {
   color: var(--birding-error-text);
 }

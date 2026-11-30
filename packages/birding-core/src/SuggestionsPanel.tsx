@@ -6,8 +6,10 @@ import { ListSearch } from './ListSearch.tsx';
 import { speciesSearchKey, type LngLat, type RegionTest } from './nearby.ts';
 import type { LiveLocation } from './locationTracking.ts';
 import { HotspotRow } from './NearbyRows.tsx';
+import { isHotspotsSkeletonShown } from './nearbyProgress.ts';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import type { RefreshMinutes } from './settings.ts';
+import { SkeletonRows } from './SkeletonRows.tsx';
 import { findHotspots, hotspotsToVisit } from './suggestions.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -93,16 +95,20 @@ export function SuggestionsPanel({
         <>
           <h2>Hotspots to visit</h2>
           {isEmptyShown && <p>{searchKey ? `No hotspots matching "${search.trim()}".` : 'No eBird hotspots here.'}</p>}
-          <ul className="birding-nearby-list">
-            {shown.map(({ row, species }) => (
-              <HotspotRow
-                key={row.item.locId}
-                row={row}
-                reason={<HotspotSpecies species={species} notableSpecies={notableSpecies} />}
-                distanceUnit={distanceUnit}
-              />
-            ))}
-          </ul>
+          {isHotspotsSkeletonShown(origin, data) ? (
+            <SkeletonRows />
+          ) : (
+            <ul className="birding-nearby-list">
+              {shown.map(({ row, species }) => (
+                <HotspotRow
+                  key={row.item.locId}
+                  row={row}
+                  reason={<HotspotSpecies species={species} notableSpecies={notableSpecies} />}
+                  distanceUnit={distanceUnit}
+                />
+              ))}
+            </ul>
+          )}
         </>
       )}
       <EbirdCredit refreshMinutes={refreshMinutes} hasNoSignal={data.hasNoSignal} />

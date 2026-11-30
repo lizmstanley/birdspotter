@@ -5,6 +5,7 @@ import type { EbirdList, EbirdObservation } from './ebird.ts';
 import { EbirdUnreachableError } from './errors.ts';
 import { latestAtEachPlace, sortNearby, type LngLat, type RegionTest } from './nearby.ts';
 import { SpeciesPlaceRow } from './NearbyRows.tsx';
+import { SkeletonRows } from './SkeletonRows.tsx';
 import type { SpeciesPlacesFetcher } from './useNearbyData.ts';
 
 /** Where a species's places come from: the notable reports held, or a fetch when the list is opened. */
@@ -54,7 +55,14 @@ function FetchedPlaces({
   ...places
 }: Omit<PlacesProps, 'reports'> & { readonly speciesCode: string; readonly fetchPlaces: SpeciesPlacesFetcher }) {
   const fetched = useFetchedPlaces(fetchPlaces, speciesCode);
-  if (fetched === null) return <p className="birding-nearby-detail">Loading places…</p>;
+  if (fetched === null) {
+    return (
+      <>
+        <p className="birding-nearby-detail">Loading places…</p>
+        <SkeletonRows />
+      </>
+    );
+  }
   if (fetched.status === 'failed') {
     const text =
       fetched.error instanceof EbirdUnreachableError
