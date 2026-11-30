@@ -5,12 +5,12 @@ import { RADIUS_CHOICES, readSettings, searchRadiusMiles, withDistanceUnit, writ
 import { MemoryStorage } from './testing/memoryStorage.ts';
 
 const KEY = 'test_settings';
-const DEFAULTS = { refreshMinutes: 30, distanceUnit: 'mi', radius: 7.5, backDays: 7 } as const;
-const KM_DEFAULTS = { refreshMinutes: 30, distanceUnit: 'km', radius: 12, backDays: 7 } as const;
+const DEFAULTS = { refreshMinutes: 30, distanceUnit: 'mi', radius: 7.5, backDays: 7, mapLook: 'light' } as const;
+const KM_DEFAULTS = { refreshMinutes: 30, distanceUnit: 'km', radius: 12, backDays: 7, mapLook: 'light' } as const;
 
 test('saved settings come back on the next start, under the key the app gives', () => {
   const storage = new MemoryStorage();
-  const saved = { refreshMinutes: 15, distanceUnit: 'km', radius: 40, backDays: 1 } as const;
+  const saved = { refreshMinutes: 15, distanceUnit: 'km', radius: 40, backDays: 1, mapLook: 'dark' } as const;
   assert.equal(writeSettings(storage, KEY, saved), true);
   assert.deepEqual(readSettings(storage, KEY, 'mi'), saved);
   assert.deepEqual(readSettings(storage, 'other_settings', 'mi'), DEFAULTS);
@@ -96,6 +96,32 @@ for (const [label, value] of [
     assert.deepEqual(readSettings(storage, KEY, 'mi'), { ...DEFAULTS, refreshMinutes: 15, radius: 25 });
   });
 }
+
+test('settings saved before the map look existed keep their values and show a light map', () => {
+  const storage = new MemoryStorage();
+  storage.items.set(KEY, '{"refreshMinutes":15,"distanceUnit":"km","radius":40,"backDays":3}');
+  assert.deepEqual(readSettings(storage, KEY, 'mi'), {
+    refreshMinutes: 15,
+    distanceUnit: 'km',
+    radius: 40,
+    backDays: 3,
+    mapLook: 'light',
+  });
+});
+
+for (const mapLook of ['dark', 'system'] as const) {
+  test(`a saved ${mapLook} map look is kept`, () => {
+    const storage = new MemoryStorage();
+    storage.items.set(KEY, `{"mapLook":"${mapLook}"}`);
+    assert.equal(readSettings(storage, KEY, 'mi').mapLook, mapLook);
+  });
+}
+
+test('a map look that is not a choice falls back to light and keeps the other saved settings', () => {
+  const storage = new MemoryStorage();
+  storage.items.set(KEY, '{"refreshMinutes":15,"mapLook":"sepia"}');
+  assert.deepEqual(readSettings(storage, KEY, 'mi'), { ...DEFAULTS, refreshMinutes: 15 });
+});
 
 test('30 days, the most eBird returns, is kept', () => {
   const storage = new MemoryStorage();

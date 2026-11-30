@@ -54,8 +54,9 @@ Releases: `release.yml` runs release-please on push to `main` (`release-please-c
 - An app may add screens to the menu (`screens.ts`), listed before the core's.
 - `CrashBoundary.tsx` wraps every app root in `main.tsx`. It stays inline-styled (the circle manager loads no `birding.css`) and touches no storage.
 - Styles live in `birding.css`, classes prefixed `birding-`. Each app sets `--birding-bar-color`.
-- A color that differs between light and dark is a custom property on `:root`, with its dark value in the one `@media (prefers-color-scheme: dark)` block per file. Hex values left in rules are the same in both looks. No theme choice.
-- Dark map inverts the canvas (`filter: invert(1) hue-rotate(180deg)`), not a dark style. CBC Scout's route swatch takes the same filter.
+- A color that differs between light and dark is a custom property on `:root`, with its dark value in the one `@media (prefers-color-scheme: dark)` block per file. Hex values left in rules are the same in both looks. No theme choice for the app.
+- Map look (`mapLook` in `BirdingSettings`): `light` (default), `dark`, or `system`. `MapFrame` puts it on `.birding-map-frame` as `data-map-look`. `.birding-map-frame` shares the light `:root` palette rule, so the map and what sits on it stay light in every system look. A button an app puts on the map takes the class `birding-on-map`. Never give the MapLibre container a changing `className`; MapLibre adds its own classes there.
+- Dark map inverts the canvas, each control, popups, and `birding-on-map` (`filter: invert(1) hue-rotate(180deg)`), not a dark style. `dark` gets the filter outside the dark `@media` block, `system` inside it. CBC Scout's route swatch takes the same filter by its own `data-map-look`.
 - A new color needs a WCAG AA pair in `birdingColors.test.ts`, `scoutColors.test.ts`, or `birdspotterColors.test.ts`.
 
 ## Import boundaries

@@ -38,7 +38,7 @@ function blockAfter(text: string, start: number, file: string): { body: string; 
 }
 
 function rootVariables(text: string, file: string): Record<string, string> {
-  const start = text.search(/:root\s*\{/);
+  const start = text.search(/:root\b[^{]*\{/);
   if (start < 0) throw new ColorSchemeParseError(file, 'no :root block');
   const { body } = blockAfter(text, start, file);
   return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
@@ -59,14 +59,22 @@ export function readPalettes(file: string): Readonly<Record<Look, Palette>> {
   return { light, dark: { ...light, ...rootVariables(darkText, file) } };
 }
 
+/** @returns the rules outside the file's dark `@media` block. */
+export function readLightRules(file: string): string {
+  return splitLooks(file).lightText;
+}
+
 /** @returns the rules inside the file's dark `@media` block. */
 export function readDarkRules(file: string): string {
   return splitLooks(file).darkText;
 }
 
-/** @returns whether the CSS gives the selector exactly `MAP_DARK_FILTER`. */
-export function hasMapDarkFilter(css: string, selector: string): boolean {
-  return css.includes(`${selector} {\n    filter: ${MAP_DARK_FILTER};\n  }`);
+/** @returns each selector the CSS gives a rule that only sets `filter` to `MAP_DARK_FILTER`, sorted. */
+export function mapDarkFilterSelectors(css: string): readonly string[] {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, , body]) => body.trim() === `filter: ${MAP_DARK_FILTER};`)
+    .flatMap(([, selectors]) => selectors.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((selector) => selector.trim()))
+    .sort();
 }
 
 export function mergePalettes(...palettes: readonly Palette[]): Palette {

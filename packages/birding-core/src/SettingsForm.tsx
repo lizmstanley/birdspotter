@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { DISTANCE_UNITS } from './distanceUnit.ts';
 import {
+  MAP_LOOKS,
   RADIUS_CHOICES,
   radiusText,
   REFRESH_MINUTE_CHOICES,
   refreshIntervalText,
   withDistanceUnit,
   type BirdingSettings,
+  type MapLook,
 } from './settings.ts';
 
 interface SettingsFormProps {
@@ -22,6 +24,7 @@ interface SettingsFormProps {
 }
 
 const UNIT_LABELS = { mi: 'Miles', km: 'Kilometers' } as const;
+const MAP_LOOK_LABELS: Readonly<Record<MapLook, string>> = { light: 'Light', dark: 'Dark', system: 'Match phone' };
 
 export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChange, children }: SettingsFormProps) {
   const radiusChoices = RADIUS_CHOICES[settings.distanceUnit];
@@ -34,6 +37,11 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
   function pickUnit(value: string): void {
     const distanceUnit = DISTANCE_UNITS.find((unit) => unit === value);
     if (distanceUnit !== undefined) onChange(withDistanceUnit(settings, distanceUnit));
+  }
+
+  function pickMapLook(value: string): void {
+    const mapLook = MAP_LOOKS.find((look) => look === value);
+    if (mapLook !== undefined) onChange({ ...settings, mapLook });
   }
 
   function pickRadius(value: string): void {
@@ -60,6 +68,15 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
           </option>
         ))}
       </select>
+      <label htmlFor="birding-map-look">Map look</label>
+      <select id="birding-map-look" value={settings.mapLook} onChange={(event) => pickMapLook(event.target.value)}>
+        {MAP_LOOKS.map((look) => (
+          <option key={look} value={look}>
+            {MAP_LOOK_LABELS[look]}
+          </option>
+        ))}
+      </select>
+      <p>Match phone turns the map dark when the phone is set to dark.</p>
       {isRadiusShown && (
         <>
           <label htmlFor="birding-radius">Search radius</label>
