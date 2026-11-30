@@ -869,6 +869,10 @@ a.birding-nearby-place,
   min-width: 44px;
 }
 
+.birding-bar-mark {
+  flex: none;
+}
+
 .birding-bar-title {
   margin: 0;
   font-size: var(--birding-font-size-heading);

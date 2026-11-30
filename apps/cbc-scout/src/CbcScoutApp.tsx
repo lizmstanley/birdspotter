@@ -28,6 +28,7 @@ import { CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
+import { ScoutMark } from './ScoutMark.tsx';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
@@ -144,7 +145,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
 
   return (
     <div className="scout">
-      <BirdingBar title={CBC_SCOUT.name} appScreens={SCOUT_SCREENS} onOpen={setScreen} />
+      <BirdingBar title={CBC_SCOUT.name} mark={<ScoutMark />} appScreens={SCOUT_SCREENS} onOpen={setScreen} />
       <InstallBanner appName={CBC_SCOUT.name} installPrompt={installPrompt} />
       {/* The Your areas screen covers these, so it shows them itself. */}
       {screen !== 'areas' && <Messages error={error} notice={notice} />}
