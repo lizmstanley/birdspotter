@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 import {
   contrastRatio,
   darkMapContrast,
-  hasMapDarkFilter,
+  mapDarkFilterSelectors,
   mergePalettes,
   readDarkRules,
+  readLightRules,
   readPalettes,
   resolveColor,
 } from '@birdspotter/birding-core/testing/colorScheme.ts';
@@ -52,6 +53,7 @@ test('route lines stand out on the street map in both looks', () => {
   }
 });
 
-test('the route swatch takes the map filter in the dark look, so it matches its line', () => {
-  assert.ok(hasMapDarkFilter(readDarkRules(SCOUT_CSS), '.scout-swatch'));
+test('the route swatch takes the map filter when the map is dark, so it matches its line', () => {
+  assert.deepEqual(mapDarkFilterSelectors(readLightRules(SCOUT_CSS)), [".scout-swatch[data-map-look='dark']"]);
+  assert.deepEqual(mapDarkFilterSelectors(readDarkRules(SCOUT_CSS)), [".scout-swatch[data-map-look='system']"]);
 });

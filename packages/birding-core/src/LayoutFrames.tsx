@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { toggledLayout, type FullSide, type MapLayout } from './mapLayout.ts';
+import type { MapLook } from './settings.ts';
 
 interface FrameProps {
   readonly layout: MapLayout;
@@ -13,7 +14,7 @@ function FullSideButton({ side, layout, onLayoutChange }: Omit<FrameProps, 'chil
   return (
     <button
       type="button"
-      className={`birding-full-side birding-full-${side}`}
+      className={side === 'map' ? 'birding-full-side birding-full-map birding-on-map' : 'birding-full-side birding-full-list'}
       aria-pressed={layout === side}
       onClick={() => onLayoutChange(toggledLayout(layout, side))}
     >
@@ -22,13 +23,18 @@ function FullSideButton({ side, layout, onLayoutChange }: Omit<FrameProps, 'chil
   );
 }
 
+interface MapFrameProps extends FrameProps {
+  readonly look: MapLook;
+}
+
 /**
  * The map and what sits on it, with its full-window button. Hidden in list only, never removed, so the map keeps
- * its view, layers, and location control.
+ * its view, layers, and location control. A button an app puts on the map takes the class `birding-on-map`, so it
+ * follows the map look.
  */
-export function MapFrame({ layout, onLayoutChange, children }: FrameProps) {
+export function MapFrame({ layout, onLayoutChange, look, children }: MapFrameProps) {
   return (
-    <div className="birding-map-frame" hidden={layout === 'list'}>
+    <div className="birding-map-frame" data-map-look={look} hidden={layout === 'list'}>
       {children}
       <FullSideButton side="map" layout={layout} onLayoutChange={onLayoutChange} />
     </div>

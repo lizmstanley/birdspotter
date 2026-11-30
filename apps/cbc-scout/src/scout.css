@@ -21,10 +21,14 @@
     --scout-invalid: #f87171;
   }
 
-  /* Matches the route line, which the map's dark filter recolors. */
-  .scout-swatch {
+  .scout-swatch[data-map-look='system'] {
     filter: invert(1) hue-rotate(180deg);
   }
+}
+
+/* Matches the route line, which the dark map's filter recolors. */
+.scout-swatch[data-map-look='dark'] {
+  filter: invert(1) hue-rotate(180deg);
 }
 
 html,

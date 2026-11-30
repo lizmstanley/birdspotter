@@ -1,4 +1,6 @@
-:root {
+/* The map and what sits on it keep the light colors in every look, to match the light street map. */
+:root,
+.birding-map-frame {
   --birding-bg: #f8fafc;
   --birding-surface: #ffffff;
   --birding-tab-bg: #f1f5f9;
@@ -39,59 +41,11 @@
     --birding-confirmed-accent: #4ade80;
   }
 
-  /* Inverting the canvas keeps the basemap's street and label contrast and the app's layer hues,
-     and needs no second style file, so a saved offline map serves both looks. */
-  .birding-map .maplibregl-canvas {
+  .birding-map-frame[data-map-look='system'] .maplibregl-canvas,
+  .birding-map-frame[data-map-look='system'] .maplibregl-ctrl,
+  .birding-map-frame[data-map-look='system'] .maplibregl-popup,
+  .birding-map-frame[data-map-look='system'] .birding-on-map {
     filter: invert(1) hue-rotate(180deg);
-  }
-
-  .birding-map .maplibregl-ctrl-group,
-  .birding-map .maplibregl-ctrl-attrib.maplibregl-compact,
-  .birding-map .maplibregl-popup-content {
-    background: var(--birding-surface);
-    color: var(--birding-text);
-  }
-
-  .birding-map .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
-    background-color: rgb(15 23 42 / 70%);
-  }
-
-  .birding-map .maplibregl-ctrl-attrib a {
-    color: var(--birding-text);
-  }
-
-  .birding-map .maplibregl-ctrl-group button + button {
-    border-top-color: var(--birding-border);
-  }
-
-  /* The control icons are images with a fixed dark fill, so color rules do not reach them. */
-  .birding-map .maplibregl-ctrl-icon,
-  .birding-map .maplibregl-ctrl-attrib-button {
-    filter: invert(1) hue-rotate(180deg);
-  }
-
-  .birding-map .maplibregl-popup-close-button {
-    color: inherit;
-  }
-
-  .birding-map .maplibregl-popup-anchor-top .maplibregl-popup-tip,
-  .birding-map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
-  .birding-map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
-    border-bottom-color: var(--birding-surface);
-  }
-
-  .birding-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
-  .birding-map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
-  .birding-map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
-    border-top-color: var(--birding-surface);
-  }
-
-  .birding-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-    border-right-color: var(--birding-surface);
-  }
-
-  .birding-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-    border-left-color: var(--birding-surface);
   }
 }
 
@@ -110,8 +64,20 @@ button {
   min-height: 0;
 }
 
+/* Inverting a light map keeps the basemap's street and label contrast, the app's layer hues, and the popup and
+   control contrast, and needs no second style file, so a saved offline map serves every look. Markers and the
+   location dot stay as drawn. */
+.birding-map-frame[data-map-look='dark'] .maplibregl-canvas,
+.birding-map-frame[data-map-look='dark'] .maplibregl-ctrl,
+.birding-map-frame[data-map-look='dark'] .maplibregl-popup,
+.birding-map-frame[data-map-look='dark'] .birding-on-map {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .birding-map-frame {
   position: relative;
+  color: var(--birding-text);
+  color-scheme: light;
   display: flex;
   flex-direction: column;
   flex: 1;

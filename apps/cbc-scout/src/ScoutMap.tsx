@@ -6,6 +6,7 @@ import type { DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
+import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
@@ -70,6 +71,7 @@ interface ScoutMapProps {
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
+  readonly mapLook: MapLook;
   readonly layout: MapLayout;
   readonly onLayoutChange: (layout: MapLayout) => void;
 }
@@ -104,6 +106,7 @@ export function ScoutMap({
   setError,
   setNotice,
   distanceUnit,
+  mapLook,
   layout,
   onLayoutChange,
 }: ScoutMapProps) {
@@ -146,7 +149,7 @@ export function ScoutMap({
           {line.text}
         </p>
       )}
-      <MapFrame layout={layout} onLayoutChange={onLayoutChange}>
+      <MapFrame layout={layout} onLayoutChange={onLayoutChange} look={mapLook}>
         <BirdingMap
           addLayers={addScoutLayers}
           onReady={setReady}
@@ -169,6 +172,7 @@ export function ScoutMap({
         setError={setError}
         setNotice={setNotice}
         distanceUnit={distanceUnit}
+        mapLook={mapLook}
       />
     </>
   );

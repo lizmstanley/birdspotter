@@ -63,6 +63,12 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         lists the whole screen, and tap it again to bring the map back. The map keeps its place and zoom. Each time you
         open {appName}, the map and the lists share the screen again.
       </p>
+      <p>
+        The map is light unless you change it. Open the menu, tap <strong>Settings</strong>, and pick{' '}
+        <strong>Light</strong>, <strong>Dark</strong>, or <strong>Match phone</strong> under{' '}
+        <strong>Map look</strong>. Match phone turns the map dark while the phone is set to dark. The rest of{' '}
+        {appName} always follows the phone.
+      </p>
 
       <h2>The eBird key</h2>
       <p>

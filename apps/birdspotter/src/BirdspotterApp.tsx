@@ -102,9 +102,12 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               {live.error}
             </p>
           )}
-          <MapFrame layout={layout} onLayoutChange={setLayout}>
+          <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
-            <button type="button" className="birdspotter-look-here" disabled={!map} onClick={lookAtMapCenter}>
+            <button
+              type="button"
+              className="birdspotter-look-here birding-on-map"
+              disabled={!map} onClick={lookAtMapCenter}>
               Look here
             </button>
           </MapFrame>

@@ -16,6 +16,10 @@ const DEFAULT_RADIUS: Readonly<Record<DistanceUnit, number>> = { mi: NEARBY_RADI
 const DEFAULT_REFRESH_MINUTES: RefreshMinutes = 30;
 const DEFAULT_BACK_DAYS = 7;
 
+export const MAP_LOOKS = ['light', 'dark', 'system'] as const;
+export type MapLook = (typeof MAP_LOOKS)[number];
+const DEFAULT_MAP_LOOK: MapLook = 'light';
+
 // eBird returns sightings from at most 30 days back.
 export const BACK_DAY_CHOICES: readonly number[] = Array.from({ length: 30 }, (_, index) => index + 1);
 
@@ -28,6 +32,8 @@ export interface BirdingSettings {
   readonly radius: number;
   /** How many days back the Sightings list and the Hotspots ranking go. */
   readonly backDays: number;
+  /** Whether the map is light, dark, or follows the phone's look. */
+  readonly mapLook: MapLook;
 }
 
 export function defaultSettings(distanceUnit: DistanceUnit): BirdingSettings {
@@ -36,6 +42,7 @@ export function defaultSettings(distanceUnit: DistanceUnit): BirdingSettings {
     distanceUnit,
     radius: DEFAULT_RADIUS[distanceUnit],
     backDays: DEFAULT_BACK_DAYS,
+    mapLook: DEFAULT_MAP_LOOK,
   };
 }
 
@@ -49,6 +56,10 @@ function isRadiusChoice(value: unknown, unit: DistanceUnit): value is number {
 
 function isBackDays(value: unknown): value is number {
   return BACK_DAY_CHOICES.some((choice) => choice === value);
+}
+
+function isMapLook(value: unknown): value is MapLook {
+  return MAP_LOOKS.some((look) => look === value);
 }
 
 function nearestRadius(radius: number, from: DistanceUnit, to: DistanceUnit): number {
@@ -87,12 +98,14 @@ export function readSettings(
   const refreshMinutes = 'refreshMinutes' in saved ? saved.refreshMinutes : null;
   const savedUnit = 'distanceUnit' in saved ? saved.distanceUnit : null;
   const backDays = 'backDays' in saved ? saved.backDays : null;
+  const mapLook = 'mapLook' in saved ? saved.mapLook : null;
   const distanceUnit = isDistanceUnit(savedUnit) ? savedUnit : localeUnit;
   return {
     refreshMinutes: isRefreshMinutes(refreshMinutes) ? refreshMinutes : DEFAULT_REFRESH_MINUTES,
     distanceUnit,
     radius: readRadius(saved, distanceUnit),
     backDays: isBackDays(backDays) ? backDays : DEFAULT_BACK_DAYS,
+    mapLook: isMapLook(mapLook) ? mapLook : DEFAULT_MAP_LOOK,
   };
 }
 

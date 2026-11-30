@@ -4,6 +4,7 @@ import { isFeederHours, isParticipantCount, type CountSession, type TravelMode }
 import { MODE_COLORS } from './routeLayers.ts';
 import { sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import {
   DISTANCE_LABELS,
   formatAmount,
@@ -31,6 +32,7 @@ interface SessionPanelProps {
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
+  readonly mapLook: MapLook;
 }
 
 function elapsedText(hours: number): string {
@@ -38,9 +40,9 @@ function elapsedText(hours: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-type StretchListProps = Pick<SessionPanelProps, 'stretches' | 'onSetMode' | 'distanceUnit'>;
+type StretchListProps = Pick<SessionPanelProps, 'stretches' | 'onSetMode' | 'distanceUnit' | 'mapLook'>;
 
-function StretchList({ stretches, onSetMode, distanceUnit }: StretchListProps) {
+function StretchList({ stretches, onSetMode, distanceUnit, mapLook }: StretchListProps) {
   if (stretches.length === 0) return null;
   return (
     <details className="scout-stretches">
@@ -50,7 +52,12 @@ function StretchList({ stretches, onSetMode, distanceUnit }: StretchListProps) {
           const span = `${formatTime(stretch.startTime)} to ${formatTime(stretch.endTime)}`;
           return (
             <li key={stretch.startTime}>
-              <span className="scout-swatch" style={{ background: MODE_COLORS[stretch.mode] }} aria-hidden="true" />
+              <span
+                className="scout-swatch"
+                data-map-look={mapLook}
+                style={{ background: MODE_COLORS[stretch.mode] }}
+                aria-hidden="true"
+              />
               <span>
                 {span}, {formatDistanceAmount(stretch.miles, distanceUnit)} {distanceUnit}{stretch.isGap && ', gap'}
               </span>
@@ -187,7 +194,7 @@ function useClock(isTicking: boolean): number {
 
 export function SessionPanel(props: SessionPanelProps) {
   const { session, stretches, isScreenLockable, isLocationOff, onStart, onStop, onDiscard, onSetMode } = props;
-  const { onSetParticipants, onSetFeederHours, setError, setNotice, distanceUnit } = props;
+  const { onSetParticipants, onSetFeederHours, setError, setNotice, distanceUnit, mapLook } = props;
   const now = useClock(session !== null && session.stopTime === null);
 
   if (!session) {
@@ -234,7 +241,7 @@ export function SessionPanel(props: SessionPanelProps) {
           onSetParticipants={onSetParticipants}
           onSetFeederHours={onSetFeederHours}
         />
-        <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} />
+        <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
       </section>
     );
   }
@@ -291,7 +298,7 @@ export function SessionPanel(props: SessionPanelProps) {
           Remove
         </button>
       </div>
-      <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} />
+      <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
     </section>
   );
 }
