@@ -28,7 +28,7 @@ import {
 const CLOCK_TICK_MS = 15_000;
 export const STOP_QUESTION = 'Stop the count? Hours stop adding up, and a stopped count cannot restart.';
 const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car: 'foot' };
-const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area,' };
+const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area' };
 
 interface SessionPanelProps {
   readonly session: CountSession | null;
@@ -207,6 +207,20 @@ function DetailsToggle({ isOpen, detailsId, onToggle }: DetailsToggleProps) {
   );
 }
 
+interface StatTileProps {
+  readonly label: string;
+  readonly value: string;
+}
+
+function StatTile({ label, value }: StatTileProps) {
+  return (
+    <p className="scout-stat-tile">
+      <span className="scout-stat-label">{label}</span>{' '}
+      <span className="scout-stat-value">{value}</span>
+    </p>
+  );
+}
+
 type RunningCountProps = SessionPanelProps & {
   readonly session: CountSession;
   readonly totals: SessionTotals;
@@ -226,10 +240,16 @@ function RunningCount(props: RunningCountProps) {
   return (
     <section className="scout-session" aria-label="Count" data-paused={isCountPaused}>
       <div className="scout-bar">
-        <p className="scout-bar-status" role="status">
-          {reason ? PAUSED_TEXT[reason] : 'Counting'} {elapsedText(totals.totalHours)},{' '}
-          {formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)} {distanceUnit}
-        </p>
+        <div className="scout-count-live" role="status">
+          <p className="scout-count-state">{reason ? PAUSED_TEXT[reason] : 'Counting'}</p>
+          <div className="scout-stat-tiles">
+            <StatTile label="Time" value={elapsedText(totals.totalHours)} />
+            <StatTile
+              label={DISTANCE_LABELS[distanceUnit]}
+              value={formatDistanceAmount(totals.footMiles + totals.carMiles, distanceUnit)}
+            />
+          </div>
+        </div>
         <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} />
         <div className="scout-bar-controls">
           <button

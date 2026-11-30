@@ -249,6 +249,47 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.scout-count-live {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.scout-session .scout-count-state {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.scout-stat-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scout-session .scout-stat-tile {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--birding-border);
+  border-radius: 6px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+  white-space: nowrap;
+}
+
+.scout-stat-label {
+  font-size: 0.8rem;
+  color: var(--birding-muted);
+}
+
+.scout-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
 .scout-details-toggle {
   display: flex;
   flex: none;
