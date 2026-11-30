@@ -146,9 +146,9 @@ Birding core (`packages/birding-core/src/`):
 
 - `ebird.ts` and `ebirdCache.ts`: the eBird client and its `localStorage` cache.
 - `BirdingMap.tsx`: the base map, with eBird places and their popup (`mapPlaces.ts`, `placeLayers.ts`, `PlacePopup.tsx`).
-- Screens: `NearbyPanel`, `SuggestionsPanel`, `SettingsForm`, `EbirdKeyForm`, `InstallBanner`, `FirstRunScreen`, `Help.tsx`, `About.tsx`, `CrashBoundary.tsx`.
+- Screens: `NearbyPanel`, `SuggestionsPanel`, `SettingsForm` (its `SettingGroup` spaces one setting from the next; an app setting uses it too), `EbirdKeyForm`, `InstallBanner`, `FirstRunScreen`, `Help.tsx`, `About.tsx`, `CrashBoundary.tsx`.
 - `BirdingBar.tsx` and `screens.ts`: the menu bar and its full screen.
-- `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all. The map is hidden, never removed, so it keeps its view and layers.
+- `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `Chevron.tsx` draws the chevron as inline SVG, so it looks the same on every phone.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.

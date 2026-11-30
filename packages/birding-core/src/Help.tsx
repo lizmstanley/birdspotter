@@ -58,9 +58,9 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         keep their data.
       </p>
       <p>
-        The map and the lists share the screen. Tap <strong>Full map</strong> on the map to give the map the whole
-        screen, and tap it again to bring the lists back. Tap <strong>Full list</strong> beside the tabs to give the
-        lists the whole screen, and tap it again to bring the map back. The map keeps its place and zoom. Each time you
+        The map and the lists share the screen. Tap the down arrow at the bottom of the map to give the map the whole
+        screen, and the up arrow there to bring the lists back. Tap the up arrow beside the tabs to give the lists the
+        whole screen, and the down arrow there to bring the map back. The map keeps its place and zoom. Each time you
         open {appName}, the map and the lists share the screen again.
       </p>
       <p>

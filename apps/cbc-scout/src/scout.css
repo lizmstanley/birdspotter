@@ -257,6 +257,18 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.scout-details-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
 .scout-bar-controls {
   display: flex;
   flex: 1 1 100%;
@@ -320,22 +332,33 @@ body,
 }
 
 .scout-party {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
   margin-bottom: 8px;
 }
 
 .scout-party label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: block;
+  margin-bottom: 4px;
   font-weight: 600;
 }
 
-.scout-party input {
-  width: 8rem;
-  padding: 8px;
+.scout-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scout-stepper button {
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.scout-stepper input {
+  width: 4rem;
+  min-height: 44px;
+  padding: 0 8px;
+  text-align: center;
 }
 
 .scout-party input[aria-invalid='true'] {

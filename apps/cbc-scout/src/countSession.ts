@@ -73,6 +73,11 @@ export function isParticipantCount(value: number): boolean {
   return Number.isInteger(value) && value >= 1;
 }
 
+/** @returns the participant count one step up or down from `participants`, never below 1 */
+export function steppedParticipants(participants: number, step: 1 | -1): number {
+  return Math.max(1, participants + step);
+}
+
 export function startSession(
   startTime: number,
   area: SessionArea | null,

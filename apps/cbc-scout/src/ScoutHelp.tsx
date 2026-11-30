@@ -55,8 +55,9 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         <strong>By foot</strong> or <strong>By vehicle</strong> to switch: the new mode holds from then on, whatever
         your speed, until you switch again. Tap <strong>Pause</strong> for lunch or a drive you are not counting: no
         hours or {DISTANCE_UNIT_NAMES[distanceUnit]} add up, and the screen can lock, until you tap{' '}
-        <strong>Resume</strong>. <strong>Details</strong> opens the number of participants and each route
-        stretch, where you can change any stretch&apos;s mode.
+        <strong>Resume</strong>. The arrow at the right end of the bar opens the number of participants and
+        each route stretch, where you can change any stretch&apos;s mode. Tap <strong>+</strong> or{' '}
+        <strong>−</strong> to change the number of participants, or type it.
       </p>
       <p>
         If you leave the area the count started in, or the circle when your area is a route line, CBC Scout pauses

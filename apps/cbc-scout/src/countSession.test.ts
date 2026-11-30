@@ -9,6 +9,7 @@ import {
   resumeSession,
   SESSION_STORAGE_KEY,
   startSession,
+  steppedParticipants,
   stopSession,
   withBreak,
   withCorrection,
@@ -90,6 +91,13 @@ test('takes a whole number of participants of at least 1', () => {
   const session = startSession(START_TIME, null);
   assert.equal(withParticipants(session, 4).participants, 4);
   for (const bad of [0, -1, 2.5, Number.NaN]) assert.equal(withParticipants(session, bad), session, String(bad));
+});
+
+test('the participants stepper moves one at a time and stops at 1', () => {
+  assert.equal(startSession(START_TIME, null).participants, 1);
+  assert.equal(steppedParticipants(1, 1), 2);
+  assert.equal(steppedParticipants(3, -1), 2);
+  assert.equal(steppedParticipants(1, -1), 1);
 });
 
 test('records nothing while paused, and after resume only fixes from the resume on, in a new track', () => {
