@@ -77,7 +77,7 @@ export function readSettings(
   storageKey: string,
   localeUnit: DistanceUnit
 ): BirdingSettings {
-  let saved: unknown = null;
+  let saved: unknown;
   try {
     saved = JSON.parse(storage?.getItem(storageKey) ?? 'null');
   } catch {

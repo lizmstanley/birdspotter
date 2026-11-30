@@ -1,3 +1,4 @@
+import { defineConfig } from 'eslint/config';
 import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
@@ -8,7 +9,7 @@ const PGLITE = {
   message: 'PGlite belongs to the web app; in a phone app bundle it adds megabytes of WASM.',
 };
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ['dist', 'node_modules', '.venv'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
