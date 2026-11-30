@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { DisclosureMarker } from './DisclosureMarker.tsx';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { ebirdChecklistUrl, type EbirdObservation } from './ebird.ts';
+import { EmptyState } from './EmptyState.tsx';
 import { ListSearch } from './ListSearch.tsx';
 import { speciesSearchKey, type LngLat, type RegionTest } from './nearby.ts';
 import type { LiveLocation } from './locationTracking.ts';
@@ -24,6 +25,8 @@ interface SuggestionsPanelProps {
   readonly backDays: number;
   readonly refreshMinutes: RefreshMinutes;
   readonly onFixKey: () => void;
+  /** The app's next steps for an empty Hotspots list. */
+  readonly emptyActions?: ReactNode;
 }
 
 interface HotspotSpeciesProps {
@@ -64,6 +67,7 @@ export function SuggestionsPanel({
   backDays,
   refreshMinutes,
   onFixKey,
+  emptyActions,
 }: SuggestionsPanelProps) {
   const hotspots = useMemo(
     () => (origin ? hotspotsToVisit(data.hotspots, [...data.regular, ...data.notable], origin, isInRegion) : []),
@@ -94,7 +98,11 @@ export function SuggestionsPanel({
       {origin && (
         <>
           <h2>Hotspots to visit</h2>
-          {isEmptyShown && <p>{searchKey ? `No hotspots matching "${search.trim()}".` : 'No eBird hotspots here.'}</p>}
+          {isEmptyShown && (
+            <EmptyState text={searchKey ? `No hotspots matching "${search.trim()}".` : 'No eBird hotspots here.'}>
+              {emptyActions}
+            </EmptyState>
+          )}
           {isHotspotsSkeletonShown(origin, data) ? (
             <SkeletonRows />
           ) : (

@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localeDistanceUnit } from './distanceUnit.ts';
-import { RADIUS_CHOICES, readSettings, searchRadiusMiles, withDistanceUnit, writeSettings } from './settings.ts';
+import {
+  BACK_DAY_CHOICES,
+  isRadiusBelowWidest,
+  MAX_BACK_DAYS,
+  RADIUS_CHOICES,
+  readSettings,
+  searchRadiusMiles,
+  withDistanceUnit,
+  writeSettings,
+} from './settings.ts';
 import { MemoryStorage } from './testing/memoryStorage.ts';
 
 const KEY = 'test_settings';
@@ -183,3 +192,18 @@ for (const [tag, unit] of [
     assert.equal(localeDistanceUnit(tag), unit);
   });
 }
+
+test('the widest day choice is the last chip, 30 days', () => {
+  assert.equal(MAX_BACK_DAYS, 30);
+  assert.equal(BACK_DAY_CHOICES.at(-1), MAX_BACK_DAYS);
+});
+
+test('a radius below 25 miles has a wider choice, and 25 miles has none', () => {
+  assert.equal(isRadiusBelowWidest({ ...DEFAULTS, radius: 15 }), true);
+  assert.equal(isRadiusBelowWidest({ ...DEFAULTS, radius: 25 }), false);
+});
+
+test('in km, 25 still has a wider choice and 40 km has none', () => {
+  assert.equal(isRadiusBelowWidest({ ...KM_DEFAULTS, radius: 25 }), true);
+  assert.equal(isRadiusBelowWidest({ ...KM_DEFAULTS, radius: 40 }), false);
+});
