@@ -204,7 +204,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
             its direction past a tenth of a mile (160 meters), and a
             directions button (an arrow) that opens Apple Maps on iPhone and iPad, or Google Maps elsewhere.
             Notable sightings include reports still waiting for review. One an eBird reviewer has confirmed
-            is marked <strong>Confirmed</strong>.
+            is marked <strong>Notable, confirmed</strong>.
           </li>
           <li>
             <strong>Hotspots:</strong> <strong>Hotspots to visit</strong> in your area, ranked by the species

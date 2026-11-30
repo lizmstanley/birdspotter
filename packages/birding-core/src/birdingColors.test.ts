@@ -29,13 +29,6 @@ const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['--birding-error-text', '--birding-error-bg'],
   ['--birding-success-text', '--birding-success-bg'],
   ['--birding-notable-text', '--birding-notable-bg'],
-  ['--birding-text', '--birding-notable-row-bg'],
-  ['--birding-muted', '--birding-notable-row-bg'],
-  ['--birding-accent', '--birding-notable-row-bg'],
-  ['--birding-text', '--birding-confirmed-row-bg'],
-  ['--birding-muted', '--birding-confirmed-row-bg'],
-  ['--birding-confirmed-accent', '--birding-confirmed-row-bg'],
-  ['#ffffff', '#b45309'],
 ];
 
 for (const [look, palette] of Object.entries(readPalettes(BIRDING_CSS))) {

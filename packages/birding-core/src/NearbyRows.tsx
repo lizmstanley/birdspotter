@@ -20,24 +20,18 @@ interface SightingRowProps {
   readonly places: ReactNode;
 }
 
-function sightingRowClass(isNotable: boolean, isConfirmed: boolean): string {
-  if (!isNotable) return 'birding-nearby-row';
-  if (!isConfirmed) return 'birding-nearby-row birding-nearby-row-notable';
-  return 'birding-nearby-row birding-nearby-row-notable birding-nearby-row-confirmed';
-}
-
 /** A species's latest report. The species links to its checklist; the report line opens `places` under the row. */
 export function SightingRow({ row, isNotable, now, distanceUnit, places }: SightingRowProps) {
   const [isPlacesOpen, setIsPlacesOpen] = useState(false);
   const { comName, howMany, locName, obsDt, subId } = row.item;
-  const isConfirmed = isNotable && isConfirmedReport(row.item);
   const report = `${locName}, ${sightingAgeText(obsDt, now) ?? obsDt}`;
   return (
-    <li className={sightingRowClass(isNotable, isConfirmed)}>
+    <li className={isNotable ? 'birding-nearby-row birding-nearby-row-notable' : 'birding-nearby-row'}>
       <div className="birding-nearby-place">
         <a className="birding-nearby-checklist" href={ebirdChecklistUrl(subId)} target="_blank" rel="noreferrer">
-          {isNotable && <span className="birding-nearby-notable">Notable</span>}
-          {isConfirmed && <span className="birding-nearby-confirmed">Confirmed</span>}
+          {isNotable && (
+            <span className="birding-nearby-notable">{isConfirmedReport(row.item) ? 'Notable, confirmed' : 'Notable'}</span>
+          )}
           <strong>{comName}</strong> <span className="birding-nearby-count">{howMany ?? 'X'}</span>
         </a>
         {places ? (
