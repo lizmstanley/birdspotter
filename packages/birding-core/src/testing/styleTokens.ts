@@ -52,3 +52,49 @@ export function literalTokenDeclarations(css: string): readonly string[] {
     .filter(([, property, value]) => !isFromTokens(property, value))
     .map(([, property, value]) => `${property}: ${value.trim()}`);
 }
+
+const MOTION_MEDIA = '@media (prefers-reduced-motion: no-preference)';
+const MOTION_PROPERTY = /(?<![\w-])((?:transition|animation)(?:-[a-z-]+)?)\s*:\s*([^;}]+)/g;
+
+class UnclosedMotionBlockError extends Error {
+  constructor() {
+    super(`styleTokens: ${MOTION_MEDIA} block is not closed`);
+    this.name = 'UnclosedMotionBlockError';
+  }
+}
+
+/** @returns the index just past the block that opens at the first `{` after `start`, or -1 when it never closes. */
+function blockEnd(css: string, start: number): number {
+  const open = css.indexOf('{', start);
+  if (open < 0) return -1;
+  let depth = 0;
+  for (let index = open; index < css.length; index += 1) {
+    if (css[index] === '{') depth += 1;
+    if (css[index] === '}') depth -= 1;
+    if (depth === 0) return index + 1;
+  }
+  return -1;
+}
+
+/**
+ * @returns each `transition*` or `animation*` declaration in the CSS outside
+ *   `@media (prefers-reduced-motion: no-preference)`, as `property: value`.
+ * @throws UnclosedMotionBlockError when that media block has no closing brace.
+ */
+export function motionOutsideNoPreference(css: string): readonly string[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let outside = '';
+  let from = 0;
+  for (let start = text.indexOf(MOTION_MEDIA); start >= 0; start = text.indexOf(MOTION_MEDIA, start + 1)) {
+    const end = blockEnd(text, start);
+    if (end < 0) throw new UnclosedMotionBlockError();
+    // A comma or `or` widens the query past no-preference, even after an `and`; only `and` alone narrows it.
+    const queryRest = text.slice(start + MOTION_MEDIA.length, text.indexOf('{', start)).trim();
+    const isNarrowed = queryRest === '' || (queryRest.startsWith('and ') && !/,|\bor\b/.test(queryRest));
+    if (start < from || !isNarrowed) continue;
+    outside += text.slice(from, start);
+    from = end;
+  }
+  outside += text.slice(from);
+  return [...outside.matchAll(MOTION_PROPERTY)].map(([, property, value]) => `${property}: ${value.trim()}`);
+}

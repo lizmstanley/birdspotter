@@ -31,6 +31,7 @@
   --birding-space-3: 12px;
   --birding-space-4: 16px;
   --birding-space-5: 24px;
+  --birding-motion-fast: 150ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -298,12 +299,31 @@ button {
 }
 
 .birding-tabs {
+  position: relative;
   display: flex;
 }
 
-/* Each app sets --birding-tab-mark, as it sets --birding-bar-color. */
+/* Each app sets --birding-tab-mark, as it sets --birding-bar-color, and sets --birding-tab-index and
+   --birding-tab-count on the row. One marker for the row, so it can slide between tabs. A border, not a fill, so
+   forced colors keep it. The tabs' own transparent border holds its room. */
+.birding-tabs::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--birding-tab-count));
+  border-bottom: 3px solid var(--birding-tab-mark);
+  transform: translateX(calc(100% * var(--birding-tab-index)));
+}
+
+/* Equal widths whatever the label, so the marker's share of the row is one tab. A label too long for its share
+   wraps. */
 .birding-tabs button {
   flex: 1;
+  min-width: 0;
+  padding-inline: var(--birding-space-1);
+  overflow-wrap: anywhere;
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
@@ -313,7 +333,6 @@ button {
 }
 
 .birding-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--birding-tab-mark);
   color: var(--birding-text);
   font-weight: var(--birding-font-weight-strong);
 }
@@ -1008,4 +1027,29 @@ a.birding-nearby-place,
   min-height: 32px;
   padding: 0;
   font-size: var(--birding-font-size-large);
+}
+
+/* Motion only for people who have not asked for less. Without it, each change is instant. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:not([class*='maplibregl-'])) {
+    transition-property: background-color, border-color, color;
+    transition-duration: var(--birding-motion-fast);
+    transition-timing-function: ease-out;
+  }
+
+  .birding-tabs::after {
+    transition: transform var(--birding-motion-fast) ease-out;
+  }
+
+  /* Runs each time the menu stops being hidden. Closing stays instant. */
+  .birding-menu {
+    animation: birding-menu-open var(--birding-motion-fast) ease-out;
+  }
+
+  @keyframes birding-menu-open {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
 }
