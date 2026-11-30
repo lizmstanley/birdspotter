@@ -26,8 +26,9 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         Pick how many days back, from 1 to 30. {appName} keeps that choice until you change it. Notable sightings
         include reports still waiting for review. One an eBird reviewer has confirmed is marked{' '}
         <strong>Confirmed</strong>. Each sighting says how long ago it was reported and links to its eBird checklist. To
-        find one bird, type part of its name in <strong>Find a species</strong>, such as &quot;nuth&quot; or
-        &quot;coopers&quot;. Case, spaces, and punctuation don&apos;t matter. Clear the box to see every sighting again.
+        find one bird, tap the magnifying glass next to the days and type part of its name, such as &quot;nuth&quot;
+        or &quot;coopers&quot;. Case, spaces, and punctuation don&apos;t matter. The lists then show only the species
+        that match, and the search shows above them. Tap <strong>Clear search</strong> to see every sighting again.
       </p>
       <p>
         A sighting shows the species&apos; latest report. Tap <strong>Every place reported</strong> under it to see
