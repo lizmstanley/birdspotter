@@ -129,6 +129,20 @@ test('30 days, the most eBird returns, is kept', () => {
   assert.equal(readSettings(storage, KEY, 'mi').backDays, 30);
 });
 
+for (const [saved, opened] of [
+  [10, 7],
+  [2, 1],
+  [5, 3],
+  [22, 14],
+  [25, 30],
+] as const) {
+  test(`${saved} days saved from the longer list open as ${opened} days, the nearest choice`, () => {
+    const storage = new MemoryStorage();
+    storage.items.set(KEY, `{"refreshMinutes":15,"backDays":${saved}}`);
+    assert.deepEqual(readSettings(storage, KEY, 'mi'), { ...DEFAULTS, refreshMinutes: 15, backDays: opened });
+  });
+}
+
 test('a radius that is not a choice falls back to 7.5 miles and keeps the saved interval', () => {
   const storage = new MemoryStorage();
   storage.items.set(KEY, '{"refreshMinutes":15,"radiusMiles":100}');

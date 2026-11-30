@@ -69,7 +69,8 @@ textarea {
    where the bar color alone is not. */
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+.birding-day-chips input:focus-visible + span {
   outline: 2px solid transparent;
   box-shadow:
     0 0 0 3px var(--birding-bar-color),
@@ -318,6 +319,71 @@ button {
   flex: 1;
   min-width: 0;
   margin: 0;
+}
+
+.birding-day-chips {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.birding-day-chips legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--birding-muted);
+  font-size: 0.9rem;
+}
+
+/* Five chips and the search button fit one line in a 320px phone's 288px of panel. */
+.birding-day-chips div {
+  display: flex;
+  gap: 4px;
+}
+
+.birding-day-chips label {
+  position: relative;
+}
+
+/* Hidden but still focusable, so the native radios give the group its arrow keys and one tab stop. */
+.birding-day-chips input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+.birding-day-chips span {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--birding-control-border);
+  border-radius: 22px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+  cursor: pointer;
+}
+
+.birding-day-chips input:checked + span {
+  border-color: var(--birding-accent);
+  background: var(--birding-accent);
+  color: var(--birding-bg);
+  font-weight: 600;
+}
+
+/* Forced colors drop the fill, which alone marks the chosen chip. */
+@media (forced-colors: active) {
+  .birding-day-chips input:checked + span {
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
 }
 
 .birding-icon-button {
