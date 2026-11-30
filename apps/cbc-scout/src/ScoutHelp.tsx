@@ -4,6 +4,13 @@ import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-cor
 export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUnit }) {
   return (
     <>
+      <h2>What CBC Scout does not do</h2>
+      <p>
+        CBC Scout does not record the birds you count. Report species and numbers the way your compiler asks, such as
+        an eBird checklist shared with your compiler or a paper count sheet. CBC Scout records only your party&apos;s
+        effort: hours, distance, and participants.
+      </p>
+
       <h2>Your areas</h2>
       <p>
         Your compiler sends your count area as a link or a QR code. Open the link, or open{' '}
