@@ -46,7 +46,7 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
       <p>
         Every place shows its distance from you, its direction once it&apos;s more than{' '}
         {DIRECTION_MIN_TEXT[distanceUnit]} away, and
-        a <strong>Directions</strong> link. It opens Apple Maps on iPhone and iPad, and Google Maps everywhere else.
+        a directions button (an arrow). It opens Apple Maps on iPhone and iPad, and Google Maps everywhere else.
       </p>
 
       <h2>What the map shows</h2>
@@ -57,7 +57,7 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
       </p>
       <p>
         Tap a place to see its name, the notable species there, how many other species were reported, its distance
-        and direction, and a <strong>Directions</strong> link. The dots stay with no signal for as long as the lists
+        and direction, and a directions button (an arrow). The dots stay with no signal for as long as the lists
         keep their data.
       </p>
       <p>
@@ -116,7 +116,7 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         back, whether location is on, {appName}&apos;s own files, and copies of recent eBird results. {appName} sends
         the key, the places to search, the days back, and any species whose places you open to eBird, and map views to
         OpenFreeMap for the map. GitHub, which hosts the site, sends {appName}&apos;s files. Each of them sees your
-        phone&apos;s IP address. Nothing goes to any other server. <strong>Directions</strong> and checklist links open
+        phone&apos;s IP address. Nothing goes to any other server. The directions button and checklist links open
         Apple Maps, Google Maps, or eBird only when tapped.
       </p>
       <p>
