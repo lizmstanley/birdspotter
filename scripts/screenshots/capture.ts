@@ -29,10 +29,9 @@ const LOCATION_OFF_BUTTON = [
   ':not(.maplibregl-ctrl-geolocate-active)',
   ':not(.maplibregl-ctrl-geolocate-background)',
 ].join('');
-const MAP_CREDITS_BUTTON = '.maplibregl-compact-show .maplibregl-ctrl-attrib-button';
 const MAP_ZOOM_OUT = '.maplibregl-ctrl-zoom-out';
 // Turning location on zooms to the street; two steps out show the places around.
-const MAP_TAPS = [MAP_CREDITS_BUTTON, MAP_ZOOM_OUT, MAP_ZOOM_OUT];
+const MAP_TAPS = [MAP_ZOOM_OUT, MAP_ZOOM_OUT];
 
 interface Shot {
   /** Repo-relative path of the picture. */
