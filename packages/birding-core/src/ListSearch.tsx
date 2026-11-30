@@ -1,14 +1,6 @@
 import { useRef } from 'react';
+import { SearchIcon } from './icons.tsx';
 import { speciesSearchKey } from './nearby.ts';
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="10" cy="10" r="6" />
-      <path d="M14.5 14.5L20 20" />
-    </svg>
-  );
-}
 
 interface ListSearchProps {
   /** Names the button, the popup, and its field, such as "Find a species". */

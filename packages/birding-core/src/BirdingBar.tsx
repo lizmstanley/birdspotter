@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuIcon } from './icons.tsx';
 import { menuScreens, screenTitle, type AppScreen, type Screen } from './screens.ts';
 
 const MENU_ID = 'birding-menu';
-
-function MenuIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M3 6h18M3 12h18M3 18h18" />
-    </svg>
-  );
-}
 
 interface BirdingBarProps<AppScreenId extends string> {
   readonly title: string;

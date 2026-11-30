@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Chevron } from '@birdspotter/birding-core/Chevron.tsx';
+import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import {
   isParticipantCount,
