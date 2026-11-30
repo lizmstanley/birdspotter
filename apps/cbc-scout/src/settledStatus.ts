@@ -23,12 +23,24 @@ export interface StatusFix {
 export interface SettledState {
   /** Null until the first fix good enough to trust */
   readonly settled: AreaStatus | null;
+  /** Time of the first fix of the run that settled the status */
+  readonly settledSince: number | null;
   readonly candidate: AreaStatus['kind'] | null;
   readonly candidateFixes: number;
+  readonly candidateSince: number | null;
   readonly lastTime: number | null;
 }
 
-export const UNSETTLED: SettledState = { settled: null, candidate: null, candidateFixes: 0, lastTime: null };
+export const UNSETTLED: SettledState = {
+  settled: null,
+  settledSince: null,
+  candidate: null,
+  candidateFixes: 0,
+  candidateSince: null,
+  lastTime: null,
+};
+
+const NO_CANDIDATE = { candidate: null, candidateFixes: 0, candidateSince: null } as const;
 
 function rank(status: AreaStatus): number {
   switch (status.kind) {
@@ -59,17 +71,20 @@ export function nextSettledState(
   fix: StatusFix
 ): { readonly state: SettledState; readonly crossing: Crossing | null } {
   // A rough fix breaks the run, so two fixes far apart in time do not settle a change.
-  if (fix.accuracy > MAX_ACCURACY_M) return { state: { ...state, candidate: null, candidateFixes: 0 }, crossing: null };
+  if (fix.accuracy > MAX_ACCURACY_M) return { state: { ...state, ...NO_CANDIDATE }, crossing: null };
   if (state.lastTime !== null && fix.time <= state.lastTime) return { state, crossing: null };
-  const steady = { ...state, candidate: null, candidateFixes: 0, lastTime: fix.time };
-  if (!state.settled) return { state: { ...steady, settled: fix.status }, crossing: null };
+  const steady = { ...state, ...NO_CANDIDATE, lastTime: fix.time };
+  if (!state.settled) return { state: { ...steady, settled: fix.status, settledSince: fix.time }, crossing: null };
   const isClearOfEdge = fix.edgeMeters >= Math.max(MIN_EDGE_MARGIN_M, fix.accuracy);
   if (fix.status.kind === state.settled.kind || !isClearOfEdge) return { state: steady, crossing: null };
-  const candidateFixes = fix.status.kind === state.candidate ? state.candidateFixes + 1 : 1;
+  const isSameCandidate = fix.status.kind === state.candidate;
+  const candidateFixes = isSameCandidate ? state.candidateFixes + 1 : 1;
+  const candidateSince = isSameCandidate ? (state.candidateSince ?? fix.time) : fix.time;
   if (candidateFixes < FIXES_TO_SETTLE) {
-    return { state: { ...steady, candidate: fix.status.kind, candidateFixes }, crossing: null };
+    return { state: { ...steady, candidate: fix.status.kind, candidateFixes, candidateSince }, crossing: null };
   }
-  return { state: { ...steady, settled: fix.status }, crossing: crossingBetween(state.settled, fix.status) };
+  const settled = { ...steady, settled: fix.status, settledSince: candidateSince };
+  return { state: settled, crossing: crossingBetween(state.settled, fix.status) };
 }
 
 /**
@@ -81,7 +96,7 @@ export function followSettledStatus(
   control: GeolocateControl,
   area: AreaLinkData,
   circle: Feature<Polygon>,
-  onSettle: (status: AreaStatus) => void,
+  onSettle: (status: AreaStatus, since: number) => void,
   onCrossing: (crossing: Crossing) => void
 ): () => void {
   let state = UNSETTLED;
@@ -96,7 +111,7 @@ export function followSettledStatus(
     });
     const previous = state.settled;
     state = next.state;
-    if (state.settled && state.settled !== previous) onSettle(state.settled);
+    if (state.settled && state.settled !== previous) onSettle(state.settled, state.settledSince ?? position.timestamp);
     if (next.crossing) onCrossing(next.crossing);
   }
 

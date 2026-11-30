@@ -116,7 +116,7 @@ test('with no route, all the time is on foot and no miles', () => {
 
 test('a move across a pause adds no miles, no gap, and no line, and paused time adds no hours', () => {
   const beforePause = walk(started(), 0, 0, 10, 80);
-  const paused = pauseSession(beforePause, START_TIME + 10 * MINUTE_MS);
+  const paused = pauseSession(beforePause, START_TIME + 10.5 * MINUTE_MS);
   const resumed = resumeSession(paused, START_TIME + 40 * MINUTE_MS);
   const session = stopSession(walk(withFix(resumed, fixAt(20_000, 40)), 20_000, 40, 10, 80), START_TIME + 60 * MINUTE_MS);
   const stretches = sessionStretches(session);
@@ -128,8 +128,8 @@ test('a move across a pause adds no miles, no gap, and no line, and paused time 
     ]
   );
   const totals = sessionTotals(session, stretches, Date.now());
-  near(totals.totalHours, 30 / 60);
-  near(totals.footHours, 30 / 60);
+  near(totals.totalHours, 30.5 / 60);
+  near(totals.footHours, 30.5 / 60);
   near(totals.carHours, 0);
   near(totals.gapMiles, 0);
   near(totals.footMiles, 1600 / METERS_PER_MILE);
@@ -139,6 +139,14 @@ test('while still paused, the clock stays where the pause began', () => {
   const session = pauseSession(walk(started(), 0, 0, 10, 80), START_TIME + 10 * MINUTE_MS);
   const totals = sessionTotals(session, sessionStretches(session), START_TIME + 50 * MINUTE_MS);
   near(totals.totalHours, 10 / 60);
+});
+
+test('a pause from a past time counts neither the miles nor the hours since then', () => {
+  const walked = walk(started(), 0, 0, 20, 80);
+  const session = pauseSession(walked, START_TIME + 10 * MINUTE_MS, 'left-area');
+  const totals = sessionTotals(session, sessionStretches(session), START_TIME + 20 * MINUTE_MS);
+  near(totals.totalHours, 10 / 60);
+  near(totals.footMiles, 720 / METERS_PER_MILE);
 });
 
 test('a mode chosen from now on wins over speed until another is chosen', () => {

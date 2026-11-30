@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isPaused,
   isRecording,
+  pauseReason,
   pauseSession,
   readCountSession,
   resumeSession,
@@ -11,6 +12,7 @@ import {
   stopSession,
   withBreak,
   withCorrection,
+  withCountingOutside,
   withFix,
   withModeFrom,
   withParticipants,
@@ -96,7 +98,9 @@ test('records nothing while paused, and after resume only fixes from the resume 
   assert.equal(isRecording(paused), false);
   assert.equal(pointCount(withFix(paused, fixAt(500, 3))), 1);
   const resumed = resumeSession(paused, START_TIME + 10 * MINUTE_MS);
-  assert.deepEqual(resumed.pauses, [{ start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 10 * MINUTE_MS }]);
+  assert.deepEqual(resumed.pauses, [
+    { start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 10 * MINUTE_MS, reason: 'counter' },
+  ]);
   const afterResume = withFix(withFix(resumed, fixAt(500, 9)), fixAt(600, 11));
   assert.deepEqual(
     afterResume.tracks.map((track) => track.map((point) => point.time)),
@@ -115,8 +119,28 @@ test('stopping a paused count ends its pause at the stop', () => {
   const paused = pauseSession(recorded(fixAt(0, 1)), START_TIME + 2 * MINUTE_MS);
   const stopped = stopSession(paused, START_TIME + 5 * MINUTE_MS);
   assert.equal(stopped.stopTime, START_TIME + 5 * MINUTE_MS);
-  assert.deepEqual(stopped.pauses, [{ start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 5 * MINUTE_MS }]);
+  assert.deepEqual(stopped.pauses, [
+    { start: START_TIME + 2 * MINUTE_MS, end: START_TIME + 5 * MINUTE_MS, reason: 'counter' },
+  ]);
   assert.equal(isPaused(stopped), false);
+});
+
+test('a pause from a past time drops the points recorded since, and keeps its reason', () => {
+  const session = recorded(fixAt(0, 1), fixAt(100, 2), fixAt(200, 3), fixAt(300, 4));
+  const paused = pauseSession(session, fixAt(200, 3).time, 'left-area');
+  assert.deepEqual(
+    paused.tracks.map((track) => track.map((point) => point.time)),
+    [[fixAt(0, 1).time, fixAt(100, 2).time], []]
+  );
+  assert.deepEqual(paused.pauses, [{ start: fixAt(200, 3).time, end: null, reason: 'left-area' }]);
+  assert.equal(pauseReason(paused), 'left-area');
+  assert.equal(pauseReason(resumeSession(paused, START_TIME + 9 * MINUTE_MS)), null);
+});
+
+test('a pause from a past time starts no earlier than the count or the end of the last pause', () => {
+  const resumed = resumeSession(pauseSession(recorded(fixAt(0, 1)), START_TIME + 2 * MINUTE_MS), START_TIME + 5 * MINUTE_MS);
+  assert.equal(pauseSession(resumed, START_TIME + 3 * MINUTE_MS, 'left-area').pauses[1].start, START_TIME + 5 * MINUTE_MS);
+  assert.equal(pauseSession(startSession(START_TIME, null), START_TIME - MINUTE_MS).pauses[0].start, START_TIME);
 });
 
 test('a mode choice holds from its time on, and is refused once stopped', () => {
@@ -134,8 +158,9 @@ test('saves and restores a session with its area, party details, tracks, correct
     3
   );
   const corrected = withModeFrom(withCorrection(withParty, { from: 1, to: 2, mode: 'car' }), START_TIME + 21 * MINUTE_MS, 'foot');
-  const paused = pauseSession(corrected, START_TIME + 25 * MINUTE_MS);
-  const session = stopSession(paused, START_TIME + 30 * MINUTE_MS);
+  const counterPaused = resumeSession(pauseSession(corrected, START_TIME + 22 * MINUTE_MS), START_TIME + 23 * MINUTE_MS);
+  const paused = pauseSession(counterPaused, START_TIME + 25 * MINUTE_MS, 'left-area');
+  const session = stopSession(withCountingOutside(paused, true), START_TIME + 30 * MINUTE_MS);
   assert.equal(writeCountSession(storage, session), true);
   const read = readCountSession(storage);
   assert.equal(read.status, 'found');
@@ -146,8 +171,13 @@ test('saves and restores a session with its area, party details, tracks, correct
   assert.equal(read.session.areaCode, '12');
   assert.equal(read.session.circleCode, 'MNBL');
   assert.equal(read.session.participants, 3);
+  assert.equal(read.session.isCountingOutside, true);
   assert.deepEqual(read.session.corrections, session.corrections);
   assert.deepEqual(read.session.pauses, session.pauses);
+  assert.deepEqual(
+    read.session.pauses.map((pause) => pause.reason),
+    ['counter', 'left-area']
+  );
   assert.deepEqual(
     read.session.tracks.map((track) => track.map((point) => point.time)),
     session.tracks.map((track) => track.map((point) => point.time))
@@ -185,7 +215,20 @@ test('restores a running count saved by the version before pauses, its feeder ho
     tracks: [[{ lng: -93.3, lat: 44.85, time: START_TIME + MINUTE_MS }]],
     corrections: [{ from: START_TIME, to: START_TIME + MINUTE_MS, mode: 'car' }],
     pauses: [],
+    isCountingOutside: false,
   });
+});
+
+test('restores a count saved by the version before pause reasons, each pause by the counter', () => {
+  const storage = new MemoryStorage();
+  const good = JSON.parse(writeAndRead(startSession(START_TIME, null)));
+  const savedBeforeReasons = { ...good, version: 2, pauses: [{ start: START_TIME + MINUTE_MS, end: null }] };
+  storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(savedBeforeReasons));
+  const read = readCountSession(storage);
+  assert.equal(read.status, 'found');
+  if (read.status !== 'found') return;
+  assert.deepEqual(read.session.pauses, [{ start: START_TIME + MINUTE_MS, end: null, reason: 'counter' }]);
+  assert.equal(read.session.isCountingOutside, false);
 });
 
 test('reports no session when nothing is saved', () => {
@@ -196,10 +239,14 @@ test('reports a saved session it cannot read', () => {
   const good = JSON.parse(writeAndRead(startSession(START_TIME, null)));
   const cases = [
     'not json',
-    JSON.stringify({ ...good, version: 3 }),
+    JSON.stringify({ ...good, version: 4 }),
     JSON.stringify({ ...good, version: undefined }),
     JSON.stringify({ ...good, pauses: undefined }),
-    JSON.stringify({ ...good, pauses: [{ start: 'noon', end: null }] }),
+    JSON.stringify({ ...good, pauses: [{ start: 'noon', end: null, reason: 'counter' }] }),
+    JSON.stringify({ ...good, pauses: [{ start: 1, end: null }] }),
+    JSON.stringify({ ...good, isCountingOutside: undefined }),
+    JSON.stringify({ ...good, isCountingOutside: 'yes' }),
+    JSON.stringify({ ...good, pauses: [{ start: 1, end: null, reason: 'lunch' }] }),
     JSON.stringify({ ...good, participants: 0 }),
     JSON.stringify({ ...good, participants: 1.5 }),
     JSON.stringify({ ...good, areaCode: 12 }),

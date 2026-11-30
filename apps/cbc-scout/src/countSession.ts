@@ -16,10 +16,14 @@ export interface ModeCorrection {
   readonly mode: TravelMode;
 }
 
-/** Time the counter paused the count; null `end` while still paused. */
+/** `left-area`: CBC Scout paused the count when the counter left the count's area. */
+export type PauseReason = 'counter' | 'left-area';
+
+/** Time the count was paused; null `end` while still paused. */
 export interface Pause {
   readonly start: number;
   readonly end: number | null;
+  readonly reason: PauseReason;
 }
 
 /** The area active when the count started. */
@@ -46,6 +50,8 @@ export interface CountSession {
   readonly corrections: readonly ModeCorrection[];
   /** In time order; only the last can still be open. */
   readonly pauses: readonly Pause[];
+  /** The counter chose to count outside the count's area, until they are back in it. */
+  readonly isCountingOutside: boolean;
 }
 
 export interface LocationFix extends RoutePoint {
@@ -54,8 +60,9 @@ export interface LocationFix extends RoutePoint {
 }
 
 export const SESSION_STORAGE_KEY = 'cbc_scout_session';
-const SESSION_FORMAT_VERSION = 2;
+const SESSION_FORMAT_VERSION = 3;
 const FIRST_SESSION_FORMAT_VERSION = 1;
+const PAUSES_WITHOUT_REASON_FORMAT_VERSION = 2;
 /** Fixes worse than this are too rough to trust for miles or for which side of an edge the counter is on. */
 export const MAX_ACCURACY_M = 50;
 const MIN_STEP_M = 20;
@@ -82,7 +89,12 @@ export function startSession(
     tracks: [[]],
     corrections: [],
     pauses: [],
+    isCountingOutside: false,
   };
+}
+
+export function withCountingOutside(session: CountSession, isCountingOutside: boolean): CountSession {
+  return session.isCountingOutside === isCountingOutside ? session : { ...session, isCountingOutside };
 }
 
 export function isRunning(session: CountSession | null): session is CountSession {
@@ -97,10 +109,18 @@ export function isRecording(session: CountSession | null): session is CountSessi
   return isRunning(session) && !isPaused(session);
 }
 
+/** @returns null unless the count is paused */
+export function pauseReason(session: CountSession | null): PauseReason | null {
+  if (!isRunning(session)) return null;
+  const last = session.pauses.at(-1);
+  return last && last.end === null ? last.reason : null;
+}
+
 function withLastPauseEnded(session: CountSession, end: number): CountSession {
   const last = session.pauses.at(-1);
   if (!last || last.end !== null) return session;
-  return { ...session, pauses: [...session.pauses.slice(0, -1), { start: last.start, end: Math.max(last.start, end) }] };
+  const ended: Pause = { ...last, end: Math.max(last.start, end) };
+  return { ...session, pauses: [...session.pauses.slice(0, -1), ended] };
 }
 
 /** Stops a running or paused count; a paused count's pause ends at the stop. */
@@ -108,10 +128,15 @@ export function stopSession(session: CountSession, stopTime: number): CountSessi
   return session.stopTime === null ? { ...withLastPauseEnded(session, stopTime), stopTime } : session;
 }
 
-/** Stops hours and route recording until `resumeSession`; the route after the pause starts a new track. */
-export function pauseSession(session: CountSession, time: number): CountSession {
+/**
+ * Stops hours and route recording until `resumeSession`; the route after the pause starts a new track.
+ * @param time may be in the past: points recorded from then on are dropped
+ */
+export function pauseSession(session: CountSession, time: number, reason: PauseReason = 'counter'): CountSession {
   if (!isRecording(session)) return session;
-  return { ...withBreak(session), pauses: [...session.pauses, { start: time, end: null }] };
+  const start = Math.max(time, session.startTime, session.pauses.at(-1)?.end ?? time);
+  const kept = session.tracks.map((track) => track.filter((point) => point.time < start)).filter((track) => track.length > 0);
+  return { ...session, tracks: [...kept, []], pauses: [...session.pauses, { start, end: null, reason }] };
 }
 
 export function resumeSession(session: CountSession, time: number): CountSession {
@@ -190,6 +215,7 @@ interface StoredSession {
   readonly tracks: readonly (readonly StoredPoint[])[];
   readonly corrections: readonly ModeCorrection[];
   readonly pauses: readonly Pause[];
+  readonly isCountingOutside: boolean;
 }
 
 function roundCoordinate(value: number): number {
@@ -211,6 +237,7 @@ function toStored(session: CountSession): StoredSession {
     ),
     corrections: session.corrections,
     pauses: session.pauses,
+    isCountingOutside: session.isCountingOutside,
   };
 }
 
@@ -244,9 +271,14 @@ function readCorrection(value: unknown): ModeCorrection | null {
   return { from: value.from, to: value.to, mode: value.mode };
 }
 
-function readPause(value: unknown): Pause | null {
+function isPauseReason(value: unknown): value is PauseReason {
+  return value === 'counter' || value === 'left-area';
+}
+
+function readPause(value: unknown, hasReason: boolean): Pause | null {
   if (!isRecord(value) || !isFiniteNumber(value.start) || !isFiniteNumberOrNull(value.end)) return null;
-  return { start: value.start, end: value.end };
+  if (!hasReason) return { start: value.start, end: value.end, reason: 'counter' };
+  return isPauseReason(value.reason) ? { start: value.start, end: value.end, reason: value.reason } : null;
 }
 
 /** @returns null unless every item reads */
@@ -270,11 +302,18 @@ function readPartyDetails(value: Record<string, unknown>): PartyDetails | null {
   return { partyId, areaName, areaCode, circleCode, participants };
 }
 
-/** Version 1 has no pauses, and feeder hours CBC Scout no longer uses. */
+/** Version 1 has no pauses, and feeder hours CBC Scout no longer uses. Version 2 pauses were all the counter's. */
 function storedPauses(value: Record<string, unknown>): Pause[] | null {
   if (value.version === FIRST_SESSION_FORMAT_VERSION) return [];
+  if (value.version === PAUSES_WITHOUT_REASON_FORMAT_VERSION) return readList(value.pauses, (item) => readPause(item, false));
   if (value.version !== SESSION_FORMAT_VERSION) return null;
-  return readList(value.pauses, readPause);
+  return readList(value.pauses, (item) => readPause(item, true));
+}
+
+/** Versions before 3 have no choice to count outside. */
+function storedIsCountingOutside(value: Record<string, unknown>): boolean | null {
+  if (value.version !== SESSION_FORMAT_VERSION) return false;
+  return typeof value.isCountingOutside === 'boolean' ? value.isCountingOutside : null;
 }
 
 function fromStored(value: unknown): CountSession | null {
@@ -285,8 +324,10 @@ function fromStored(value: unknown): CountSession | null {
   const tracks = readList(value.tracks, readTrack);
   const corrections = readList(value.corrections, readCorrection);
   const pauses = storedPauses(value);
-  if (!tracks || !corrections || !pauses) return null;
-  return { startTime, stopTime, ...details, tracks: tracks.length > 0 ? tracks : [[]], corrections, pauses };
+  const isCountingOutside = storedIsCountingOutside(value);
+  if (!tracks || !corrections || !pauses || isCountingOutside === null) return null;
+  const readTracks = tracks.length > 0 ? tracks : [[]];
+  return { startTime, stopTime, ...details, tracks: readTracks, corrections, pauses, isCountingOutside };
 }
 
 export type StoredSessionRead =
