@@ -6,7 +6,8 @@ import { browserMigrations, browserViewsSql } from './browserMigrations.ts';
 export type * from './types.ts';
 export * from './errors.ts';
 
-const BROWSER_DATA_DIR = 'idb://cbc-circle-manager-pgdata';
+// Postgres can't open a data folder from another major version, so the name carries it.
+const BROWSER_DATA_DIR = 'idb://cbc-circle-manager-pg19';
 
 export class LocalCbcDb extends CbcDb {
   constructor() {
