@@ -17,6 +17,7 @@ import { areaPausePrompt, isCountArea, shouldPauseOnOutside, type PromptDismissa
 import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
+import type { SessionArea } from './countSession.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { locationLine } from './locationLine.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
@@ -124,6 +125,9 @@ export function ScoutMap({
   const prompt = areaPausePrompt(count.session, countAreaStatus, dismissed);
   const line = locationLine(live, area, circle, settled);
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
+  const sessionArea: SessionArea | null = area
+    ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode }
+    : null;
 
   function dismissPrompt(): void {
     const pauseStart = count.session?.pauses.at(-1)?.start;
@@ -188,12 +192,8 @@ export function ScoutMap({
         stretches={stretches}
         isScreenLockable={count.isScreenLockable}
         isLocationOff={ready !== null && !live.isTracking && live.error === null}
-        onStart={() =>
-          count.start(
-            area ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode } : null,
-            settled !== null && !isInsideStatus(settled)
-          )
-        }
+        onStart={() => count.start(sessionArea, settled !== null && !isInsideStatus(settled))}
+        onSaveTyped={(effort) => count.saveTyped(effort, sessionArea)}
         onStop={count.stop}
         onPause={count.pause}
         onResume={resume}

@@ -64,6 +64,14 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         travel by vehicle or by foot, from your speed.
       </p>
       <p>
+        If you already track your route in eBird, tap <strong>Type in effort</strong> instead, so CBC Scout records
+        nothing and saves battery. Enter the date, your start and stop times, the participants, and the hours and{' '}
+        {DISTANCE_UNIT_NAMES[distanceUnit]} by vehicle and by foot. Take the numbers from your eBird checklists, and
+        split them between vehicle and foot yourself. Tap <strong>Save</strong>, and your effort shows and shares the
+        same as a stopped count&apos;s. It stays on the phone until you remove it. To fix a typed number, tap{' '}
+        <strong>Remove</strong> and type it in again; only the participants can change after you save.
+      </p>
+      <p>
         While the count runs, a bar under the map shows the time and distance so far and how you are traveling. Tap{' '}
         <strong>By foot</strong> or <strong>By vehicle</strong> to switch: the new mode holds from then on, whatever
         your speed, until you switch again. Tap <strong>Pause</strong> for lunch or a drive you are not counting: no
@@ -96,7 +104,7 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         before you share.
       </p>
       <p>
-        The phone also keeps the saved areas and the count session with its route. With an area loaded, the place
+        The phone also keeps the saved areas and the count session with its route, or the effort you typed in. With an area loaded, the place
         sent to eBird is the circle&apos;s center, not your location.
       </p>
     </>
