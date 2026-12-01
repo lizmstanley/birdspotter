@@ -33,6 +33,14 @@ export interface SessionArea {
   readonly circleCode: string;
 }
 
+/** Effort the counter typed in instead of recording a route. */
+export interface TypedTotals {
+  readonly carHours: number;
+  readonly footHours: number;
+  readonly carMiles: number;
+  readonly footMiles: number;
+}
+
 export interface CountSession {
   /** Tells one party's count from another's, so the compiler can spot the same count shared twice. */
   readonly partyId: string;
@@ -52,6 +60,8 @@ export interface CountSession {
   readonly pauses: readonly Pause[];
   /** The counter chose to count outside the count's area, until they are back in it. */
   readonly isCountingOutside: boolean;
+  /** Null for a recorded count. A count with typed totals is stopped and has no route. */
+  readonly typedTotals: TypedTotals | null;
 }
 
 export interface LocationFix extends RoutePoint {
@@ -60,9 +70,10 @@ export interface LocationFix extends RoutePoint {
 }
 
 export const SESSION_STORAGE_KEY = 'cbc_scout_session';
-const SESSION_FORMAT_VERSION = 3;
+const SESSION_FORMAT_VERSION = 4;
 const FIRST_SESSION_FORMAT_VERSION = 1;
 const PAUSES_WITHOUT_REASON_FORMAT_VERSION = 2;
+const COUNTING_OUTSIDE_FORMAT_VERSION = 3;
 /** Fixes worse than this are too rough to trust for miles or for which side of an edge the counter is on. */
 export const MAX_ACCURACY_M = 50;
 const MIN_STEP_M = 20;
@@ -95,6 +106,28 @@ export function startSession(
     corrections: [],
     pauses: [],
     isCountingOutside: false,
+    typedTotals: null,
+  };
+}
+
+export interface TypedEffort {
+  readonly startTime: number;
+  readonly stopTime: number;
+  readonly participants: number;
+  readonly totals: TypedTotals;
+}
+
+/** @returns a stopped count with the typed effort and no route */
+export function typedSession(
+  effort: TypedEffort,
+  area: SessionArea | null,
+  partyId: string = crypto.randomUUID()
+): CountSession {
+  return {
+    ...startSession(effort.startTime, area, partyId),
+    stopTime: effort.stopTime,
+    participants: effort.participants,
+    typedTotals: effort.totals,
   };
 }
 
@@ -221,6 +254,7 @@ interface StoredSession {
   readonly corrections: readonly ModeCorrection[];
   readonly pauses: readonly Pause[];
   readonly isCountingOutside: boolean;
+  readonly typedTotals: TypedTotals | null;
 }
 
 function roundCoordinate(value: number): number {
@@ -243,6 +277,7 @@ function toStored(session: CountSession): StoredSession {
     corrections: session.corrections,
     pauses: session.pauses,
     isCountingOutside: session.isCountingOutside,
+    typedTotals: session.typedTotals,
   };
 }
 
@@ -307,18 +342,40 @@ function readPartyDetails(value: Record<string, unknown>): PartyDetails | null {
   return { partyId, areaName, areaCode, circleCode, participants };
 }
 
+function hasCountingOutside(value: Record<string, unknown>): boolean {
+  return value.version === COUNTING_OUTSIDE_FORMAT_VERSION || value.version === SESSION_FORMAT_VERSION;
+}
+
 /** Version 1 has no pauses, and feeder hours CBC Scout no longer uses. Version 2 pauses were all the counter's. */
 function storedPauses(value: Record<string, unknown>): Pause[] | null {
   if (value.version === FIRST_SESSION_FORMAT_VERSION) return [];
   if (value.version === PAUSES_WITHOUT_REASON_FORMAT_VERSION) return readList(value.pauses, (item) => readPause(item, false));
-  if (value.version !== SESSION_FORMAT_VERSION) return null;
+  if (!hasCountingOutside(value)) return null;
   return readList(value.pauses, (item) => readPause(item, true));
 }
 
 /** Versions before 3 have no choice to count outside. */
 function storedIsCountingOutside(value: Record<string, unknown>): boolean | null {
-  if (value.version !== SESSION_FORMAT_VERSION) return false;
+  if (!hasCountingOutside(value)) return false;
   return typeof value.isCountingOutside === 'boolean' ? value.isCountingOutside : null;
+}
+
+function isAmount(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+function readTypedTotals(value: unknown): TypedTotals | null {
+  if (!isRecord(value)) return null;
+  const { carHours, footHours, carMiles, footMiles } = value;
+  if (!isAmount(carHours) || !isAmount(footHours) || !isAmount(carMiles) || !isAmount(footMiles)) return null;
+  return { carHours, footHours, carMiles, footMiles };
+}
+
+/** Versions before 4 have no typed totals. @returns null when the stored totals cannot be read */
+function storedTypedTotals(value: Record<string, unknown>): { readonly typedTotals: TypedTotals | null } | null {
+  if (value.version !== SESSION_FORMAT_VERSION || value.typedTotals === null) return { typedTotals: null };
+  const typedTotals = readTypedTotals(value.typedTotals);
+  return typedTotals && value.stopTime !== null ? { typedTotals } : null;
 }
 
 function fromStored(value: unknown): CountSession | null {
@@ -330,9 +387,10 @@ function fromStored(value: unknown): CountSession | null {
   const corrections = readList(value.corrections, readCorrection);
   const pauses = storedPauses(value);
   const isCountingOutside = storedIsCountingOutside(value);
-  if (!tracks || !corrections || !pauses || isCountingOutside === null) return null;
+  const typed = storedTypedTotals(value);
+  if (!tracks || !corrections || !pauses || isCountingOutside === null || !typed) return null;
   const readTracks = tracks.length > 0 ? tracks : [[]];
-  return { startTime, stopTime, ...details, tracks: readTracks, corrections, pauses, isCountingOutside };
+  return { startTime, stopTime, ...details, tracks: readTracks, corrections, pauses, isCountingOutside, ...typed };
 }
 
 export type StoredSessionRead =

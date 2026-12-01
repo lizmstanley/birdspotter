@@ -180,8 +180,13 @@ function countedMilliseconds(session: CountSession, stretches: readonly Stretch[
   return { totalMs, carMs };
 }
 
-/** @param now the end time while the session still runs */
+/**
+ * @param now the end time while the session still runs
+ * @returns the typed totals for a count typed in, else the totals of its route
+ */
 export function sessionTotals(session: CountSession, stretches: readonly Stretch[], now: number): SessionTotals {
+  const typed = session.typedTotals;
+  if (typed) return { ...typed, totalHours: typed.carHours + typed.footHours, gapMiles: 0 };
   const endTime = Math.max(session.startTime, session.stopTime ?? now);
   const { totalMs, carMs } = countedMilliseconds(session, stretches, endTime);
   return {

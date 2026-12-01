@@ -372,6 +372,25 @@ body,
   outline: 2px solid var(--scout-invalid);
 }
 
+.scout-effort-field {
+  margin-bottom: var(--birding-space-2);
+}
+
+.scout-effort-field label {
+  display: block;
+  margin-bottom: var(--birding-space-1);
+  font-weight: var(--birding-font-weight-strong);
+}
+
+.scout-effort-field input {
+  width: 10rem;
+  max-width: 100%;
+}
+
+.scout-effort-problem {
+  color: var(--birding-error-text);
+}
+
 .scout-alert {
   position: absolute;
   inset: 0;

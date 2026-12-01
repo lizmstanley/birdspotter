@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isPaused,
   isRecording,
+  isRunning,
   pauseReason,
   pauseSession,
   readCountSession,
@@ -11,6 +12,7 @@ import {
   startSession,
   steppedParticipants,
   stopSession,
+  typedSession,
   withBreak,
   withCorrection,
   withCountingOutside,
@@ -224,7 +226,56 @@ test('restores a running count saved by the version before pauses, its feeder ho
     corrections: [{ from: START_TIME, to: START_TIME + MINUTE_MS, mode: 'car' }],
     pauses: [],
     isCountingOutside: false,
+    typedTotals: null,
   });
+});
+
+test('restores a count saved by the version before typed effort, with its pause reasons and counting outside', () => {
+  const storage = new MemoryStorage();
+  const { typedTotals, ...good } = JSON.parse(writeAndRead(startSession(START_TIME, null)));
+  assert.equal(typedTotals, null);
+  const pauses = [{ start: START_TIME + MINUTE_MS, end: START_TIME + 2 * MINUTE_MS, reason: 'left-area' }];
+  storage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...good, version: 3, pauses, isCountingOutside: true }));
+  const read = readCountSession(storage);
+  assert.equal(read.status, 'found');
+  if (read.status !== 'found') return;
+  assert.deepEqual(read.session.pauses, pauses);
+  assert.equal(read.session.isCountingOutside, true);
+  assert.equal(read.session.typedTotals, null);
+});
+
+test('a typed count is stopped, has no route, and keeps the active area and the typed effort', () => {
+  const totals = { carHours: 5.25, footHours: 2.5, carMiles: 40.1, footMiles: 3 };
+  const area = { name: 'Bloomington: Area 12, Richfield', code: '12', circleCode: 'MNBL' };
+  const effort = { startTime: START_TIME, stopTime: START_TIME + 480 * MINUTE_MS, participants: 4, totals };
+  const session = typedSession(effort, area, 'party-1');
+  assert.deepEqual(session, {
+    partyId: 'party-1',
+    startTime: START_TIME,
+    stopTime: START_TIME + 480 * MINUTE_MS,
+    areaName: area.name,
+    areaCode: '12',
+    circleCode: 'MNBL',
+    participants: 4,
+    tracks: [[]],
+    corrections: [],
+    pauses: [],
+    isCountingOutside: false,
+    typedTotals: totals,
+  });
+  assert.equal(isRunning(session), false);
+  assert.equal(isRecording(session), false);
+  assert.notEqual(typedSession(effort, null).partyId, typedSession(effort, null).partyId);
+  assert.equal(typedSession(effort, null).areaCode, null);
+});
+
+test('saves and restores a typed count with its typed effort', () => {
+  const totals = { carHours: 5.25, footHours: 0, carMiles: 40.1, footMiles: 0.75 };
+  const effort = { startTime: START_TIME, stopTime: START_TIME + 60 * MINUTE_MS, participants: 2, totals };
+  const session = typedSession(effort, null);
+  const storage = new MemoryStorage();
+  assert.equal(writeCountSession(storage, session), true);
+  assert.deepEqual(readCountSession(storage), { status: 'found', session });
 });
 
 test('restores a count saved by the version before pause reasons, each pause by the counter', () => {
@@ -245,9 +296,18 @@ test('reports no session when nothing is saved', () => {
 
 test('reports a saved session it cannot read', () => {
   const good = JSON.parse(writeAndRead(startSession(START_TIME, null)));
+  const totals = { carHours: 1, footHours: 2, carMiles: 3, footMiles: 4 };
+  const effort = { startTime: START_TIME, stopTime: START_TIME + MINUTE_MS, participants: 1, totals };
+  const typed = JSON.parse(writeAndRead(typedSession(effort, null)));
   const cases = [
     'not json',
-    JSON.stringify({ ...good, version: 4 }),
+    JSON.stringify({ ...good, version: 5 }),
+    JSON.stringify({ ...good, typedTotals: undefined }),
+    JSON.stringify({ ...good, typedTotals: 'none' }),
+    JSON.stringify({ ...typed, typedTotals: { ...typed.typedTotals, carHours: -1 } }),
+    JSON.stringify({ ...typed, typedTotals: { ...typed.typedTotals, footMiles: '3' } }),
+    JSON.stringify({ ...typed, typedTotals: { carHours: 1, footHours: 1, carMiles: 1 } }),
+    JSON.stringify({ ...typed, stopTime: null }),
     JSON.stringify({ ...good, version: undefined }),
     JSON.stringify({ ...good, pauses: undefined }),
     JSON.stringify({ ...good, pauses: [{ start: 'noon', end: null, reason: 'counter' }] }),

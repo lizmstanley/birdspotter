@@ -7,6 +7,7 @@ import {
   resumeSession,
   startSession,
   stopSession,
+  typedSession,
   withBreak,
   withCorrection,
   withCountingOutside,
@@ -17,6 +18,7 @@ import {
   type CountSession,
   type SessionArea,
   type TravelMode,
+  type TypedEffort,
 } from './countSession.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { keepScreenOn } from '@birdspotter/birding-core/screenWakeLock.ts';
@@ -92,6 +94,7 @@ export function useCountSession({ control, storage, setError }: CountSessionOpti
       setIsScreenLockable(false);
       setSession(withCountingOutside(startSession(Date.now(), area), isOutside));
     },
+    saveTyped: (effort: TypedEffort, area: SessionArea | null) => setSession(typedSession(effort, area)),
     stop: () => setSession((current) => current && stopSession(current, Date.now())),
     pause: () => setSession((current) => current && pauseSession(current, Date.now())),
     /** @param since the first fix outside the area; what was recorded from then on is dropped */
