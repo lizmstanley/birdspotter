@@ -21,7 +21,7 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 
 | App | Path | Served at | Storage |
 | --- | --- | --- | --- |
-| Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pgdata`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
+| Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pg19`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
 | CBC Scout (field counters' phone app) | `apps/cbc-scout/` | `cbc/scout/` | `localStorage`: `cbc_scout_areas`, `cbc_scout_active_area`, `cbc_scout_tracking`, `cbc_scout_settings`, `cbc_scout_session` |
 | Birdspotter (any birder's phone app) | `apps/birdspotter/` | `app/` | `localStorage`: `lgb_settings`, `lgb_tracking` |
 | Birding core | `packages/birding-core/src/` | imported as `@birdspotter/birding-core/<file>` | keys passed in by each app |
@@ -99,7 +99,8 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.
   - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.
   - Each paste adds a party with a new ID.
-- **Storage names never change.** `idb://cbc-circle-manager-pgdata`, `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
+- **Storage names never change.** `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
+- **PGlite version.** `@electric-sql/pglite` is pinned exactly, because `@electric-sql/pglite-socket` peers on one exact version. The store name carries the Postgres major version (`pg19`), because Postgres can't open another major's data folder. A major bump renames the store; data moves by Export Backup before and Restore Backup after. Turn Auto-Save off before the update and back on after the restore, or its first save writes the empty new store over the Auto-Save file. The old store stays until the user clears it.
 - **Shared `localStorage`.** All apps share one origin.
   - eBird key is `cbc_ebird_api_key` in every app.
   - eBird cache (`ebirdCache.ts`) uses prefix `cbc_ebird_cache:`. Hotspots keep for the local day, sightings 6 hours max or the caller's max age. On write it drops yesterday's entries once 6 hours old and all older ones.
