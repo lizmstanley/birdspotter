@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
@@ -9,7 +9,9 @@ import {
   type CountSession,
   type PauseReason,
   type TravelMode,
+  type TypedEffort,
 } from './countSession.ts';
+import { blankEffortFields, dateFieldValue, readTypedEffort, type TypedEffortFields } from './typedEffort.ts';
 import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
@@ -37,6 +39,7 @@ interface SessionPanelProps {
   readonly isScreenLockable: boolean;
   readonly isLocationOff: boolean;
   readonly onStart: () => void;
+  readonly onSaveTyped: (effort: TypedEffort) => void;
   readonly onStop: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
@@ -381,25 +384,122 @@ function StoppedCount(props: StoppedCountProps) {
   );
 }
 
-export function SessionPanel(props: SessionPanelProps) {
-  const { session, stretches, onStart, distanceUnit } = props;
-  const now = useClock(session !== null && session.stopTime === null);
+type FieldName = keyof TypedEffortFields;
 
-  if (!session) {
-    return (
-      <section className="scout-session" aria-label="Count">
+interface EffortFieldProps {
+  readonly label: string;
+  readonly name: FieldName;
+  readonly fields: TypedEffortFields;
+  readonly onChange: (name: FieldName, value: string) => void;
+  readonly type?: 'date' | 'time' | 'text';
+  readonly inputMode?: 'numeric' | 'decimal';
+}
+
+function EffortField({ label, name, fields, onChange, type = 'text', inputMode }: EffortFieldProps) {
+  const inputId = useId();
+  return (
+    <div className="scout-effort-field">
+      <label htmlFor={inputId}>{label}</label>
+      <input
+        id={inputId}
+        type={type}
+        inputMode={inputMode}
+        placeholder={inputMode === 'decimal' ? '0' : undefined}
+        value={fields[name]}
+        onChange={(event) => onChange(name, event.target.value)}
+      />
+    </div>
+  );
+}
+
+type TypedEffortFormProps = Pick<SessionPanelProps, 'onSaveTyped' | 'distanceUnit'> & {
+  readonly onCancel: () => void;
+};
+
+/** The effort typed in by hand, such as from the party's eBird checklists; nothing is recorded. */
+function TypedEffortForm({ onSaveTyped, onCancel, distanceUnit }: TypedEffortFormProps) {
+  const [fields, setFields] = useState(() => blankEffortFields(dateFieldValue(Date.now())));
+  const [problem, setProblem] = useState<string | null>(null);
+  // A Settings change while the form is open must not change what the typed distances mean.
+  const [unit] = useState(distanceUnit);
+  const label = DISTANCE_LABELS[unit];
+  const byCar = MODE_LABELS.car.toLowerCase();
+  const byFoot = MODE_LABELS.foot.toLowerCase();
+
+  function setField(name: FieldName, value: string): void {
+    setFields((current) => ({ ...current, [name]: value }));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const read = readTypedEffort(fields, unit);
+    if (read.status === 'invalid') setProblem(read.problem);
+    else onSaveTyped(read.effort);
+  }
+
+  const field = { fields, onChange: setField };
+  return (
+    <section className="scout-session" aria-label="Count">
+      <form className="scout-effort-form" onSubmit={handleSubmit} noValidate>
+        <h2>Type in effort</h2>
+        <EffortField {...field} label="Date" name="date" type="date" />
+        <EffortField {...field} label="Start time" name="startTime" type="time" />
+        <EffortField {...field} label="Stop time" name="stopTime" type="time" />
+        <EffortField {...field} label="Participants" name="participants" inputMode="numeric" />
+        <EffortField {...field} label={`Hours ${byCar}`} name="carHours" inputMode="decimal" />
+        <EffortField {...field} label={`Hours ${byFoot}`} name="footHours" inputMode="decimal" />
+        <EffortField {...field} label={`${label} ${byCar}`} name="carDistance" inputMode="decimal" />
+        <EffortField {...field} label={`${label} ${byFoot}`} name="footDistance" inputMode="decimal" />
+        {problem && (
+          <p className="scout-effort-problem" role="alert">
+            {problem}
+          </p>
+        )}
         <div className="scout-actions">
-          <button type="button" className="birding-button-primary" onClick={onStart}>
-            Start count
+          <button type="submit" className="birding-button-primary">
+            Save
+          </button>
+          <button type="button" onClick={onCancel}>
+            Cancel
           </button>
         </div>
-        <p>
-          Records your party's hours and {DISTANCE_UNIT_NAMES[distanceUnit]} by vehicle and by foot while CBC Scout is
-          open.
-        </p>
-      </section>
-    );
+      </form>
+    </section>
+  );
+}
+
+type NoCountProps = Pick<SessionPanelProps, 'onStart' | 'onSaveTyped' | 'distanceUnit'>;
+
+function NoCount({ onStart, onSaveTyped, distanceUnit }: NoCountProps) {
+  const [isTyping, setIsTyping] = useState(false);
+  const unitName = DISTANCE_UNIT_NAMES[distanceUnit];
+  if (isTyping) {
+    return <TypedEffortForm onSaveTyped={onSaveTyped} onCancel={() => setIsTyping(false)} distanceUnit={distanceUnit} />;
   }
+  return (
+    <section className="scout-session" aria-label="Count">
+      <div className="scout-actions">
+        <button type="button" className="birding-button-primary" onClick={onStart}>
+          Start count
+        </button>
+        <button type="button" onClick={() => setIsTyping(true)}>
+          Type in effort
+        </button>
+      </div>
+      <p>
+        <strong>Start count</strong> records your party's hours and {unitName} by vehicle and by foot while CBC Scout
+        is open. <strong>Type in effort</strong> takes them by hand, such as from your eBird checklists, and records
+        nothing.
+      </p>
+    </section>
+  );
+}
+
+export function SessionPanel(props: SessionPanelProps) {
+  const { session, stretches, onStart, onSaveTyped, distanceUnit } = props;
+  const now = useClock(session !== null && session.stopTime === null);
+
+  if (!session) return <NoCount onStart={onStart} onSaveTyped={onSaveTyped} distanceUnit={distanceUnit} />;
 
   const totals = sessionTotals(session, stretches, now);
   if (session.stopTime === null) return <RunningCount {...props} session={session} totals={totals} now={now} />;
