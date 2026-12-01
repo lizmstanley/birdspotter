@@ -60,7 +60,6 @@ a:hover {
 
 /* ---------- Hero Topbar ---------- */
 .topbar {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -102,6 +101,9 @@ a:hover {
 }
 
 .controls {
+  order: 2;
+  flex-basis: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -110,6 +112,7 @@ a:hover {
 
 .circle-selector-label {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
@@ -121,7 +124,12 @@ a:hover {
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
+.circle-selector-label span {
+  white-space: nowrap;
+}
+
 .topbar select {
+  min-width: 0;
   background: #ffffff;
   color: var(--text-main);
   border: none;
@@ -141,16 +149,14 @@ a:hover {
 }
 
 .topbar-actions {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  order: 1;
+  margin-left: auto;
   display: flex;
   gap: 8px;
 }
 
 @media (max-width: 720px) {
   .topbar-actions {
-    position: static;
     order: -1;
     width: 100%;
     justify-content: flex-end;
