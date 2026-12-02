@@ -14,6 +14,7 @@ import { ScoutPanel } from './map/ScoutPanel';
 import type { AreaBoundaryItem, ScoutedCircleDraft } from './map/types';
 import { useAreaLayer } from './map/useAreaLayer';
 import { useCircleLayer } from './map/useCircleLayer';
+import { useDrawCircle } from './map/useDrawCircle';
 import { useEbirdData } from './map/useEbirdData';
 import { useEbirdMarkers } from './map/useEbirdMarkers';
 import { useMapInstance } from './map/useMapInstance';
@@ -61,7 +62,7 @@ export function CircleMap({
   const [showSightings, setShowSightings] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
 
-  const ebird = useEbirdData({ ebirdApiKey, radiusMiles, setStatus });
+  const ebird = useEbirdData({ ebirdApiKey, setStatus });
   const scouting = useScouting({ setStatus, clearEbirdResults: ebird.clear });
 
   const isScouting = scouting.target !== null;
@@ -69,6 +70,7 @@ export function CircleMap({
   const effectiveName = scouting.target?.name ?? activeName;
   const effectiveLat = scouting.target?.lat ?? centerLat;
   const effectiveLng = scouting.target?.lng ?? centerLng;
+  const effectiveRadiusMiles = scouting.target?.radiusMiles ?? radiusMiles;
 
   // Your areas are not on the map while scouting elsewhere, so no area applies then.
   // An area marked Not Counted never claims a spot.
@@ -91,7 +93,7 @@ export function CircleMap({
   function exportKml() {
     const kml = buildMapKml({
       title: `${effectiveCode} — ${effectiveName}`,
-      circle: isCircleShown ? { lat: effectiveLat, lng: effectiveLng, radiusMiles } : null,
+      circle: isCircleShown ? { lat: effectiveLat, lng: effectiveLng, radiusMiles: effectiveRadiusMiles } : null,
       areas: isScouting || !showAreas ? [] : areaBoundaries,
       notCountedAreaCodes,
       hotspots: showHotspots ? hotspotRows : [],
@@ -123,8 +125,18 @@ export function CircleMap({
     mapReady,
     lat: effectiveLat,
     lng: effectiveLng,
-    radiusMiles,
+    radiusMiles: effectiveRadiusMiles,
     isCircleShown,
+  });
+
+  useDrawCircle({
+    mapRef,
+    markerRef,
+    mapReady,
+    isDrawing: scouting.isDrawing,
+    shownCircle: { lat: effectiveLat, lng: effectiveLng, radiusMiles: effectiveRadiusMiles, isShown: isCircleShown },
+    onDrawn: scouting.scoutDrawnCircle,
+    onCancel: scouting.cancelDrawing,
   });
 
   const hoveredArea = useAreaLayer({
@@ -163,7 +175,7 @@ export function CircleMap({
               {effectiveCode} — {effectiveName}
             </h2>
             <p className="muted">
-              Center: <code>{effectiveLat.toFixed(4)}, {effectiveLng.toFixed(4)}</code> ({radiusMiles * 2}-mile diameter)
+              Center: <code>{effectiveLat.toFixed(4)}, {effectiveLng.toFixed(4)}</code> ({effectiveRadiusMiles * 2}-mile diameter)
               {!isScouting && (
                 <span
                   className={`hover-pill${hoveredArea ? ' is-visible' : ''}`}
@@ -186,7 +198,7 @@ export function CircleMap({
             backDays={ebird.backDays}
             isBusy={ebird.isBusy}
             onBackDaysChange={ebird.setBackDays}
-            onLoad={() => void ebird.load(effectiveCode, effectiveLat, effectiveLng)}
+            onLoad={() => void ebird.load(effectiveCode, effectiveLat, effectiveLng, effectiveRadiusMiles)}
           />
 
           {!isScouting && (

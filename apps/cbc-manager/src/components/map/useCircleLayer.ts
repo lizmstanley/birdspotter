@@ -13,6 +13,25 @@ interface CircleLayerOptions {
   readonly isCircleShown: boolean;
 }
 
+export interface CircleOverlay {
+  readonly lat: number;
+  readonly lng: number;
+  readonly radiusMiles: number;
+  readonly isShown: boolean;
+}
+
+export function showCircle(map: maplibregl.Map, marker: maplibregl.Marker, circle: CircleOverlay) {
+  marker.setLngLat([circle.lng, circle.lat]);
+  marker.getElement().style.display = circle.isShown ? '' : 'none';
+
+  const src = map.getSource(CIRCLE_SOURCE) as maplibregl.GeoJSONSource | undefined;
+  if (!src) return;
+  const data = circle.isShown
+    ? buildCirclePolygon(circle.lng, circle.lat, circle.radiusMiles)
+    : { type: 'FeatureCollection' as const, features: [] };
+  src.setData(data as never);
+}
+
 export function useCircleLayer({
   mapRef,
   markerRef,
@@ -27,15 +46,7 @@ export function useCircleLayer({
     const marker = markerRef.current;
     if (!map || !marker || !mapReady) return;
 
-    marker.setLngLat([lng, lat]);
-    marker.getElement().style.display = isCircleShown ? '' : 'none';
-
-    const src = map.getSource(CIRCLE_SOURCE) as maplibregl.GeoJSONSource | undefined;
-    if (!src) return;
-    const data = isCircleShown
-      ? buildCirclePolygon(lng, lat, radiusMiles)
-      : { type: 'FeatureCollection' as const, features: [] };
-    src.setData(data as never);
+    showCircle(map, marker, { lat, lng, radiusMiles, isShown: isCircleShown });
   }, [mapRef, markerRef, mapReady, lat, lng, radiusMiles, isCircleShown]);
 
   // Fit only when the circle itself moves or changes size, not when it is toggled.
