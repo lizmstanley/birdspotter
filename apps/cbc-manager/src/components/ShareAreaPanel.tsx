@@ -4,6 +4,7 @@ import {
   AreaLinkTooLargeError,
   AreaNoteTooLongError,
   buildAreaLink,
+  effortEmailOf,
   type AreaLink,
   type AreaLinkData,
 } from '../services/areaLink';
@@ -59,6 +60,7 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
     () => makeLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData),
     [linkData, isPhoneLeftOut]
   );
+  const effortEmail = effortEmailOf(linkData);
   const canShare = typeof navigator.share === 'function';
 
   if (result.status === 'error') {
@@ -72,9 +74,9 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
         Send this link to the area&apos;s counters. It opens the area in CBC Scout.{' '}
         {leaderSummary(linkData.leaders.length, isPhoneLeftOut)}
         {linkData.note && ' Includes the note for counters.'}{' '}
-        {linkData.resultsEmail
-          ? `CBC Scout emails the party's effort to ${linkData.resultsEmail}.`
-          : 'No results email is set as one plain address, so counters share their effort another way.'}
+        {effortEmail
+          ? `CBC Scout emails the party's effort to ${effortEmail}.`
+          : 'No results email or area leader email is set as one plain address, so counters share their effort another way.'}
       </p>
       {linkData.leaders.some((leader) => leader.phone) && (
         <label className="share-area-option">

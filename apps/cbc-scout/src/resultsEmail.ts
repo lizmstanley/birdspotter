@@ -1,4 +1,4 @@
-import { isPlainEmail } from '@birdspotter/cbc-manager/services/plainEmail.ts';
+import { effortEmailOf } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
 import type { CountSession } from './countSession.ts';
 import { savedAreaKey, type SavedArea } from './savedAreas.ts';
@@ -12,7 +12,7 @@ export interface ResultsEmail {
  * Read at share time from the saved copy of the area the count started in, so a counter who loads the compiler's
  * newer link before sharing sends to the newer address.
  * @returns null when the count had no area, its area is no longer saved, or the area link carries no plain results
- * email
+ * or leader email
  */
 export function resultsEmailFor(
   session: Pick<CountSession, 'circleCode' | 'areaCode'>,
@@ -22,8 +22,9 @@ export function resultsEmailFor(
   if (circleCode === null || areaCode === null) return null;
   const key = savedAreaKey({ circleCode, areaCode });
   const area = areas.find((saved) => saved.key === key)?.data;
-  if (!area?.resultsEmail || !isPlainEmail(area.resultsEmail)) return null;
-  return { address: area.resultsEmail, subject: `CBC party effort: ${areaName(area)}` };
+  const address = area ? effortEmailOf(area) : undefined;
+  if (!area || !address) return null;
+  return { address, subject: `CBC party effort: ${areaName(area)}` };
 }
 
 /** @param body plain text with `\n` line breaks */
