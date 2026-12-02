@@ -60,7 +60,7 @@ export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCir
       <div className="ebird-bar" style={{ marginBottom: 4 }}>
         <input
           type="text"
-          placeholder="Scout any CBC circle or town (e.g. Isabella, MN or Duluth, MN or St. Paul)..."
+          placeholder="Scout any CBC circle, town, or coordinates (e.g. Isabella, MN or 46.79, -92.10)..."
           value={scouting.query}
           onChange={(e) => scouting.setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -71,7 +71,7 @@ export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCir
           type="button"
           className="btn-primary"
           disabled={isSearching}
-          title="Look at any circle or town on the map without adding it to My Circles. Loading its hotspots and sightings needs an eBird key."
+          title="Look at any circle, town, or latitude and longitude on the map without adding it to My Circles. Loading its hotspots and sightings needs an eBird key."
           onClick={() => void scouting.search()}
         >
           {isSearching ? 'Searching...' : 'Scout Location'}
