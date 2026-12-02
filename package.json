@@ -15,10 +15,12 @@
     "build": "tsc -b && vite build --mode site && vite build && vite build --mode cbc-scout && vite build --mode birdspotter",
     "preview": "vite preview --mode site",
     "test": "node --test \"packages/*/src/**/*.test.ts\" \"apps/*/src/**/*.test.ts\" \"site/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test:local-db": "CBC_TEST_DB=local-server node --test \"apps/cbc-manager/src/db/*.integration.test.ts\"",
     "typecheck": "tsc -b && tsc -p tsconfig.tests.json",
     "lint": "eslint packages apps site scripts",
     "screenshots": "npm run build && node scripts/screenshots/capture.ts",
-    "labels": "node scripts/sync-labels.ts"
+    "labels": "node scripts/sync-labels.ts",
+    "cbc-db": "node apps/cbc-local-db/src/cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -52,6 +52,16 @@ export class CbcDb {
     this.client = client;
   }
 
+  /**
+   * Waits for every write to reach storage. In-browser PGlite writes to IndexedDB after a statement
+   * returns, so a page reload right after a write can lose it unless the database is closed first.
+   * The database can't be used after this.
+   */
+  async close(): Promise<void> {
+    await this.init();
+    await this.db.close();
+  }
+
   private get db(): DbClient {
     if (!this.client) throw new DatabaseNotOpenError();
     return this.client;

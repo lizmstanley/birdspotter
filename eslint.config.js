@@ -22,7 +22,7 @@ const MANAGER_ONLY_IMPORTS_FROM_CORE = [
 ];
 
 export default defineConfig(
-  { ignores: ['dist', 'node_modules', '.venv'] },
+  { ignores: ['**/dist', 'node_modules', '.venv'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
@@ -111,6 +111,29 @@ export default defineConfig(
             {
               group: ['@birdspotter/*', '!@birdspotter/birding-core'],
               message: 'Birdspotter imports only the birding core, never the circle manager or CBC Scout.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Replaces the apps rule above: the local database server runs PGlite in Node, and ships
+    // to npm on its own, so it imports nothing from the other workspaces.
+    files: ['apps/cbc-local-db/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Server files sit directly in src/, so one step up leaves the package's source.
+              regex: '^(\\./)?(\\.\\./)+',
+              message: 'The local database server ships to npm alone; it imports nothing from the other workspaces.',
+            },
+            {
+              group: ['@birdspotter/*'],
+              message: 'The local database server ships to npm alone; it imports nothing from the other workspaces.',
             },
           ],
         },

@@ -808,6 +808,14 @@ tbody tr:hover {
   margin-bottom: 8px;
 }
 
+.data-store-form fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: none;
+}
+
 code {
   background: var(--forest-50);
   border: 1px solid var(--border);

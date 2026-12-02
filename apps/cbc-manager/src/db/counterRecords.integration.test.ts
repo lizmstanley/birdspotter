@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { PGlite } from '@electric-sql/pglite';
+import type { DbClient } from './queryable.ts';
 import { openTestDb, scalar } from './testing/testDb.ts';
 
-async function seasonsClient(): Promise<PGlite> {
+async function seasonsClient(): Promise<DbClient> {
   const { client } = await openTestDb();
   await client.exec(`
     INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES
@@ -17,7 +17,7 @@ async function seasonsClient(): Promise<PGlite> {
   return client;
 }
 
-const link = (client: PGlite, circleCode: string, countYear: number, first: number, second: number) =>
+const link = (client: DbClient, circleCode: string, countYear: number, first: number, second: number) =>
   client.query(
     `INSERT INTO public.participation_companions (circle_code, count_year, participation_id, companion_participation_id)
      VALUES ($1, $2, $3, $4)`,

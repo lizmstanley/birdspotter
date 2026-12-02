@@ -4,7 +4,7 @@ CBC Circle Manager is a browser-only tool for Christmas Bird Count (CBC) compile
 
 I've been the compiler for the Bloomington, MN count since 2020, and I wrote this app to run it. You can find our count on [Audubon's circle page](https://cbc.audubon.org/en/join/circles/MNBL) and on [our own website](https://www.bloomingtoncbc.org/).
 
-The roster lives in a PostgreSQL database that runs inside your browser ([PGlite](https://pglite.dev)) and is saved to IndexedDB. There's no server. Your roster never leaves your browser unless you export it.
+The roster lives in a PostgreSQL database that runs inside your browser ([PGlite](https://pglite.dev)) and is saved to IndexedDB. There's no server. Your roster never leaves your computer unless you export it. If you'd rather keep it in a folder on your computer, see [Keep your data in a folder](#keep-your-data-in-a-folder).
 
 ## What it looks like
 
@@ -230,7 +230,7 @@ The Audubon circle page sends no CORS headers (the browser refuses to read it fr
 
 Each address (`localhost:5173` for dev, `localhost:4173` for preview) has its own browser database. `npm run preview` serves the home page at `/`, Birdspotter at `/app/`, the CBC page at `/cbc/`, the circle manager at `/cbc/manager/`, and CBC Scout at `/cbc/scout/`.
 
-Run the tests with `npm test`. They include integration tests that run the real schema, migrations, import, and backup code in an in-memory PGlite. `npm run lint` and `npm run typecheck` run in CI on every pull request.
+Run the tests with `npm test`. They include integration tests that run the real schema, migrations, import, and backup code in an in-memory PGlite. `npm run test:local-db` runs the same database tests through the local database server. `npm run lint` and `npm run typecheck` run in CI on every pull request.
 
 Why the app is built this way: [DESIGN.md](DESIGN.md).
 
@@ -241,6 +241,18 @@ Browser storage can be cleared, and it doesn't move between computers. Use **Exp
 The app asks the browser for persistent storage, so your data isn't evicted when disk space runs low. That doesn't protect you from clearing site data yourself.
 
 In Chrome and Edge, **Auto-Save** keeps a backup file up to date on disk. Click it once and pick a file. The app rewrites that file after every change. After a browser restart, the button shows **Reconnect**. Click it once to allow writing again. To restore from that file, use **Restore Backup**.
+
+## Keep your data in a folder
+
+On a computer, you can keep the database in a folder you own instead of in the browser. It survives clearing browser data, every browser on that computer sees the same circles, and `psql` or any Postgres tool can open it. Install Node.js 22.18 or later, then run:
+
+```bash
+npx @lizmstanley/cbc-local-db
+```
+
+Leave it running. It prints an address and a token. On the Help tab, under **Where your data lives**, choose **Local database server**, enter both, and click **Switch**. Keep **Copy my circles** checked the first time. It works in Chrome, Edge, and Firefox; Safari blocks the page from reaching it. In-browser storage stays the default. Options and the `psql` command: [apps/cbc-local-db/README.md](apps/cbc-local-db/README.md).
+
+From a clone, `npm run cbc-db` starts the same server, with the same flags after `--`.
 
 ## Questions and ideas
 
@@ -279,6 +291,7 @@ birdspotter/
 │   │   │   │   ├── personStatusHistory.ts   # Starting status history row for people added with none
 │   │   │   │   ├── legacySingleCircle.ts    # One-time move from the first single-circle format
 │   │   │   │   ├── pgliteDb.ts      # Browser setup: IndexedDB storage and bundled migrations
+│   │   │   │   ├── httpDbClient.ts, openCbcDb.ts   # The local database server's client, and the choice between the two
 │   │   │   │   └── *.integration.test.ts    # Real PGlite, in memory
 │   │   │   ├── services/            # eBird, Audubon, KML parsing, import checks
 │   │   │   ├── hooks/               # App state and actions
@@ -287,6 +300,7 @@ birdspotter/
 │   │   │   └── main.tsx
 │   │   ├── index.html
 │   │   └── package.json
+│   ├── cbc-local-db/                # Optional local database server for the circle manager, published to npm as @lizmstanley/cbc-local-db
 │   ├── birdspotter/                 # Birdspotter: its page, its code, and its manifest, icons, and service worker (public/), on the birding core only
 │   └── cbc-scout/                   # CBC Scout: its page (index.html), its code (src/), and its public/ files
 ├── site/                            # The home page and the CBC page: plain HTML, no script

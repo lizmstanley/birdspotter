@@ -2,6 +2,7 @@
   { "name": "app:birdspotter", "color": "1d76db", "description": "Birdspotter app (apps/birdspotter)" },
   { "name": "app:cbc-scout", "color": "0e8a16", "description": "CBC Scout app (apps/cbc-scout)" },
   { "name": "app:cbc-manager", "color": "5319e7", "description": "Circle manager app (apps/cbc-manager)" },
+  { "name": "app:cbc-local-db", "color": "006b75", "description": "Local database server (apps/cbc-local-db)" },
   { "name": "pkg:birding-core", "color": "b60205", "description": "Shared birding core (packages/birding-core)" },
   { "name": "area:site", "color": "c5def5", "description": "Static site pages (site)" },
   { "name": "area:ci", "color": "5f6b7a", "description": "Workflows and GitHub config (.github)" },

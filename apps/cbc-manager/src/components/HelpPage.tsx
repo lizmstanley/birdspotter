@@ -5,20 +5,30 @@ import {
   isSendableEbirdKey,
   UNSENDABLE_KEY_TEXT,
 } from '@birdspotter/birding-core/ebird.ts';
+import type { CbcDb } from '../db/cbcDb';
+import type { DataStore } from '../services/dataStore';
 import { CBC_SCOUT_URL, BIRDSPOTTER_URL } from '../services/shareApp.ts';
+import type { ConfirmDialogConfig } from './ConfirmDialog';
+import { DataStoreSettings } from './DataStoreSettings';
 
 export const DISCUSSIONS_URL = 'https://github.com/lizmstanley/birdspotter/discussions';
 // The privacy page sits at the site root, two folders above cbc/manager/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
+const SERVER_COMMAND = 'npx @lizmstanley/cbc-local-db';
 
 interface Props {
   /** The saved eBird API key, or empty. */
   ebirdApiKey: string;
   /** Saves the key for every circle; an empty string removes it. */
   onSaveEbirdKey: (key: string) => void;
+  /** Where the data lives on this page load. */
+  dataStore: DataStore;
+  /** The database opened from `dataStore`. */
+  db: CbcDb;
+  confirm: (config: ConfirmDialogConfig) => void;
 }
 
-export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
+export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }: Props) {
   const [draftKey, setDraftKey] = useState(ebirdApiKey);
   const [isUnsendable, setIsUnsendable] = useState(false);
   const isChanged = draftKey.trim() !== ebirdApiKey;
@@ -28,7 +38,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
       <div className="card">
         <h2>API Keys &amp; Setup Guide</h2>
         <p className="muted">
-          CBC Circle Manager runs 100% inside your browser with no central server. Only{' '}
+          CBC Circle Manager runs on your computer with no central server. Only{' '}
           <strong>one free API key</strong> (eBird) is needed to load live hotspots and recent
           sightings.
         </p>
@@ -139,19 +149,48 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
       </div>
 
       <div className="card">
-        <h3>3. Privacy, Local Storage &amp; Backups</h3>
+        <h3>3. Where Your Data Lives, Privacy &amp; Backups</h3>
         <ul className="help-list">
           <li>
-            <strong>Zero server storage:</strong> Your volunteer roster, notes, and favorite
-            circles are stored in a local PostgreSQL database (PGlite) inside your browser&apos;s
-            IndexedDB.
+            <strong>Zero server storage:</strong> Your volunteer roster, notes, and favorite circles stay on
+            your computer, in a local PostgreSQL database (PGlite). No outside server ever gets them.
           </li>
           <li>
-            <strong>Back up regularly:</strong> Because browser data can be cleared if you wipe site
-            storage or switch laptops, use <strong>Export Backup</strong> in the top bar after
-            importing or updating your roster.
+            <strong>In this browser (the default):</strong> the database sits in this browser&apos;s
+            IndexedDB. Clearing site data, or moving to another browser or laptop, leaves it behind.
+          </li>
+          <li>
+            <strong>Local database server:</strong> the database sits in a folder on your computer,{' '}
+            <code>cbc-local-db</code> in your home folder. It survives clearing browser data and reinstalling
+            the app, and every browser on this computer sees the same data. To start it, install{' '}
+            <a href="https://nodejs.org" target="_blank" rel="noreferrer">
+              Node.js
+            </a>{' '}
+            22.18 or later, open a terminal, and run <code>{SERVER_COMMAND}</code>. Leave the terminal open
+            while you use the app. It prints an address and a token: choose{' '}
+            <strong>Local database server</strong> below, enter both, keep <strong>Copy my circles</strong>{' '}
+            checked the first time, and click <strong>Switch</strong>. Chrome and Edge ask whether this site may
+            reach devices on your local network, and Firefox may ask too: allow it. Safari blocks a web page from
+            reaching the server, so use Chrome, Edge, or Firefox. Switching turns Auto-Save off, because its file
+            holds the data from where you were; turn it on again and pick a file.
+          </li>
+          <li>
+            <strong>psql and other Postgres tools:</strong> while the server runs, connect with{' '}
+            <code>psql postgresql://postgres@127.0.0.1:5481/postgres</code>, or enter that address in a tool
+            such as DBeaver or pgAdmin. Changes there show in the app after a reload. While a transaction you
+            began there is open, the app waits for it; end it with <code>COMMIT</code> or{' '}
+            <code>ROLLBACK</code>.
+          </li>
+          <li>
+            <strong>Server not running:</strong> the app says so instead of showing the copy in this browser.
+            Start the server and reload, or switch back to <strong>In this browser</strong>.
+          </li>
+          <li>
+            <strong>Back up regularly:</strong> use <strong>Export Backup</strong> in the top bar after
+            importing or updating your roster. A backup also moves your circles to another computer.
           </li>
         </ul>
+        <DataStoreSettings current={dataStore} currentDb={db} confirm={confirm} />
       </div>
 
       <div className="card">
