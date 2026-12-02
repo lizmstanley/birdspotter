@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CbcDb } from '../db/cbcDb';
-import type { PersonHistory } from '../db/pgliteDb';
+import type { PersonHistory, PersonNote } from '../db/pgliteDb';
 import { describeError } from '../services/describeError';
 import { PersonDetailsForm, TRAVEL_LABELS } from './PersonDetailsForm';
 import { PersonEmails } from './PersonEmails';
+import { NoteForm, NotesByAuthor } from './PersonNotes';
 import { ROSTER_STATUS_LABELS, RosterStatusForm } from './RosterStatusForm';
 
 interface Props {
@@ -14,7 +15,8 @@ interface Props {
   onChanged: () => void;
 }
 
-type OpenForm = 'details' | 'status' | null;
+/** A note form holds the note being edited, or null for a new note. */
+type OpenForm = { kind: 'details' } | { kind: 'status' } | { kind: 'note'; note: PersonNote | null } | null;
 
 export function countingSince(firstYear: number | null, seasonsCounted: number): string {
   if (!firstYear) return 'No seasons on record';
@@ -74,6 +76,16 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
     if (await change(task)) setOpenForm(null);
   }
 
+  function togglePin(note: PersonNote): void {
+    const { id, ...fields } = note;
+    void change(() => db.updateNote(personId, id, { ...fields, is_pinned: !note.is_pinned }));
+  }
+
+  const noteForm = openForm?.kind === 'note' ? openForm : null;
+  const editingNote = noteForm?.note ?? null;
+  // One form at a time: a note action while a form is open would drop its typing or undo a pin it holds.
+  const areNoteActionsDisabled = isSaving || openForm !== null;
+
   // Same rule as seasons_counted in v_current_assignments: confirmed with an area, before this season.
   const currentYear = history?.person.current_year ?? Infinity;
   const pastCounted =
@@ -118,15 +130,25 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
 
             {openForm === null && (
               <div className="row-actions person-actions">
-                <button type="button" className="btn-subtle" disabled={isSaving} onClick={() => setOpenForm('details')}>
+                <button
+                  type="button"
+                  className="btn-subtle"
+                  disabled={isSaving}
+                  onClick={() => setOpenForm({ kind: 'details' })}
+                >
                   Edit Details
                 </button>
-                <button type="button" className="btn-subtle" disabled={isSaving} onClick={() => setOpenForm('status')}>
+                <button
+                  type="button"
+                  className="btn-subtle"
+                  disabled={isSaving}
+                  onClick={() => setOpenForm({ kind: 'status' })}
+                >
                   Change Status
                 </button>
               </div>
             )}
-            {openForm === 'details' && (
+            {openForm?.kind === 'details' && (
               <PersonDetailsForm
                 person={history.person}
                 isSaving={isSaving}
@@ -134,7 +156,7 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                 onCancel={() => setOpenForm(null)}
               />
             )}
-            {openForm === 'status' && (
+            {openForm?.kind === 'status' && (
               <RosterStatusForm
                 currentStatus={history.person.roster_status}
                 isSaving={isSaving}
@@ -162,6 +184,44 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                 </li>
               ))}
             </ul>
+
+            <h3>Notes</h3>
+            <div className="person-notes">
+              <NotesByAuthor
+                notes={history.person_notes}
+                areActionsDisabled={areNoteActionsDisabled}
+                onEdit={(note) => setOpenForm({ kind: 'note', note })}
+                onTogglePin={togglePin}
+              />
+            </div>
+            {noteForm && (
+              <NoteForm
+                // A new key per note gives each note a fresh form.
+                key={editingNote?.id ?? 'new'}
+                note={editingNote}
+                seasons={history.person.circle_seasons}
+                isSaving={isSaving}
+                onSave={(note) =>
+                  changeFromForm(() =>
+                    editingNote ? db.updateNote(personId, editingNote.id, note) : db.addNote(personId, note)
+                  )
+                }
+                onDelete={editingNote ? () => changeFromForm(() => db.deleteNote(personId, editingNote.id)) : undefined}
+                onCancel={() => setOpenForm(null)}
+              />
+            )}
+            {openForm === null && (
+              <div className="row-actions person-actions">
+                <button
+                  type="button"
+                  className="btn-subtle"
+                  disabled={isSaving}
+                  onClick={() => setOpenForm({ kind: 'note', note: null })}
+                >
+                  Add Note
+                </button>
+              </div>
+            )}
 
             <h3>Seasons</h3>
             <table>
@@ -201,7 +261,14 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                         )}
                       </td>
                       <td>{s.rsvp_status}</td>
-                      <td className="notes-cell">{s.notes.length > 0 ? s.notes.join(' | ') : '—'}</td>
+                      <td className="notes-cell">
+                        <NotesByAuthor
+                          notes={s.notes}
+                          areActionsDisabled={areNoteActionsDisabled}
+                          onEdit={(note) => setOpenForm({ kind: 'note', note })}
+                          onTogglePin={togglePin}
+                        />
+                      </td>
                     </tr>
                   ))
                 )}

@@ -24,7 +24,7 @@ function blankToNull(text: string | null): string | null {
 }
 
 /** @throws PersonNotFoundError */
-async function circleOf(tx: Queryable, personId: number): Promise<string> {
+export async function circleOf(tx: Queryable, personId: number): Promise<string> {
   const res = await tx.query<{ circle_code: string }>('SELECT circle_code FROM public.people WHERE id = $1', [personId]);
   const row = res.rows[0];
   if (!row) throw new PersonNotFoundError(personId);

@@ -154,11 +154,11 @@ async function upsertParticipation(
 async function addNoteOnce(tx: Queryable, target: ImportTarget, areaCode: string | null, body: string): Promise<void> {
   // Importing the same file again must not repeat the note.
   await tx.query(
-    `INSERT INTO public.notes (circle_code, person_id, area_code, count_year, category, body, is_pinned)
-     SELECT $1, $2, $3::TEXT, $4::SMALLINT, 'general', $5::TEXT, FALSE
+    `INSERT INTO public.notes (circle_code, person_id, area_code, count_year, author, category, body, is_pinned)
+     SELECT $1, $2, $3::TEXT, $4::SMALLINT, 'compiler', 'general', $5::TEXT, FALSE
      WHERE NOT EXISTS (
        SELECT 1 FROM public.notes
-       WHERE circle_code = $1 AND person_id = $2 AND count_year = $4::SMALLINT AND body = $5::TEXT
+       WHERE circle_code = $1 AND person_id = $2 AND count_year = $4::SMALLINT AND author = 'compiler' AND body = $5::TEXT
      )`,
     [target.circleCode, target.personId, areaCode, target.currentYear, body]
   );

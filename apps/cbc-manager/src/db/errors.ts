@@ -321,3 +321,37 @@ export class PrimaryEmailRemovalError extends Error {
     this.name = 'PrimaryEmailRemovalError';
   }
 }
+
+export class NoteBodyRequiredError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('notes: a note needs some text.');
+    this.personId = personId;
+    this.name = 'NoteBodyRequiredError';
+  }
+}
+
+export class NoteSeasonNotFoundError extends Error {
+  readonly personId: number;
+  readonly countYear: number;
+
+  constructor(personId: number, countYear: number) {
+    super("notes: that season is not one of this circle's seasons.");
+    this.personId = personId;
+    this.countYear = countYear;
+    this.name = 'NoteSeasonNotFoundError';
+  }
+}
+
+export class NoteNotFoundError extends Error {
+  readonly personId: number;
+  readonly noteId: number;
+
+  constructor(personId: number, noteId: number) {
+    super('notes: that note is no longer on this person. Close the person and open them again.');
+    this.personId = personId;
+    this.noteId = noteId;
+    this.name = 'NoteNotFoundError';
+  }
+}

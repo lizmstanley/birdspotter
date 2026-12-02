@@ -61,6 +61,24 @@ export interface RosterStatusChange {
   readonly changed_on: string | null;
 }
 
+export type NoteAuthor = 'counter' | 'compiler';
+
+export type NoteCategory = 'general' | 'coordination' | 'warning' | 'future_compiler';
+
+/** A note about one person. With a season it is a season note, without one a person note. */
+export interface PersonNote {
+  readonly id: number;
+  readonly count_year: number | null;
+  /** counter: the counter's own words about themself. compiler: the compiler's. */
+  readonly author: NoteAuthor;
+  readonly category: NoteCategory;
+  readonly body: string;
+  readonly is_pinned: boolean;
+}
+
+/** The note fields the compiler sets. The body is trimmed and required. */
+export type PersonNoteInput = Omit<PersonNote, 'id'>;
+
 export interface PersonHistory {
   person: {
     id: number;
@@ -72,6 +90,8 @@ export interface PersonHistory {
     travel_preference: TravelPreference | null;
     first_year_participated: number | null;
     current_year: number | null;
+    /** The circle's seasons, newest first */
+    circle_seasons: number[];
   };
   emails: Array<{
     id: number;
@@ -92,8 +112,11 @@ export interface PersonHistory {
     areas: Array<{ area_code: string; is_area_leader: boolean }>;
     counter_type: string | null;
     preferred_area_codes: string[] | null;
-    notes: string[];
+    /** Pinned first, then oldest first */
+    notes: PersonNote[];
   }>;
+  /** Notes with no season, pinned first, then oldest first */
+  person_notes: PersonNote[];
 }
 
 export interface OpenAreaRow {
