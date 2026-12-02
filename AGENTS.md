@@ -38,7 +38,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 ## Birding core rules
 
-- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager uses and CBC Scout may import. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
+- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
 - An app passes in a `BirdingApp` (name, per-app storage keys), a region test, a pinned query, and the search radius around the person when nothing is pinned. eBird fetchers take the radius as a required argument.
 - `package.json` exports every file by path (`"./*": "./src/*"`). No index file.
 - Help takes app sections as children. `SettingsForm` takes app controls. Privacy page address comes from each app's `BASE_URL`.
@@ -106,6 +106,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
   - Payload goes after `#`, never to a server.
   - Shape change bumps `AREA_LINK_FORMAT_VERSION`. Scout rejects unknown versions with `UnsupportedAreaLinkVersionError`.
   - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 and 2 readers stay.
+  - Circles found by search sit in the same `cbc_scout_areas` list as `{ circle }` objects, checked by `storedCircleOrNull`. A shape change keeps a reader for the old shape.
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
@@ -134,7 +135,6 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **Privacy page** (`site/privacy/index.html`).
   - A change to what Birdspotter or CBC Scout sends off the phone or keeps updates, in the same PR: the page, its "Last changed" date, and the core Help's "What stays on the phone".
   - `site/privacyPage.test.ts` catches only literal outside hosts in phone app folders, the core, and the manager's exported files. It misses transitive imports, MapLibre and OpenFreeMap links, and new data sent to a known host. Check those by hand.
-  - The scan skips core files in `NOT_IN_PHONE_APPS`, and a test fails when phone app code imports one. A phone app that imports one takes it off that list and names its hosts on the page.
 - **Install screenshots.** Retake with `npm run screenshots` when a change visibly alters a screen they show. 1080x1920 PNG, no alpha, `form_factor: "narrow"`. Sample data lives in `scripts/screenshots/sampleData.ts`.
 - **No real data in git.** `.gitignore` top block excludes roster spreadsheets and backup JSON. Use made-up people in tests and samples.
 

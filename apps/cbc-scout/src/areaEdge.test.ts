@@ -6,7 +6,7 @@ import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95 with a 7.5-mile radius; its area spans -93.3 to -93.2 and 44.9 to 45.
 const area = areaData();
-const circle = countCircle(area);
+const circle = countCircle(area.circleCenter);
 const METERS_PER_DEGREE_LAT = 111_320;
 
 test('measures to the nearest side of the area outline', () => {

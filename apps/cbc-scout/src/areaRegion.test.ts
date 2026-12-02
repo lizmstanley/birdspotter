@@ -14,7 +14,7 @@ import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95; its area spans -93.3 to -93.2 and 44.9 to 45.
 const area = areaData();
-const circle = countCircle(area);
+const circle = countCircle(area.circleCenter);
 const nearOutside = { lng: -93.25, lat: 45.03 };
 
 test('a place inside the area outline is in the area, one just outside it is not', () => {
@@ -41,7 +41,7 @@ test('for a line outline, places in the circle count as in the area', () => {
 });
 
 test('the query is the whole count circle', () => {
-  assert.deepEqual(countCircleQuery(area), { center: area.circleCenter, radiusMiles: 7.5 });
+  assert.deepEqual(countCircleQuery(area.circleCenter), { center: area.circleCenter, radiusMiles: 7.5 });
 });
 
 function report(locId: string, place: { readonly lng: number; readonly lat: number }): EbirdObservation {

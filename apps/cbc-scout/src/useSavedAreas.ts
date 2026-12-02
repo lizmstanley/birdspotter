@@ -9,8 +9,10 @@ import {
   activeSavedArea,
   withActiveArea,
   withArea,
+  withCircle,
   withoutArea,
   writeSavedAreas,
+  type FoundCircle,
   type SavedAreas,
 } from './savedAreas.ts';
 
@@ -21,7 +23,7 @@ interface SavedAreasOptions {
   readonly storage: KeyValueStorage | null;
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
-  /** Runs after a load from any source makes its area the active one. */
+  /** Runs after a load from any source, or a found circle, makes its entry the active one. */
   readonly onLoad: () => void;
 }
 
@@ -62,11 +64,18 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
     activeArea: activeSavedArea(saved),
     loadAreaText,
     pickArea: (key: string) => keep(withActiveArea(saved, key)),
+    saveCircle: (circle: FoundCircle) => {
+      setError(null);
+      setNotice(null);
+      keep(withCircle(saved, circle));
+      onLoad();
+    },
     removeArea: (key: string) => {
+      const isArea = saved.areas.some((entry) => entry.key === key && entry.kind === 'area');
       keep(withoutArea(saved, key));
       const caches = browserCaches();
       // A map left by a blocked Cache API has no area to show it in, so the counter is not told.
-      if (caches) void deleteSavedMap(caches, key);
+      if (isArea && caches) void deleteSavedMap(caches, key);
     },
   };
 }

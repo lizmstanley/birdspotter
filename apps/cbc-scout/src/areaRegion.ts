@@ -6,14 +6,13 @@ import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import type { AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { CBC_CIRCLE_RADIUS_MILES } from '@birdspotter/cbc-manager/services/cbcCircle.ts';
 
-export function countCircle(area: AreaLinkData): Feature<Polygon> {
-  const [lng, lat] = area.circleCenter;
+export function countCircle([lng, lat]: LngLat): Feature<Polygon> {
   return buildCirclePolygon(lng, lat, CBC_CIRCLE_RADIUS_MILES);
 }
 
-/** The whole count circle, so every place in the area is listed wherever the person stands. */
-export function countCircleQuery(area: AreaLinkData): NearbyQuery {
-  return { center: area.circleCenter, radiusMiles: CBC_CIRCLE_RADIUS_MILES };
+/** The whole count circle, so every place in it is listed wherever the person stands. */
+export function countCircleQuery(circleCenter: LngLat): NearbyQuery {
+  return { center: circleCenter, radiusMiles: CBC_CIRCLE_RADIUS_MILES };
 }
 
 /** @returns the middle of the outline's bounding box, and the distance from it to the outline's farthest point */

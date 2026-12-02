@@ -26,10 +26,11 @@ export interface Pause {
   readonly reason: PauseReason;
 }
 
-/** The area active when the count started. */
+/** The area or circle active when the count started. */
 export interface SessionArea {
   readonly name: string;
-  readonly code: string;
+  /** Null for a circle saved with no area. */
+  readonly code: string | null;
   readonly circleCode: string;
 }
 

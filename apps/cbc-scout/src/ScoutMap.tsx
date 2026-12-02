@@ -11,18 +11,16 @@ import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
-import type { AreaLinkData, AreaOutlineGeometry } from '@birdspotter/cbc-manager/services/areaLink.ts';
-import { areaName } from './areaName.ts';
+import type { AreaOutlineGeometry } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaPausePrompt, isCountArea, shouldPauseOnOutside, type PromptDismissal } from './areaPause.ts';
 import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
-import type { SessionArea } from './countSession.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { locationLine } from './locationLine.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures, setRouteShown } from './routeLayers.ts';
-import type { SavedArea } from './savedAreas.ts';
+import { entryCircleCenter, sessionAreaFor, type SavedEntry } from './savedAreas.ts';
 import { SessionPanel, STOP_QUESTION } from './SessionPanel.tsx';
 import { sessionStretches } from './sessionStretches.ts';
 import { holdCamera } from './stillCamera.ts';
@@ -67,9 +65,9 @@ function setSourceData(map: maplibregl.Map, sourceId: string, data: GeoJSON): vo
 }
 
 interface ScoutMapProps {
-  readonly area: AreaLinkData | null;
+  readonly active: SavedEntry | null;
   /** Searched for the area the count started in, which may no longer be the active one. */
-  readonly savedAreas: readonly SavedArea[];
+  readonly savedAreas: readonly SavedEntry[];
   readonly live: LiveLocation;
   /** The eBird data the lists show, kept to the area as they keep it. */
   readonly data: NearbyData;
@@ -92,10 +90,10 @@ interface ScoutMapProps {
 
 /**
  * Shows the area's circle and outline, zoomed to the outline, the person's live location, the count's route, and the
- * eBird places; with no area, the start view, the location, the route, and the places.
+ * eBird places. A circle with no area shows zoomed to the circle; with neither, the map shows the start view.
  */
 export function ScoutMap({
-  area,
+  active,
   savedAreas,
   live,
   data,
@@ -113,7 +111,9 @@ export function ScoutMap({
   lists,
 }: ScoutMapProps) {
   const [ready, setReady] = useState<ReadyMap | null>(null);
-  const circle = useMemo(() => (area ? countCircle(area) : null), [area]);
+  const area = active?.kind === 'area' ? active.data : null;
+  const circleCenter = active ? entryCircleCenter(active) : null;
+  const circle = useMemo(() => (circleCenter ? countCircle(circleCenter) : null), [circleCenter]);
   const locationControl = ready?.locationControl ?? null;
   const count = useCountSession({ control: locationControl, storage, setError });
   const isInCountArea = isCountArea(count.session, area);
@@ -133,9 +133,7 @@ export function ScoutMap({
   const prompt = areaPausePrompt(count.session, countAreaStatus, dismissed);
   const line = locationLine(live, area, circle, settled);
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
-  const sessionArea: SessionArea | null = area
-    ? { name: areaName(area), code: area.areaCode, circleCode: area.circleCode }
-    : null;
+  const sessionArea = active ? sessionAreaFor(active) : null;
 
   function dismissPrompt(): void {
     const pauseStart = count.session?.pauses.at(-1)?.start;
@@ -170,7 +168,8 @@ export function ScoutMap({
     if (!readyMap) return;
     setSourceData(readyMap, CIRCLE_SOURCE, circle ?? NOTHING);
     setSourceData(readyMap, AREA_SOURCE, area?.outline ?? NOTHING);
-    if (area) readyMap.fitBounds(outlineBounds(area.outline), { padding: FIT_PADDING_PX });
+    const shown = area?.outline ?? circle?.geometry;
+    if (shown) readyMap.fitBounds(outlineBounds(shown), { padding: FIT_PADDING_PX });
     else showStartView(readyMap);
   }, [readyMap, area, circle]);
 

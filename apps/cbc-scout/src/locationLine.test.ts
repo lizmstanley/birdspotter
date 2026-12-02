@@ -7,7 +7,7 @@ import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95; its area spans -93.3 to -93.2 and 44.9 to 45.
 const area = areaData();
-const circle = countCircle(area);
+const circle = countCircle(area.circleCenter);
 const routeArea = areaData({
   outline: {
     type: 'LineString',
@@ -30,7 +30,7 @@ test('reads inside, with its text, in the area before a fix settles', () => {
 });
 
 test('reads inside in the circle of a route area', () => {
-  assert.equal(locationLine(trackingAt(-93.25, 44.95), routeArea, countCircle(routeArea), null)?.tone, 'inside');
+  assert.equal(locationLine(trackingAt(-93.25, 44.95), routeArea, countCircle(routeArea.circleCenter), null)?.tone, 'inside');
 });
 
 test('reads outside outside the area and outside the circle', () => {
