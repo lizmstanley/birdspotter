@@ -193,6 +193,16 @@ test('the restore count leaves out season records whose person is not in the bac
   assert.deepEqual(counts, { people: 2, participations: 1, circles: 1 });
 });
 
+test('the restore count leaves out a second season record for the same person and year', async () => {
+  const { db } = await seededDb();
+  const backup = JSON.parse(await db.exportJsonBackup());
+  backup.participations.push({ ...backup.participations[0], id: -1 });
+
+  const counts = await db.importJsonBackup(JSON.stringify(backup));
+
+  assert.deepEqual(counts, { people: 2, participations: 2, circles: 1 });
+});
+
 test('an older backup without area flags keeps the flags already in the app', async () => {
   const { db } = await seededDb();
   const backup = JSON.parse(await db.exportJsonBackup());

@@ -1,9 +1,9 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
 import { isPlainEmail } from '../services/plainEmail.ts';
 import { computeSortOrder } from './areas.ts';
 import { BackupFormatError } from './errors.ts';
 import { deleteRosterRows } from './roster.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 
 type BackupRow = Record<string, unknown>;
 
@@ -45,7 +45,7 @@ function parseBackup(jsonText: string): Partial<Record<BackupTable, BackupRow[]>
 }
 
 async function restoreAreaResults(
-  tx: Transaction,
+  tx: Queryable,
   areaResults: Array<Record<string, unknown>> | undefined,
   areas: Array<Record<string, unknown>>
 ): Promise<void> {
@@ -75,7 +75,7 @@ function optionalBoolean(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
 }
 
-export async function exportJsonBackup(db: PGlite): Promise<string> {
+export async function exportJsonBackup(db: DbClient): Promise<string> {
   const [circles, areas, people, emails, years, participations, notes, boundaries, areaResults, parties] = await Promise.all([
     db.query('SELECT * FROM public.saved_circles ORDER BY name'),
     db.query('SELECT * FROM public.areas ORDER BY circle_code, sort_order, code'),
@@ -107,7 +107,7 @@ export async function exportJsonBackup(db: PGlite): Promise<string> {
   );
 }
 
-async function restoreCircles(tx: Transaction, circles: readonly BackupRow[]): Promise<number> {
+async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Promise<number> {
   let restored = 0;
   for (const c of circles) {
     const code = String(c.code ?? '').trim().toUpperCase();
@@ -154,7 +154,7 @@ async function restoreCircles(tx: Transaction, circles: readonly BackupRow[]): P
   return restored;
 }
 
-async function restoreCountYears(tx: Transaction, years: readonly BackupRow[]): Promise<void> {
+async function restoreCountYears(tx: Queryable, years: readonly BackupRow[]): Promise<void> {
   for (const y of years) {
     await tx.query(
       `INSERT INTO public.count_years (circle_code, year, count_date, is_current, compiler_notes)
@@ -173,7 +173,7 @@ async function restoreCountYears(tx: Transaction, years: readonly BackupRow[]): 
   }
 }
 
-async function restoreAreas(tx: Transaction, areas: readonly BackupRow[]): Promise<void> {
+async function restoreAreas(tx: Queryable, areas: readonly BackupRow[]): Promise<void> {
   for (const a of areas) {
     await tx.query(
       `INSERT INTO public.areas (
@@ -222,7 +222,7 @@ async function restoreAreas(tx: Transaction, areas: readonly BackupRow[]): Promi
 }
 
 /** @returns a map from each person's id in the backup to their new id. */
-async function restorePeople(tx: Transaction, people: readonly BackupRow[]): Promise<Map<number, number>> {
+async function restorePeople(tx: Queryable, people: readonly BackupRow[]): Promise<Map<number, number>> {
   const idMap = new Map<number, number>();
   for (const p of people) {
     const res = await tx.query<{ id: number }>(
@@ -248,7 +248,7 @@ async function restorePeople(tx: Transaction, people: readonly BackupRow[]): Pro
 }
 
 async function restoreEmails(
-  tx: Transaction,
+  tx: Queryable,
   emails: readonly BackupRow[],
   idMap: ReadonlyMap<number, number>
 ): Promise<void> {
@@ -279,7 +279,7 @@ async function restoreEmails(
 
 /** @returns the number of participations inserted. */
 async function restoreParticipations(
-  tx: Transaction,
+  tx: Queryable,
   participations: readonly BackupRow[],
   idMap: ReadonlyMap<number, number>
 ): Promise<number> {
@@ -297,7 +297,8 @@ async function restoreParticipations(
           $1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $6, $7, $8, $9, $10,
           $11::text[], $12, $13, $14::timestamptz, $15::timestamptz, $16::jsonb
        )
-       ON CONFLICT (circle_code, count_year, person_id) DO NOTHING`,
+       ON CONFLICT (circle_code, count_year, person_id) DO NOTHING
+       RETURNING id`,
       [
         String(pt.circle_code),
         Number(pt.count_year),
@@ -317,13 +318,13 @@ async function restoreParticipations(
         pt.raw_form_response == null ? null : JSON.stringify(pt.raw_form_response),
       ]
     );
-    restored += inserted.affectedRows ?? 0;
+    restored += inserted.rows.length;
   }
   return restored;
 }
 
 async function restoreNotes(
-  tx: Transaction,
+  tx: Queryable,
   notes: readonly BackupRow[],
   idMap: ReadonlyMap<number, number>
 ): Promise<void> {
@@ -346,7 +347,7 @@ async function restoreNotes(
   }
 }
 
-async function restoreParties(tx: Transaction, parties: readonly BackupRow[]): Promise<void> {
+async function restoreParties(tx: Queryable, parties: readonly BackupRow[]): Promise<void> {
   for (const p of parties) {
     await tx.query(
       `INSERT INTO public.parties (
@@ -373,7 +374,7 @@ async function restoreParties(tx: Transaction, parties: readonly BackupRow[]): P
   }
 }
 
-async function restoreBoundaries(tx: Transaction, boundaries: readonly BackupRow[]): Promise<void> {
+async function restoreBoundaries(tx: Queryable, boundaries: readonly BackupRow[]): Promise<void> {
   for (const b of boundaries) {
     await tx.query(
       `INSERT INTO public.circle_boundaries (circle_code, area_code, sort_order, label, geometry_geojson)
@@ -392,7 +393,7 @@ async function restoreBoundaries(tx: Transaction, boundaries: readonly BackupRow
   }
 }
 
-export async function importJsonBackup(db: PGlite, jsonText: string): Promise<{ people: number; participations: number; circles: number }> {
+export async function importJsonBackup(db: DbClient, jsonText: string): Promise<{ people: number; participations: number; circles: number }> {
   const data = parseBackup(jsonText);
   const areas = data.areas ?? [];
 

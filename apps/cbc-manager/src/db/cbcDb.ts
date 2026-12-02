@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite';
+import type { DbClient } from './queryable.ts';
 import * as areas from './areas.ts';
 import * as backup from './backup.ts';
 import * as circles from './circles.ts';
@@ -28,13 +28,13 @@ import type {
 } from './types.ts';
 
 export class CbcDb {
-  private client: PGlite | null = null;
+  private client: DbClient | null = null;
   private initPromise: Promise<void> | null = null;
-  private readonly openClient: () => Promise<PGlite>;
+  private readonly openClient: () => Promise<DbClient>;
   private readonly migrations: readonly Migration[];
   private readonly viewsSql: string;
 
-  constructor(openClient: () => Promise<PGlite>, migrations: readonly Migration[], viewsSql: string) {
+  constructor(openClient: () => Promise<DbClient>, migrations: readonly Migration[], viewsSql: string) {
     this.openClient = openClient;
     this.migrations = migrations;
     this.viewsSql = viewsSql;
@@ -51,7 +51,7 @@ export class CbcDb {
     this.client = client;
   }
 
-  private get db(): PGlite {
+  private get db(): DbClient {
     if (!this.client) throw new DatabaseNotOpenError();
     return this.client;
   }

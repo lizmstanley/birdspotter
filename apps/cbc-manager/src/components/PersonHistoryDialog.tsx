@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { LocalCbcDb, PersonHistory } from '../db/pgliteDb';
+import type { CbcDb } from '../db/cbcDb';
+import type { PersonHistory } from '../db/pgliteDb';
 
 interface Props {
-  db: LocalCbcDb;
+  db: CbcDb;
   personId: number;
   onClose: () => void;
 }

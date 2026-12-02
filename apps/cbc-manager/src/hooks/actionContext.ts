@@ -1,10 +1,11 @@
-import type { LocalCbcDb, SavedCircle } from '../db/pgliteDb';
+import type { CbcDb } from '../db/cbcDb';
+import type { SavedCircle } from '../db/pgliteDb';
 import type { ConfirmDialogConfig } from '../components/ConfirmDialog';
 import { describeError } from '../services/describeError';
 import type { Flash, SetError } from './useNotices';
 
 export interface ActionContext {
-  db: LocalCbcDb;
+  db: CbcDb;
   activeCircle: SavedCircle | null;
   reload: () => Promise<void>;
   flash: Flash;

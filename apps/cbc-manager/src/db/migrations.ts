@@ -1,4 +1,3 @@
-import type { PGlite } from '@electric-sql/pglite';
 import {
   LegacyMigrationError,
   MigrationFileNameError,
@@ -6,7 +5,7 @@ import {
   SchemaTooNewError,
 } from './errors.ts';
 import { moveLegacyRoster, setAsideLegacySchema } from './legacySingleCircle.ts';
-import type { Queryable } from './queryable.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 
 export interface Migration {
   readonly version: number;
@@ -100,7 +99,7 @@ async function applyMigrations(
 }
 
 async function moveLegacyDatabase(
-  db: PGlite,
+  db: DbClient,
   migrations: readonly Migration[],
   viewsSql: string
 ): Promise<void> {
@@ -124,7 +123,7 @@ async function moveLegacyDatabase(
  * @throws LegacyMigrationError when a single-circle database cannot be moved
  */
 export async function migrate(
-  db: PGlite,
+  db: DbClient,
   migrations: readonly Migration[],
   viewsSql: string
 ): Promise<void> {

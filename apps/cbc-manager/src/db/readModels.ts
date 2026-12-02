@@ -1,4 +1,3 @@
-import type { PGlite } from '@electric-sql/pglite';
 import type {
   AssignmentRow,
   OpenAreaRow,
@@ -6,8 +5,9 @@ import type {
   PossibleOutreachRow,
   ReminderRow,
 } from './types.ts';
+import type { DbClient } from './queryable.ts';
 
-export async function getAssignments(db: PGlite, circleCode: string): Promise<AssignmentRow[]> {
+export async function getAssignments(db: DbClient, circleCode: string): Promise<AssignmentRow[]> {
   return (
     await db.query<AssignmentRow>(
       'SELECT * FROM public.v_current_assignments WHERE circle_code = $1',
@@ -16,7 +16,7 @@ export async function getAssignments(db: PGlite, circleCode: string): Promise<As
   ).rows;
 }
 
-export async function getPersonHistory(db: PGlite, personId: number): Promise<PersonHistory | null> {
+export async function getPersonHistory(db: DbClient, personId: number): Promise<PersonHistory | null> {
   const person = await db.query<PersonHistory['person']>(
     `SELECT pe.id, pe.full_name, pe.roster_status::TEXT AS roster_status, pe.experience_level, pe.phone,
             pe.first_year_participated, cy.year AS current_year
@@ -55,7 +55,7 @@ export async function getPersonHistory(db: PGlite, personId: number): Promise<Pe
   return { person: person.rows[0], emails: emails.rows, seasons: seasons.rows };
 }
 
-export async function getOpenAreas(db: PGlite, circleCode: string): Promise<OpenAreaRow[]> {
+export async function getOpenAreas(db: DbClient, circleCode: string): Promise<OpenAreaRow[]> {
   return (
     await db.query<OpenAreaRow>(
       'SELECT * FROM public.v_open_areas WHERE circle_code = $1',
@@ -64,7 +64,7 @@ export async function getOpenAreas(db: PGlite, circleCode: string): Promise<Open
   ).rows;
 }
 
-export async function getNeedsReminder(db: PGlite, circleCode: string): Promise<ReminderRow[]> {
+export async function getNeedsReminder(db: DbClient, circleCode: string): Promise<ReminderRow[]> {
   return (
     await db.query<ReminderRow>(
       'SELECT * FROM public.v_needs_reminder WHERE circle_code = $1',
@@ -73,7 +73,7 @@ export async function getNeedsReminder(db: PGlite, circleCode: string): Promise<
   ).rows;
 }
 
-export async function getPossibleOutreach(db: PGlite, circleCode: string): Promise<PossibleOutreachRow[]> {
+export async function getPossibleOutreach(db: DbClient, circleCode: string): Promise<PossibleOutreachRow[]> {
   return (
     await db.query<PossibleOutreachRow>(
       `SELECT circle_code, person_id, full_name, roster_status, reason, email, old_emails,

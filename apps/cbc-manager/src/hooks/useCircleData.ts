@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { CbcDb } from '../db/cbcDb';
 import type {
   AreaBoundaryRow,
   AreaOption,
   AreaPartyTotals,
   AssignmentRow,
-  LocalCbcDb,
   OpenAreaRow,
   Party,
   PossibleOutreachRow,
@@ -44,7 +44,7 @@ export function pickActiveCircle(circles: readonly SavedCircle[]): SavedCircle |
   return circles.find((c) => c.is_active) ?? circles[0] ?? null;
 }
 
-async function loadActiveCircleData(db: LocalCbcDb, code: string): Promise<ActiveCircleData> {
+async function loadActiveCircleData(db: CbcDb, code: string): Promise<ActiveCircleData> {
   const [assignments, openAreas, reminders, outreach, areas, areaBoundaries, parties, partyTotals, seasons] =
     await Promise.all([
       db.getAssignments(code),
@@ -71,7 +71,7 @@ async function loadActiveCircleData(db: LocalCbcDb, code: string): Promise<Activ
 }
 
 /** @param onSettled runs after every load, whether it worked or not */
-export function useCircleData(db: LocalCbcDb, setError: SetError, onSettled: () => void) {
+export function useCircleData(db: CbcDb, setError: SetError, onSettled: () => void) {
   const [savedCircles, setSavedCircles] = useState<SavedCircle[]>([]);
   const [data, setData] = useState<ActiveCircleData>(NO_CIRCLE_DATA);
   const [loading, setLoading] = useState(true);

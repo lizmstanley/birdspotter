@@ -1,8 +1,7 @@
-import type { PGlite } from '@electric-sql/pglite';
 import { countDateInSeason } from '../services/countDay.ts';
 import { seasonInPreparation } from '../services/season.ts';
 import { SeasonRolloverError } from './errors.ts';
-import type { Queryable } from './queryable.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 import type { RolloverOptions } from './types.ts';
 
 /** @returns the circle's current season, or the season in preparation when it has none yet */
@@ -29,7 +28,7 @@ export async function getSeasons(db: Queryable, circleCode: string): Promise<num
  * @throws SeasonRolloverError when the circle has no current season or `newYear` is not after it
  */
 export async function rolloverSeason(
-  db: PGlite,
+  db: DbClient,
   circleCode: string,
   newYear: number,
   options: RolloverOptions

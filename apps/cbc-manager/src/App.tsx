@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { LocalCbcDb } from './db/pgliteDb';
+import type { CbcDb } from './db/cbcDb';
 import { AddCirclePanel } from './components/AddCirclePanel';
 import { AppHeader } from './components/AppHeader';
 import { CircleOverview } from './components/CircleOverview';
@@ -187,7 +188,7 @@ export function App() {
 }
 
 interface AppDialogsProps {
-  db: LocalCbcDb;
+  db: CbcDb;
   rollover: { circleCode: string; currentSeason: number; nextSeason: number } | null;
   onCloseRollover: () => void;
   onRollOver: ReturnType<typeof useSeasonActions>['rollOver'];

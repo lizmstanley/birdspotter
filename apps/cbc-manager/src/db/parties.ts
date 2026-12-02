@@ -1,7 +1,7 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { ensureArea } from './areas.ts';
 import { NoCurrentSeasonError } from './errors.ts';
 import type { AreaPartyTotals, Party } from './types.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 
 const PARTY_COLUMNS = `pt.party_id, pt.area_code,
        (EXTRACT(EPOCH FROM pt.start_time) * 1000)::FLOAT8 AS start_time,
@@ -12,7 +12,7 @@ const PARTY_COLUMNS = `pt.party_id, pt.area_code,
        pt.car_miles::FLOAT8 AS car_miles, pt.foot_miles::FLOAT8 AS foot_miles`;
 
 /** @returns the current season's parties, by area and then by start time */
-export async function getCurrentParties(db: PGlite, circleCode: string): Promise<Party[]> {
+export async function getCurrentParties(db: DbClient, circleCode: string): Promise<Party[]> {
   return (
     await db.query<Party>(
       `SELECT ${PARTY_COLUMNS}
@@ -26,7 +26,7 @@ export async function getCurrentParties(db: PGlite, circleCode: string): Promise
   ).rows;
 }
 
-export async function getCurrentPartyTotals(db: PGlite, circleCode: string): Promise<AreaPartyTotals[]> {
+export async function getCurrentPartyTotals(db: DbClient, circleCode: string): Promise<AreaPartyTotals[]> {
   return (
     await db.query<AreaPartyTotals>(
       `SELECT t.area, t.parties, t.participants, t.car_hours, t.foot_hours, t.feeder_hours, t.car_miles, t.foot_miles
@@ -42,7 +42,7 @@ export async function getCurrentPartyTotals(db: PGlite, circleCode: string): Pro
 
 /** Replaces the party with the same ID in `season`, keeping its route. */
 async function upsertParty(
-  tx: Transaction | PGlite,
+  tx: Queryable,
   circleCode: string,
   season: number,
   areaCode: string,
@@ -86,7 +86,7 @@ async function upsertParty(
  * The area is matched to the circle's areas ignoring case, and added when the circle has none by that code.
  * @throws NoCurrentSeasonError when the circle has no current season
  */
-export async function saveParty(db: PGlite, circleCode: string, party: Party): Promise<void> {
+export async function saveParty(db: DbClient, circleCode: string, party: Party): Promise<void> {
   await db.transaction(async (tx) => {
     const current = await tx.query<{ year: number }>(
       'SELECT year FROM public.count_years WHERE circle_code = $1 AND is_current',
@@ -103,11 +103,11 @@ export async function saveParty(db: PGlite, circleCode: string, party: Party): P
  * Saves the party in `season` of the circle.
  * The area must be one of the circle's areas and the season one of its seasons; the foreign keys refuse others.
  */
-export async function savePartyInSeason(db: PGlite, circleCode: string, season: number, party: Party): Promise<void> {
+export async function savePartyInSeason(db: DbClient, circleCode: string, season: number, party: Party): Promise<void> {
   await upsertParty(db, circleCode, season, party.area_code, party);
 }
 
-export async function deleteParty(db: PGlite, circleCode: string, partyId: string): Promise<void> {
+export async function deleteParty(db: DbClient, circleCode: string, partyId: string): Promise<void> {
   await db.query(
     `DELETE FROM public.parties pt
      USING public.count_years cy
