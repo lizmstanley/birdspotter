@@ -265,13 +265,16 @@ birdspotter/
 │   │   │   │   ├── 003_area_results_by_season.sql
 │   │   │   │   ├── 004_area_counter_note.sql
 │   │   │   │   ├── 005_parties.sql
-│   │   │   │   └── 006_party_routes.sql
+│   │   │   │   ├── 006_party_routes.sql
+│   │   │   │   ├── 007_circle_results_email.sql
+│   │   │   │   └── 008_person_group_email.sql
 │   │   │   └── views.sql            # Assignments, open areas, reminders, outreach, party effort (re-applied on every start)
 │   │   ├── src/
 │   │   │   ├── db/
 │   │   │   │   ├── migrations.ts    # Migration runner and file parsing
 │   │   │   │   ├── cbcDb.ts         # Database class the app uses
 │   │   │   │   ├── circles.ts, areas.ts, roster.ts, seasons.ts, parties.ts, readModels.ts, backup.ts   # Queries by concern
+│   │   │   │   ├── personEmails.ts  # Email checks and backfills for restore and the legacy move
 │   │   │   │   ├── legacySingleCircle.ts    # One-time move from the first single-circle format
 │   │   │   │   ├── pgliteDb.ts      # Browser setup: IndexedDB storage and bundled migrations
 │   │   │   │   └── *.integration.test.ts    # Real PGlite, in memory

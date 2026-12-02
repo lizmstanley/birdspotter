@@ -2,6 +2,7 @@ import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
 import { isPlainEmail } from '../services/plainEmail.ts';
 import { computeSortOrder } from './areas.ts';
 import { BackupFormatError } from './errors.ts';
+import { assertPeopleHaveEmail, backfillPrimaryEmails } from './personEmails.ts';
 import { deleteRosterRows } from './roster.ts';
 import type { DbClient, Queryable } from './queryable.ts';
 
@@ -225,6 +226,8 @@ async function restoreAreas(tx: Queryable, areas: readonly BackupRow[]): Promise
 async function restorePeople(tx: Queryable, people: readonly BackupRow[]): Promise<Map<number, number>> {
   const idMap = new Map<number, number>();
   for (const p of people) {
+    // A repeated id would send the first person's emails to the second and leave the first out of the email check.
+    if (idMap.has(Number(p.id))) throw new BackupFormatError('people');
     const res = await tx.query<{ id: number }>(
       `INSERT INTO public.people (
           circle_code, full_name, roster_status, experience_level, first_year_participated,
@@ -257,15 +260,16 @@ async function restoreEmails(
     if (!newPersonId) continue;
     await tx.query(
       `INSERT INTO public.person_emails (
-          circle_code, person_id, email, is_primary, on_current_list, in_audubon_list, is_bouncing, notes,
-          google_group_joined_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz)
+          circle_code, person_id, email, is_primary, is_group_email, on_current_list, in_audubon_list,
+          is_bouncing, notes, google_group_joined_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz)
        ON CONFLICT (circle_code, email) DO NOTHING`,
       [
         String(e.circle_code),
         newPersonId,
         String(e.email).toLowerCase(),
         Boolean(e.is_primary),
+        Boolean(e.is_group_email),
         // Older backups and the ETL name the current list after the Google Group it came from.
         Boolean(e.on_current_list ?? e.in_google_group),
         Boolean(e.in_audubon_list),
@@ -405,6 +409,9 @@ export async function importJsonBackup(db: DbClient, jsonText: string): Promise<
     await restoreParties(tx, data.parties ?? []);
     const idMap = await restorePeople(tx, data.people ?? []);
     await restoreEmails(tx, data.person_emails ?? [], idMap);
+    const restoredPersonIds = [...idMap.values()];
+    await assertPeopleHaveEmail(tx, restoredPersonIds);
+    await backfillPrimaryEmails(tx, restoredPersonIds);
     const participations = await restoreParticipations(tx, data.participations ?? [], idMap);
     await restoreNotes(tx, data.notes ?? [], idMap);
     await restoreBoundaries(tx, data.circle_boundaries ?? []);

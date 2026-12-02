@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { LegacyMigrationError, SchemaTooNewError } from './errors.ts';
+import { LegacyMigrationError, PeopleWithoutEmailError, SchemaTooNewError } from './errors.ts';
 import { dbOver, migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
 
 const versionsOf = (client: PGlite) =>
@@ -197,6 +197,84 @@ test('a single-circle database that cannot be moved keeps its old data', async (
 
   assert.equal(await scalar(client, `SELECT full_name FROM public.people`), 'Grace Hopper');
   assert.equal(await scalar(client, `SELECT to_regnamespace('legacy_single_circle') IS NULL`), true);
+});
+
+test('moving a single-circle database marks each only-listed email as the Google Group email', async () => {
+  const client = await openLegacyClient('active');
+
+  await dbOver(client).init();
+
+  assert.equal(await scalar(client, `SELECT is_group_email FROM public.person_emails`), true);
+});
+
+test('moving a single-circle database gives a person with no primary their first email as primary', async () => {
+  const client = await openLegacyClient('active');
+  await client.exec(`
+    INSERT INTO public.people (full_name, roster_status) VALUES ('Alan Turing', 'active');
+    INSERT INTO public.person_emails (person_id, email, is_primary, in_google_group)
+      VALUES (2, 'alan@example.com', FALSE, TRUE), (2, 'alan.alt@example.com', FALSE, TRUE);
+  `);
+
+  await dbOver(client).init();
+
+  const flags = await client.query<{ email: string; is_primary: boolean; is_group_email: boolean }>(
+    'SELECT email, is_primary, is_group_email FROM public.person_emails WHERE person_id = 2 ORDER BY id'
+  );
+  assert.deepEqual(
+    flags.rows.map((row) => [row.email, row.is_primary, row.is_group_email]),
+    [['alan@example.com', true, false], ['alan.alt@example.com', false, false]]
+  );
+});
+
+test('a single-circle database with a person who has no email is not moved and names them', async () => {
+  const client = await openLegacyClient('active');
+  await client.exec(`INSERT INTO public.people (full_name, roster_status) VALUES ('Alan Turing', 'active')`);
+
+  await assert.rejects(
+    dbOver(client).init(),
+    (err) =>
+      err instanceof LegacyMigrationError &&
+      err.cause instanceof PeopleWithoutEmailError &&
+      err.cause.fullNames.join() === 'Alan Turing'
+  );
+
+  assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM public.people`), 2);
+  assert.equal(await scalar(client, `SELECT to_regnamespace('legacy_single_circle') IS NULL`), true);
+});
+
+test('the group email migration marks only-listed emails and gives every person a primary', async () => {
+  const client = await openMemoryClient();
+  const groupEmailMigration = migrations.findIndex((m) => m.name === 'person_group_email');
+  await dbOver(client, migrations.slice(0, groupEmailMigration)).init();
+  await client.exec(`
+    INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES ('INBL', 'Bloomington', 39.1, -86.5);
+    INSERT INTO public.people (id, circle_code, full_name) VALUES (1, 'INBL', 'One Listed'), (2, 'INBL', 'Two Listed'), (3, 'INBL', 'No Primary');
+    INSERT INTO public.person_emails (id, circle_code, person_id, email, is_primary, on_current_list) VALUES
+      (10, 'INBL', 1, 'one@example.com', TRUE, FALSE),
+      (11, 'INBL', 1, 'one.list@example.com', FALSE, TRUE),
+      (12, 'INBL', 2, 'two@example.com', TRUE, TRUE),
+      (13, 'INBL', 2, 'two.alt@example.com', FALSE, TRUE),
+      (15, 'INBL', 3, 'three.alt@example.com', FALSE, FALSE),
+      (14, 'INBL', 3, 'three@example.com', FALSE, FALSE);
+  `);
+
+  await dbOver(client).init();
+
+  const flags = await client.query<{ email: string; is_primary: boolean; is_group_email: boolean }>(
+    'SELECT email, is_primary, is_group_email FROM public.person_emails ORDER BY id'
+  );
+  assert.deepEqual(flags.rows.map((row) => [row.email, row.is_primary, row.is_group_email]), [
+    ['one@example.com', true, false],
+    ['one.list@example.com', false, true],
+    ['two@example.com', true, false],
+    ['two.alt@example.com', false, false],
+    ['three@example.com', true, false],
+    ['three.alt@example.com', false, false],
+  ]);
+  await assert.rejects(
+    client.query(`UPDATE public.person_emails SET is_group_email = TRUE WHERE person_id = 2`),
+    /uq_person_group_email/
+  );
 });
 
 test('views alone can be re-applied to a current database', async () => {

@@ -1,3 +1,4 @@
+import { assertPeopleHaveEmail, backfillGroupEmails, backfillPrimaryEmails } from './personEmails.ts';
 import type { Queryable } from './queryable.ts';
 
 export async function setAsideLegacySchema(tx: Queryable): Promise<void> {
@@ -65,4 +66,10 @@ export async function moveLegacyRoster(tx: Queryable): Promise<void> {
 
   DROP SCHEMA legacy_single_circle CASCADE;
 `);
+
+  const people = await tx.query<{ id: number }>(`SELECT id FROM public.people WHERE circle_code = 'LEGACY'`);
+  const personIds = people.rows.map((row) => row.id);
+  await assertPeopleHaveEmail(tx, personIds);
+  await backfillGroupEmails(tx, personIds);
+  await backfillPrimaryEmails(tx, personIds);
 }

@@ -7,6 +7,7 @@ import {
   EbirdRequestError,
   EbirdUnreachableError,
 } from '@birdspotter/birding-core/errors.ts';
+import { LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
 import { AudubonRequestError, InvalidCoordinatesError } from './errors.ts';
 
 test('a failed eBird or Audubon request shows its HTTP status', () => {
@@ -47,4 +48,17 @@ test('a bad coordinate names the boundary it is in, when the boundary has a name
 test('any other error shows its message, and a non-error shows as text', () => {
   assert.equal(describeError(new TypeError('bad input')), 'bad input');
   assert.equal(describeError('plain text'), 'plain text');
+});
+
+test('people with no email are named, also when an older database could not be moved', () => {
+  const missing = new PeopleWithoutEmailError(['Bea Example', 'Zed Example']);
+  assert.equal(
+    describeError(missing),
+    'people: every person needs at least one email. No email: Bea Example, Zed Example.'
+  );
+  assert.equal(
+    describeError(new LegacyMigrationError(missing)),
+    'migrations: could not move your roster from the older database format. Nothing was changed. ' +
+      'people: every person needs at least one email. No email: Bea Example, Zed Example.'
+  );
 });

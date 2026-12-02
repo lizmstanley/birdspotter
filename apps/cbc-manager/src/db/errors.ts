@@ -128,3 +128,13 @@ export class NoCurrentSeasonError extends Error {
     this.name = 'NoCurrentSeasonError';
   }
 }
+
+export class PeopleWithoutEmailError extends Error {
+  readonly fullNames: readonly string[];
+
+  constructor(fullNames: readonly string[]) {
+    super('people: every person needs at least one email.');
+    this.fullNames = [...fullNames];
+    this.name = 'PeopleWithoutEmailError';
+  }
+}
