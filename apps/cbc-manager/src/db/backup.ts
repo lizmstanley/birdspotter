@@ -3,6 +3,7 @@ import { isPlainEmail } from '../services/plainEmail.ts';
 import { computeSortOrder } from './areas.ts';
 import { BackupFormatError } from './errors.ts';
 import { assertPeopleHaveEmail, backfillPrimaryEmails } from './personEmails.ts';
+import { recordStartingStatus } from './personStatusHistory.ts';
 import { deleteRosterRows } from './roster.ts';
 import type { DbClient, Queryable } from './queryable.ts';
 
@@ -13,8 +14,10 @@ const BACKUP_TABLES = [
   'count_years',
   'areas',
   'people',
+  'person_status_history',
   'person_emails',
   'participations',
+  'participation_companions',
   'notes',
   'circle_boundaries',
   'area_results',
@@ -77,13 +80,23 @@ function optionalBoolean(value: unknown): boolean | null {
 }
 
 export async function exportJsonBackup(db: DbClient): Promise<string> {
-  const [circles, areas, people, emails, years, participations, notes, boundaries, areaResults, parties] = await Promise.all([
+  const [
+    circles, areas, people, statusHistory, emails, years, participations, companions, notes, boundaries, areaResults, parties,
+  ] = await Promise.all([
     db.query('SELECT * FROM public.saved_circles ORDER BY name'),
     db.query('SELECT * FROM public.areas ORDER BY circle_code, sort_order, code'),
     db.query('SELECT * FROM public.people ORDER BY circle_code, id'),
+    db.query(
+      `SELECT id, circle_code, person_id, status, changed_on, reason, created_at
+       FROM public.person_status_history ORDER BY circle_code, person_id, id`
+    ),
     db.query('SELECT * FROM public.person_emails ORDER BY circle_code, id'),
     db.query('SELECT * FROM public.count_years ORDER BY circle_code, year'),
     db.query('SELECT * FROM public.participations ORDER BY circle_code, count_year, id'),
+    db.query(
+      `SELECT circle_code, count_year, participation_id, companion_participation_id
+       FROM public.participation_companions ORDER BY circle_code, count_year, participation_id, companion_participation_id`
+    ),
     db.query('SELECT * FROM public.notes ORDER BY circle_code, id'),
     db.query('SELECT * FROM public.circle_boundaries ORDER BY circle_code, sort_order, area_code'),
     db.query('SELECT * FROM public.area_results ORDER BY circle_code, count_year, area_code'),
@@ -96,8 +109,10 @@ export async function exportJsonBackup(db: DbClient): Promise<string> {
       areas: areas.rows,
       count_years: years.rows,
       people: people.rows,
+      person_status_history: statusHistory.rows,
       person_emails: emails.rows,
       participations: participations.rows,
+      participation_companions: companions.rows,
       notes: notes.rows,
       circle_boundaries: boundaries.rows,
       area_results: areaResults.rows,
@@ -231,8 +246,8 @@ async function restorePeople(tx: Queryable, people: readonly BackupRow[]): Promi
     const res = await tx.query<{ id: number }>(
       `INSERT INTO public.people (
           circle_code, full_name, roster_status, experience_level, first_year_participated,
-          prefers_hard_copy, mailing_address, phone
-       ) VALUES ($1, $2, $3::public.roster_status, $4, $5, $6, $7, $8)
+          prefers_hard_copy, mailing_address, phone, ebird_username, travel_preference
+       ) VALUES ($1, $2, $3::public.roster_status, $4, $5, $6, $7, $8, $9, $10::public.travel_preference)
        RETURNING id`,
       [
         String(p.circle_code),
@@ -243,11 +258,36 @@ async function restorePeople(tx: Queryable, people: readonly BackupRow[]): Promi
         Boolean(p.prefers_hard_copy),
         p.mailing_address ? String(p.mailing_address) : null,
         p.phone ? String(p.phone) : null,
+        p.ebird_username ? String(p.ebird_username) : null,
+        p.travel_preference ? String(p.travel_preference) : null,
       ]
     );
     idMap.set(Number(p.id), res.rows[0].id);
   }
   return idMap;
+}
+
+async function restoreStatusHistory(
+  tx: Queryable,
+  history: readonly BackupRow[],
+  idMap: ReadonlyMap<number, number>
+): Promise<void> {
+  for (const h of history) {
+    const newPersonId = idMap.get(Number(h.person_id));
+    if (!newPersonId) continue;
+    await tx.query(
+      `INSERT INTO public.person_status_history (circle_code, person_id, status, changed_on, reason, created_at)
+       VALUES ($1, $2, $3::public.roster_status, $4::DATE, $5, COALESCE($6::TIMESTAMPTZ, NOW()))`,
+      [
+        String(h.circle_code),
+        newPersonId,
+        String(h.status),
+        h.changed_on ? String(h.changed_on) : null,
+        h.reason ? String(h.reason) : null,
+        h.created_at ? String(h.created_at) : null,
+      ]
+    );
+  }
 }
 
 async function restoreEmails(
@@ -281,25 +321,34 @@ async function restoreEmails(
   }
 }
 
-/** @returns the number of participations inserted. */
+/** @returns the number inserted, and a map from each inserted participation's id in the backup to its new id. */
 async function restoreParticipations(
   tx: Queryable,
   participations: readonly BackupRow[],
   idMap: ReadonlyMap<number, number>
-): Promise<number> {
+): Promise<{ restored: number; participationIdMap: Map<number, number> }> {
+  const participationIdMap = new Map<number, number>();
+  const seenIds = new Set<number>();
   let restored = 0;
   for (const pt of participations) {
+    // A repeated id would link companions to the wrong participation.
+    if (pt.id != null) {
+      if (seenIds.has(Number(pt.id))) throw new BackupFormatError('participations');
+      seenIds.add(Number(pt.id));
+    }
     const newPersonId = idMap.get(Number(pt.person_id));
     if (!newPersonId) continue;
-    const inserted = await tx.query(
+    const inserted = await tx.query<{ id: number }>(
       `INSERT INTO public.participations (
           circle_code, count_year, person_id, rsvp_status, counter_type, assigned_area_code,
           is_area_leader, is_new_participant, companions, results_submitted,
           preferred_area_codes, willing_to_switch, submission_method,
-          results_submitted_at, form_submitted_at, raw_form_response
+          results_submitted_at, form_submitted_at, raw_form_response,
+          travel_preference, availability, available_from, available_to
        ) VALUES (
           $1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $6, $7, $8, $9, $10,
-          $11::text[], $12, $13, $14::timestamptz, $15::timestamptz, $16::jsonb
+          $11::text[], $12, $13, $14::timestamptz, $15::timestamptz, $16::jsonb,
+          $17::public.travel_preference, $18::public.availability, $19::TIME, $20::TIME
        )
        ON CONFLICT (circle_code, count_year, person_id) DO NOTHING
        RETURNING id`,
@@ -320,11 +369,38 @@ async function restoreParticipations(
         pt.results_submitted_at ? String(pt.results_submitted_at) : null,
         pt.form_submitted_at ? String(pt.form_submitted_at) : null,
         pt.raw_form_response == null ? null : JSON.stringify(pt.raw_form_response),
+        pt.travel_preference ? String(pt.travel_preference) : null,
+        pt.availability ? String(pt.availability) : null,
+        pt.available_from ? String(pt.available_from) : null,
+        pt.available_to ? String(pt.available_to) : null,
       ]
     );
-    restored += inserted.rows.length;
+    const newId = inserted.rows[0]?.id;
+    if (!newId) continue;
+    restored += 1;
+    if (pt.id != null) participationIdMap.set(Number(pt.id), newId);
   }
-  return restored;
+  return { restored, participationIdMap };
+}
+
+async function restoreCompanions(
+  tx: Queryable,
+  companions: readonly BackupRow[],
+  participationIdMap: ReadonlyMap<number, number>
+): Promise<void> {
+  for (const c of companions) {
+    const first = participationIdMap.get(Number(c.participation_id));
+    const second = participationIdMap.get(Number(c.companion_participation_id));
+    if (!first || !second) continue;
+    // New ids can come out in the other order, and the table keeps the lower id first.
+    await tx.query(
+      `INSERT INTO public.participation_companions (circle_code, count_year, participation_id, companion_participation_id)
+       SELECT circle_code, count_year, LEAST($1::BIGINT, $2::BIGINT), GREATEST($1::BIGINT, $2::BIGINT)
+       FROM public.participations WHERE id = $1
+       ON CONFLICT DO NOTHING`,
+      [first, second]
+    );
+  }
 }
 
 async function restoreNotes(
@@ -336,8 +412,8 @@ async function restoreNotes(
     const newPersonId = n.person_id ? (idMap.get(Number(n.person_id)) ?? null) : null;
     await tx.query(
       `INSERT INTO public.notes (
-          circle_code, person_id, area_code, count_year, category, body, is_pinned
-       ) VALUES ($1, $2, $3, $4, $5::public.note_category, $6, $7)`,
+          circle_code, person_id, area_code, count_year, category, body, is_pinned, author
+       ) VALUES ($1, $2, $3, $4, $5::public.note_category, $6, $7, $8::public.note_author)`,
       [
         String(n.circle_code),
         newPersonId,
@@ -346,6 +422,7 @@ async function restoreNotes(
         String(n.category ?? 'general'),
         String(n.body ?? ''),
         Boolean(n.is_pinned),
+        String(n.author ?? 'compiler'),
       ]
     );
   }
@@ -412,7 +489,14 @@ export async function importJsonBackup(db: DbClient, jsonText: string): Promise<
     const restoredPersonIds = [...idMap.values()];
     await assertPeopleHaveEmail(tx, restoredPersonIds);
     await backfillPrimaryEmails(tx, restoredPersonIds);
-    const participations = await restoreParticipations(tx, data.participations ?? [], idMap);
+    await restoreStatusHistory(tx, data.person_status_history ?? [], idMap);
+    await recordStartingStatus(tx, restoredPersonIds);
+    const { restored: participations, participationIdMap } = await restoreParticipations(
+      tx,
+      data.participations ?? [],
+      idMap
+    );
+    await restoreCompanions(tx, data.participation_companions ?? [], participationIdMap);
     await restoreNotes(tx, data.notes ?? [], idMap);
     await restoreBoundaries(tx, data.circle_boundaries ?? []);
     return { people: idMap.size, participations, circles };

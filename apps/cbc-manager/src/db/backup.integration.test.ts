@@ -154,6 +154,133 @@ test('person ids in the backup are remapped so every email and season stays with
   ]);
 });
 
+async function addCounterDetails(client: PGlite): Promise<void> {
+  await client.exec(`
+    UPDATE public.people SET ebird_username = 'AdaL', travel_preference = 'walk' WHERE full_name = 'Ada Lovelace';
+    UPDATE public.participations SET travel_preference = 'drive', availability = 'partial',
+      available_from = '05:00', available_to = '11:30'
+    WHERE person_id = (SELECT id FROM public.people WHERE full_name = 'Ada Lovelace');
+    UPDATE public.participations SET availability = 'full_day'
+    WHERE person_id = (SELECT id FROM public.people WHERE full_name = 'Grace Hopper');
+    UPDATE public.people SET roster_status = 'inactive' WHERE full_name = 'Grace Hopper';
+    INSERT INTO public.person_status_history (circle_code, person_id, status, changed_on, reason)
+      SELECT circle_code, id, 'inactive', '2026-03-14', 'Moving for a year' FROM public.people WHERE full_name = 'Grace Hopper';
+    INSERT INTO public.participation_companions (circle_code, count_year, participation_id, companion_participation_id)
+      SELECT circle_code, count_year, MIN(id), MAX(id) FROM public.participations GROUP BY circle_code, count_year;
+    INSERT INTO public.notes (circle_code, person_id, body, author)
+      SELECT circle_code, id, 'Can bring a spotting scope', 'counter' FROM public.people WHERE full_name = 'Grace Hopper';
+  `);
+}
+
+async function counterDetails(client: PGlite) {
+  const people = await client.query(
+    `SELECT full_name, ebird_username::TEXT AS ebird_username, travel_preference::TEXT AS travel_preference
+     FROM public.people ORDER BY full_name`
+  );
+  const history = await client.query(
+    `SELECT pe.full_name, h.status::TEXT AS status, h.changed_on::TEXT AS changed_on, h.reason
+     FROM public.person_status_history h JOIN public.people pe ON pe.id = h.person_id
+     ORDER BY pe.full_name, h.id`
+  );
+  const seasons = await client.query(
+    `SELECT pe.full_name, p.travel_preference::TEXT AS travel_preference, p.availability::TEXT AS availability,
+            p.available_from::TEXT AS available_from, p.available_to::TEXT AS available_to
+     FROM public.participations p JOIN public.people pe ON pe.id = p.person_id
+     ORDER BY pe.full_name`
+  );
+  const companions = await client.query(
+    `SELECT a.full_name AS first, b.full_name AS second
+     FROM public.participation_companions c
+     JOIN public.participations pa ON pa.id = c.participation_id JOIN public.people a ON a.id = pa.person_id
+     JOIN public.participations pb ON pb.id = c.companion_participation_id JOIN public.people b ON b.id = pb.person_id`
+  );
+  const notes = await client.query('SELECT body, author::TEXT AS author FROM public.notes ORDER BY body');
+  return {
+    people: people.rows,
+    history: history.rows,
+    seasons: seasons.rows,
+    companions: companions.rows,
+    notes: notes.rows,
+  };
+}
+
+test('every counter detail survives a backup and restore', async () => {
+  const source = await seededDb();
+  await addCounterDetails(source.client);
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(await source.db.exportJsonBackup());
+
+  const restored = await counterDetails(target.client);
+  assert.deepEqual(restored, await counterDetails(source.client));
+  assert.deepEqual(restored.history, [
+    { full_name: 'Ada Lovelace', status: 'active', changed_on: null, reason: null },
+    { full_name: 'Grace Hopper', status: 'active', changed_on: null, reason: null },
+    { full_name: 'Grace Hopper', status: 'inactive', changed_on: '2026-03-14', reason: 'Moving for a year' },
+  ]);
+  assert.deepEqual(restored.companions, [{ first: 'Ada Lovelace', second: 'Grace Hopper' }]);
+  assert.deepEqual(restored.notes, [
+    { body: 'Can bring a spotting scope', author: 'counter' },
+    { body: 'Has a scope', author: 'compiler' },
+  ]);
+});
+
+test('a companion link restores lower id first when new ids come out in the other order', async () => {
+  const source = await seededDb();
+  await addCounterDetails(source.client);
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  backup.participations.reverse();
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  const link = await target.client.query<{ first: string; second: string }>(
+    `SELECT a.full_name AS first, b.full_name AS second
+     FROM public.participation_companions c
+     JOIN public.participations pa ON pa.id = c.participation_id JOIN public.people a ON a.id = pa.person_id
+     JOIN public.participations pb ON pb.id = c.companion_participation_id JOIN public.people b ON b.id = pb.person_id`
+  );
+  assert.deepEqual(link.rows, [{ first: 'Grace Hopper', second: 'Ada Lovelace' }]);
+});
+
+test('a backup from before counter details restores with a starting status per person and compiler notes', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  delete backup.person_status_history;
+  delete backup.participation_companions;
+  for (const person of backup.people) {
+    delete person.ebird_username;
+    delete person.travel_preference;
+  }
+  for (const season of backup.participations) {
+    for (const key of ['travel_preference', 'availability', 'available_from', 'available_to']) delete season[key];
+  }
+  for (const note of backup.notes) delete note.author;
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  const restored = await counterDetails(target.client);
+  assert.deepEqual(restored.history, [
+    { full_name: 'Ada Lovelace', status: 'active', changed_on: null, reason: null },
+    { full_name: 'Grace Hopper', status: 'active', changed_on: null, reason: null },
+  ]);
+  assert.deepEqual(restored.notes, [{ body: 'Has a scope', author: 'compiler' }]);
+  assert.deepEqual(restored.companions, []);
+});
+
+test('a backup with a repeated season record id is refused, even when the first copy is skipped', async () => {
+  const { db } = await seededDb();
+  const backup = JSON.parse(await db.exportJsonBackup());
+  backup.participations[0].person_id = -1;
+  backup.participations[1].id = backup.participations[0].id;
+
+  await assert.rejects(
+    db.importJsonBackup(JSON.stringify(backup)),
+    (err) => err instanceof BackupFormatError && err.table === 'participations'
+  );
+});
+
 test('a backup that fails midway leaves the existing data untouched', async () => {
   const { db, client } = await seededDb();
   const backup = JSON.parse(await db.exportJsonBackup());
