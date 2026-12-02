@@ -56,7 +56,7 @@ export function savedAreaKey(data: Pick<AreaLinkData, 'circleCode' | 'areaCode'>
 }
 
 /** Never matches an area's key, which always holds a slash. */
-function savedCircleKey(circleCode: string): string {
+export function savedCircleKey(circleCode: string): string {
   return circleCode.toUpperCase();
 }
 
