@@ -1,9 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import {
-  searchAudubonCircles,
-  withAudubonPageDetails,
-  type AudubonCircleResult,
-} from '../services/audubonCircles';
+import { searchCircles, withCirclePageDetails, type CircleSearchResult } from '../services/circleSearch';
 import { parseCircleCenter } from '../services/circleCenter';
 import { describeError } from '../services/describeError';
 import { computeCollectionCenter, parseBoundaryFile, type ParsedAreaBoundary } from '../services/kmlParser';
@@ -60,7 +56,7 @@ export function AddCirclePanel({ onCreateCircle, onClose }: Props) {
 function SearchSection({ onAdd, onStatus }: SectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [searchResults, setSearchResults] = useState<AudubonCircleResult[]>([]);
+  const [searchResults, setSearchResults] = useState<CircleSearchResult[]>([]);
   const [addingCode, setAddingCode] = useState<string | null>(null);
 
   async function handleSearch() {
@@ -71,7 +67,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
     setIsSearching(true);
     onStatus(null);
     try {
-      const res = await searchAudubonCircles(searchQuery);
+      const res = await searchCircles(searchQuery);
       setSearchResults(res);
       if (res.length === 0) {
         onStatus('No matching circles or places found. Try adding a state (e.g. "Isabella, MN"), import a KML/KMZ, or enter coordinates below.');
@@ -83,21 +79,22 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
     }
   }
 
-  async function handleAddSearchResult(result: AudubonCircleResult) {
+  async function handleAddSearchResult(result: CircleSearchResult) {
     setAddingCode(result.code);
     onStatus(null);
     try {
-      const c = await withAudubonPageDetails(result);
+      const c = await withCirclePageDetails(result);
+      const circle = c.source === 'audubon' ? c : undefined;
       await onAdd({
         code: c.code,
         name: c.name,
         state_province: c.state || null,
         center_lat: c.lat,
         center_lng: c.lng,
-        compiler_name: c.compilerName ?? null,
-        compiler_email: c.compilerEmail ?? null,
-        count_date: c.countDate ?? null,
-        audubon_url: c.source === 'audubon' ? c.joinUrl : null,
+        compiler_name: circle?.compilerName ?? null,
+        compiler_email: circle?.compilerEmail ?? null,
+        count_date: circle?.countDate ?? null,
+        audubon_url: circle?.joinUrl ?? null,
       });
     } catch (err) {
       onStatus(describeError(err));
@@ -143,9 +140,9 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
 }
 
 interface SearchResultsTableProps {
-  results: AudubonCircleResult[];
+  results: CircleSearchResult[];
   addingCode: string | null;
-  onAdd: (result: AudubonCircleResult) => void;
+  onAdd: (result: CircleSearchResult) => void;
 }
 
 function SearchResultsTable({ results, addingCode, onAdd }: SearchResultsTableProps) {

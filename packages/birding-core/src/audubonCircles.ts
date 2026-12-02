@@ -1,12 +1,9 @@
 import { fetchAudubonCircleDetails } from './audubonCirclePage.ts';
-import { isLatitude, isLongitude } from '@birdspotter/birding-core/coordinates.ts';
-import {
-  AudubonProxyUnavailableError,
-  AudubonRequestError,
-  AudubonUnreachableError,
-} from './errors.ts';
-import { UnexpectedResponseError } from '@birdspotter/birding-core/errors.ts';
-import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from '@birdspotter/birding-core/http.ts';
+import { isLatitude, isLongitude } from './coordinates.ts';
+import { AudubonProxyUnavailableError, AudubonRequestError, AudubonUnreachableError } from './errors.ts';
+import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
+
+export const MIN_CIRCLE_SEARCH_LENGTH = 2;
 
 export interface AudubonCircleResult {
   code: string;
@@ -14,7 +11,7 @@ export interface AudubonCircleResult {
   state: string;
   lat: number;
   lng: number;
-  source: 'audubon' | 'osm';
+  source: 'audubon';
   joinUrl: string;
   compilerName?: string;
   compilerEmail?: string;
@@ -114,65 +111,6 @@ function toLikeLiteral(term: string): string {
   return term.replace(/[\\%_]/g, '\\$&').replace(/'/g, "''");
 }
 
-interface NominatimPlace {
-  display_name: string;
-  lat: string;
-  lon: string;
-  address?: Record<string, unknown>;
-}
-
-function isNominatimPlace(value: unknown): value is NominatimPlace {
-  return (
-    isRecord(value) &&
-    typeof value.display_name === 'string' &&
-    typeof value.lat === 'string' &&
-    typeof value.lon === 'string' &&
-    isLatitude(Number(value.lat)) &&
-    isLongitude(Number(value.lon)) &&
-    (value.address === undefined || isRecord(value.address))
-  );
-}
-
-function addressText(place: NominatimPlace, key: string): string | undefined {
-  const value = place.address?.[key];
-  return typeof value === 'string' && value ? value : undefined;
-}
-
-async function searchNominatimPlaces(query: string): Promise<AudubonCircleResult[]> {
-  const url =
-    'https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=' +
-    encodeURIComponent(query.trim());
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!res.ok) return [];
-  const data: unknown = await res.json();
-  if (!Array.isArray(data) || !data.every(isNominatimPlace)) {
-    throw new UnexpectedResponseError('nominatim', 'search');
-  }
-
-  return data.map((item, idx) => {
-    const shortName =
-      addressText(item, 'city') ??
-      addressText(item, 'town') ??
-      addressText(item, 'village') ??
-      item.display_name.split(',')[0];
-    const state = addressText(item, 'state') ?? '';
-    const codePrefix = (state.slice(0, 2) || 'US').toUpperCase();
-    const codeSuffix = shortName.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || `${idx + 1}`;
-    return {
-      code: `${codePrefix}${codeSuffix}`,
-      name: item.display_name.split(',').slice(0, 2).join(', '),
-      state,
-      lat: Number(Number(item.lat).toFixed(5)),
-      lng: Number(Number(item.lon).toFixed(5)),
-      source: 'osm',
-      joinUrl: 'https://cbc.audubon.org/en/join',
-    };
-  });
-}
-
 function textField(attrs: Record<string, unknown>, field: string | null): string {
   return field ? String(attrs[field] ?? '').trim() : '';
 }
@@ -241,24 +179,24 @@ function exactCodeFirstThenName(term: string) {
   };
 }
 
+/**
+ * Searches Audubon's ArcGIS circle layer by code or name, exact code first, then by name.
+ * @returns no circles when the search text is too short, or the layer cannot be found or read
+ */
 export async function searchAudubonCircles(query: string): Promise<AudubonCircleResult[]> {
   const term = query.trim().toUpperCase();
-  if (term.length < 2) return [];
+  if (term.length < MIN_CIRCLE_SEARCH_LENGTH) return [];
 
   const layer = await discoverAudubonLayer();
   const results = layer ? await queryAudubonLayer(layer, term) : [];
-  if (results.length > 0) return results.sort(exactCodeFirstThenName(term));
-
-  // A place result still lets the user start a circle when Audubon has no match.
-  return searchNominatimPlaces(query);
+  return results.sort(exactCodeFirstThenName(term));
 }
 
 /**
  * Fills count date, compiler, center, and page link from the Audubon circle page.
- * Returns the result unchanged for place results, or when the page is unreachable or lacks the circle.
+ * Returns the result unchanged when the page is unreachable or lacks the circle.
  */
 export async function withAudubonPageDetails(result: AudubonCircleResult): Promise<AudubonCircleResult> {
-  if (result.source !== 'audubon') return result;
   let details;
   try {
     details = await fetchAudubonCircleDetails(result.code);

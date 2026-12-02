@@ -1,25 +1,13 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { searchAudubonCircles, withAudubonPageDetails, type AudubonCircleResult } from './audubonCircles.ts';
-import { UnexpectedResponseError } from '@birdspotter/birding-core/errors.ts';
-import { FETCH_TIMEOUT_MS } from '@birdspotter/birding-core/http.ts';
+import { FETCH_TIMEOUT_MS } from './http.ts';
 
 const LAYER = 'https://services.example/arcgis/rest/services/CBC/FeatureServer';
 const BLOOMINGTON = { Abbrev: 'MNBL', Name: 'Bloomington', Latitude: 44.83, Longitude: -93.3 };
-const NOMINATIM_PLACE = {
-  display_name: 'Isabella, Lake County, Minnesota, United States',
-  lat: '47.6186',
-  lon: '-91.3564',
-  address: { village: 'Isabella', state: 'Minnesota' },
-};
 
-interface FakeServices {
-  readonly query?: () => Response | Promise<Response>;
-  readonly nominatim?: () => Response;
-}
-
-/** Serves ArcGIS discovery, the layer query, Nominatim, and a missing circle page; returns the `where` clauses the layer received. */
-function mockServices(t: TestContext, services: FakeServices): string[] {
+/** Serves ArcGIS discovery, the layer query, and a missing circle page; returns the `where` clauses the layer received. */
+function mockServices(t: TestContext, query?: () => Response | Promise<Response>): string[] {
   const wheres: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string) => {
     const url = new URL(input, 'http://localhost');
@@ -31,19 +19,16 @@ function mockServices(t: TestContext, services: FakeServices): string[] {
     }
     if (url.pathname.endsWith('/FeatureServer/0/query')) {
       wheres.push(url.searchParams.get('where') ?? '');
-      return services.query ? services.query() : Response.json({ features: [] });
+      return query ? query() : Response.json({ features: [] });
     }
     if (url.pathname.startsWith('/audubon-cbc/')) return new Response('not found', { status: 404 });
-    if (url.hostname === 'nominatim.openstreetmap.org') {
-      return services.nominatim ? services.nominatim() : Response.json([]);
-    }
     throw new Error(`unexpected request ${input}`);
   });
   return wheres;
 }
 
 test('LIKE wildcards and quotes in the search match only themselves', async (t) => {
-  const wheres = mockServices(t, {});
+  const wheres = mockServices(t);
 
   await searchAudubonCircles("o'brien 50%_off\\");
 
@@ -52,16 +37,15 @@ test('LIKE wildcards and quotes in the search match only themselves', async (t) 
 });
 
 test('a circle whose center is off the globe is left out of the results', async (t) => {
-  mockServices(t, {
-    query: () =>
-      Response.json({
-        features: [
-          { attributes: BLOOMINGTON },
-          { attributes: { ...BLOOMINGTON, Abbrev: 'MNBD', Latitude: 144.83 } },
-          'not a feature',
-        ],
-      }),
-  });
+  mockServices(t, () =>
+    Response.json({
+      features: [
+        { attributes: BLOOMINGTON },
+        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBD', Latitude: 144.83 } },
+        'not a feature',
+      ],
+    })
+  );
 
   const results = await searchAudubonCircles('MN');
 
@@ -71,37 +55,49 @@ test('a circle whose center is off the globe is left out of the results', async 
   );
 });
 
+test('the exact code comes first, then circles by name', async (t) => {
+  mockServices(t, () =>
+    Response.json({
+      features: [
+        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBLZ', Name: 'Zumbrota' } },
+        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBLX', Name: 'Albert Lea' } },
+        { attributes: BLOOMINGTON },
+      ],
+    })
+  );
+
+  const results = await searchAudubonCircles('mnbl');
+
+  assert.deepEqual(
+    results.map((r) => r.code),
+    ['MNBL', 'MNBLX', 'MNBLZ']
+  );
+});
+
 for (const [why, query] of [
   ['answers with an error status', () => new Response('busy', { status: 503 })],
   ['answers with a body that is not JSON', () => new Response('<html>maintenance</html>')],
   ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
   ['times out', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
 ] as const) {
-  test(`the search falls back to place names when the circle layer ${why}`, async (t) => {
-    mockServices(t, { query, nominatim: () => Response.json([NOMINATIM_PLACE]) });
+  test(`the search finds no circles when the circle layer ${why}`, async (t) => {
+    mockServices(t, query);
 
-    const results = await searchAudubonCircles('Isabella');
-
-    assert.deepEqual(
-      results.map((r) => [r.code, r.source, r.lat, r.lng]),
-      [['MIISA', 'osm', 47.6186, -91.3564]]
-    );
+    assert.deepEqual(await searchAudubonCircles('Isabella'), []);
   });
 }
 
-test('an error that is not a request failure is not hidden by the fallback', async (t) => {
-  mockServices(t, { query: () => Promise.reject(new RangeError('bug')) });
+test('an error that is not a request failure is not hidden', async (t) => {
+  mockServices(t, () => Promise.reject(new RangeError('bug')));
 
   await assert.rejects(searchAudubonCircles('Isabella'), RangeError);
 });
 
-test('a place list in an unexpected shape is reported instead of shown', async (t) => {
-  mockServices(t, { nominatim: () => Response.json([{ ...NOMINATIM_PLACE, lat: 'north' }]) });
+test('search text shorter than two letters sends no request', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
 
-  await assert.rejects(
-    searchAudubonCircles('Isabella'),
-    (err) => err instanceof UnexpectedResponseError && err.source === 'nominatim'
-  );
+  assert.deepEqual(await searchAudubonCircles(' M '), []);
+  assert.equal(fetchMock.mock.callCount(), 0);
 });
 
 const AUDUBON_RESULT: AudubonCircleResult = {
@@ -125,15 +121,15 @@ for (const [why, fetchPage] of [
   });
 }
 
-test('every circle, place, and page request uses the shared fetch timeout', async (t) => {
-  mockServices(t, { nominatim: () => Response.json([NOMINATIM_PLACE]) });
+test('every circle and page request uses the shared fetch timeout', async (t) => {
+  mockServices(t);
   const timeout = t.mock.method(AbortSignal, 'timeout');
 
   await searchAudubonCircles('Isabella');
   const searchCalls = timeout.mock.callCount();
   await withAudubonPageDetails(AUDUBON_RESULT);
 
-  assert.ok(searchCalls >= 2, 'the layer query and the place search each set a timeout');
+  assert.ok(searchCalls >= 1, 'the layer query sets a timeout');
   assert.equal(timeout.mock.callCount(), searchCalls + 1, 'the circle page sets a timeout');
   assert.ok(timeout.mock.calls.every((call) => call.arguments[0] === FETCH_TIMEOUT_MS));
 });
