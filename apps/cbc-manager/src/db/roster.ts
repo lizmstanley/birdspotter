@@ -1,8 +1,7 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { normalizeCounterType, normalizeRsvp } from '../services/importPreview.ts';
 import { ensureArea } from './areas.ts';
 import { MissingDefaultRsvpError } from './errors.ts';
-import type { Queryable } from './queryable.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 import { currentSeasonOf } from './seasons.ts';
 import type { ImportedParticipantRow, ImportOptions } from './types.ts';
 
@@ -14,11 +13,11 @@ export async function deleteRosterRows(tx: Queryable, circleCode: string): Promi
   await tx.query('DELETE FROM public.people WHERE circle_code = $1', [circleCode]);
 }
 
-export async function clearCircleRoster(db: PGlite, circleCode: string): Promise<void> {
+export async function clearCircleRoster(db: DbClient, circleCode: string): Promise<void> {
   await db.transaction((tx) => deleteRosterRows(tx, circleCode));
 }
 
-export async function reassignArea(db: PGlite, participationId: number, newAreaCode: string | null): Promise<void> {
+export async function reassignArea(db: DbClient, participationId: number, newAreaCode: string | null): Promise<void> {
   await db.query(
     'UPDATE public.participations SET assigned_area_code = $1 WHERE id = $2',
     [newAreaCode || null, participationId]
@@ -26,7 +25,7 @@ export async function reassignArea(db: PGlite, participationId: number, newAreaC
 }
 
 async function storedRsvp(
-  tx: Transaction,
+  tx: Queryable,
   circleCode: string,
   countYear: number,
   personId: number
@@ -39,7 +38,7 @@ async function storedRsvp(
   return res.rows[0]?.rsvp_status;
 }
 
-async function prepareSeasonForImport(tx: Transaction, circleCode: string, isCurrentList: boolean): Promise<number> {
+async function prepareSeasonForImport(tx: Queryable, circleCode: string, isCurrentList: boolean): Promise<number> {
   const currentYear = await currentSeasonOf(tx, circleCode);
   await tx.query(
     `INSERT INTO public.count_years (circle_code, year, is_current)
@@ -59,7 +58,7 @@ interface EmailListFlags {
 }
 
 async function upsertPersonByEmail(
-  tx: Transaction,
+  tx: Queryable,
   circleCode: string,
   email: string,
   fullName: string,
@@ -103,7 +102,7 @@ interface ImportTarget {
 }
 
 async function upsertParticipation(
-  tx: Transaction,
+  tx: Queryable,
   target: ImportTarget,
   row: ImportedParticipantRow,
   areaCode: string | null,
@@ -140,7 +139,7 @@ async function upsertParticipation(
   );
 }
 
-async function addNoteOnce(tx: Transaction, target: ImportTarget, areaCode: string | null, body: string): Promise<void> {
+async function addNoteOnce(tx: Queryable, target: ImportTarget, areaCode: string | null, body: string): Promise<void> {
   // Importing the same file again must not repeat the note.
   await tx.query(
     `INSERT INTO public.notes (circle_code, person_id, area_code, count_year, category, body, is_pinned)
@@ -155,7 +154,7 @@ async function addNoteOnce(tx: Transaction, target: ImportTarget, areaCode: stri
 
 /** @returns whether the row was imported; a row without a usable email is skipped. */
 async function importRow(
-  tx: Transaction,
+  tx: Queryable,
   circleCode: string,
   currentYear: number,
   row: ImportedParticipantRow,
@@ -179,7 +178,7 @@ async function importRow(
 }
 
 export async function importParticipants(
-  db: PGlite,
+  db: DbClient,
   circleCode: string,
   rows: ImportedParticipantRow[],
   options: ImportOptions

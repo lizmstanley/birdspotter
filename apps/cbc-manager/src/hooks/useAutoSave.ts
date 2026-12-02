@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { requestPersistentStorage } from '@birdspotter/birding-core/persistentStorage.ts';
-import type { LocalCbcDb } from '../db/pgliteDb';
+import type { CbcDb } from '../db/cbcDb';
 import {
   chooseAutoSaveFile,
   clearHandle,
@@ -17,7 +17,7 @@ import type { Flash, SetError } from './useNotices';
 
 const AUTO_SAVE_DELAY_MILLISECONDS = 1000;
 
-export function useAutoSave(db: LocalCbcDb, setError: SetError, flash: Flash) {
+export function useAutoSave(db: CbcDb, setError: SetError, flash: Flash) {
   const handleRef = useRef<FileHandleLike | null>(null);
   const timerRef = useRef<number | null>(null);
   const [status, setStatus] = useState<AutoSaveStatus>(isAutoSaveSupported() ? 'off' : 'unsupported');

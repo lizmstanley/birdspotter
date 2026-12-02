@@ -127,7 +127,8 @@ The repo is one npm workspace, so the core changes with its apps in one pull req
 Circle manager (`apps/cbc-manager/`):
 
 - `db/migrations/NNN_name.sql`: schema. `db/views.sql`: business rules as views (`v_open_areas`, `v_needs_reminder`, `v_possible_outreach`, `v_current_assignments`, `v_area_party_totals`).
-- `src/db/cbcDb.ts`: `CbcDb`. Queries split by concern into `circles.ts`, `areas.ts`, `roster.ts`, `seasons.ts`, `parties.ts`, `readModels.ts`, `backup.ts`.
+- `src/db/queryable.ts`: `DbClient` (`query`, `exec`, `transaction`) and `Queryable` (`query`, `exec`: a client or a transaction). PGlite satisfies both as is.
+- `src/db/cbcDb.ts`: `CbcDb` over a `DbClient`. Queries split by concern into `circles.ts`, `areas.ts`, `roster.ts`, `seasons.ts`, `parties.ts`, `readModels.ts`, `backup.ts`.
 - `src/db/pgliteDb.ts`: `LocalCbcDb` on IndexedDB. `browserMigrations.ts` bundles the SQL with `import.meta.glob`; `testing/testDb.ts` reads the same files from disk.
 - `src/db/migrations.ts`: runner. Pending migrations, their `schema_version` rows, and `views.sql` run in one transaction. A database newer than the app throws `SchemaTooNewError`.
 - `src/db/legacySingleCircle.ts`: moves the pre-multi-circle format into a circle coded `LEGACY`.

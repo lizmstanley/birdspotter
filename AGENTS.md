@@ -60,7 +60,7 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
   - All apps (CBC Scout keeps this block as is): no `@electric-sql/pglite` or subpaths, no path through `src/db`.
   - Birdspotter: its block replaces the apps block. No PGlite, no relative import leaving `apps/birdspotter/`, no `@birdspotter/` package but the core.
-  - Circle manager: its block replaces the apps block. May import PGlite and its own `src/db`. No relative path into another app, no `@birdspotter/` package but the core.
+  - Circle manager: its block replaces the apps block. May import its own `src/db`. No PGlite outside `src/db/pgliteDb.ts`, `src/db/testing/`, and tests. No relative path into another app, no `@birdspotter/` package but the core.
 - Lint sees only static imports. It misses `import()` and transitive imports. CBC Scout must never pull in `src/db`, PGlite, or a web app component through a service.
 - `areaShare.ts`, `importPreview.ts`, `audubonImport.ts`, `rosterSummary.ts`, `pastedParty.ts` import `src/db` as `import type` only. A runtime import there puts PGlite into CBC Scout's build if Scout ever imports that service.
 
@@ -109,7 +109,7 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - Add a new numbered file in `apps/cbc-manager/db/migrations/`. Never edit a shipped one. `parseMigrationFiles` throws on a numbering gap.
   - `views.sql` runs on every start. Every statement must be safe to rerun.
   - Rows are scoped by `circle_code` with composite foreign keys.
-- **Database access.** The UI calls only `CbcDb` (`src/db/cbcDb.ts`). Only `pgliteDb.ts` opens PGlite on IndexedDB.
+- **Database access.** The UI calls only `CbcDb` (`src/db/cbcDb.ts`). `CbcDb`, the query modules, and the migration runner take `DbClient` and `Queryable` (`src/db/queryable.ts`), never PGlite types. Only `pgliteDb.ts` opens PGlite on IndexedDB.
 - **Node type stripping.** `npm test` runs `.ts` directly in Node. In any module a test reaches:
   - Relative and core runtime imports need the `.ts` extension.
   - Type-only imports need `import type`.

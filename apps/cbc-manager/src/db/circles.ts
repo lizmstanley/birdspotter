@@ -1,12 +1,12 @@
-import type { PGlite } from '@electric-sql/pglite';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
 import { countDateInSeason } from '../services/countDay.ts';
 import { isPlainEmail } from '../services/plainEmail.ts';
 import { CircleNotFoundError, CountDateOutsideSeasonError, CircleResultsEmailNotPlainError } from './errors.ts';
 import { currentSeasonOf } from './seasons.ts';
 import type { CircleInfoInput, CircleInput, SavedCircle } from './types.ts';
+import type { DbClient } from './queryable.ts';
 
-export async function getSavedCircles(db: PGlite): Promise<SavedCircle[]> {
+export async function getSavedCircles(db: DbClient): Promise<SavedCircle[]> {
   const res = await db.query<SavedCircle>(
     `SELECT sc.code, sc.name, sc.state_province, sc.center_lat, sc.center_lng, sc.radius_miles,
             sc.is_favorite, sc.is_active, sc.compiler_name, sc.compiler_email, sc.results_email, sc.count_date,
@@ -18,7 +18,7 @@ export async function getSavedCircles(db: PGlite): Promise<SavedCircle[]> {
   return res.rows;
 }
 
-export async function upsertFavoriteCircle(db: PGlite, circle: CircleInput): Promise<void> {
+export async function upsertFavoriteCircle(db: DbClient, circle: CircleInput): Promise<void> {
   const code = circle.code.trim().toUpperCase();
 
   await db.transaction(async (tx) => {
@@ -72,15 +72,15 @@ export async function upsertFavoriteCircle(db: PGlite, circle: CircleInput): Pro
   });
 }
 
-export async function setActiveCircle(db: PGlite, code: string): Promise<void> {
+export async function setActiveCircle(db: DbClient, code: string): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.query('UPDATE public.saved_circles SET is_active = FALSE WHERE is_active = TRUE');
-    const res = await tx.query('UPDATE public.saved_circles SET is_active = TRUE WHERE code = $1', [code]);
-    if (!res.affectedRows) throw new CircleNotFoundError(code);
+    const res = await tx.query('UPDATE public.saved_circles SET is_active = TRUE WHERE code = $1 RETURNING code', [code]);
+    if (res.rows.length === 0) throw new CircleNotFoundError(code);
   });
 }
 
-export async function removeFavoriteCircle(db: PGlite, code: string): Promise<void> {
+export async function removeFavoriteCircle(db: DbClient, code: string): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.query('DELETE FROM public.saved_circles WHERE code = $1', [code]);
     const active = await tx.query<{ code: string }>(
@@ -96,14 +96,14 @@ export async function removeFavoriteCircle(db: PGlite, code: string): Promise<vo
   });
 }
 
-export async function updateActiveCircleCenter(db: PGlite, code: string, lat: number, lng: number): Promise<void> {
+export async function updateActiveCircleCenter(db: DbClient, code: string, lat: number, lng: number): Promise<void> {
   await db.query(
     'UPDATE public.saved_circles SET center_lat = $1, center_lng = $2 WHERE code = $3',
     [lat, lng, code]
   );
 }
 
-export async function renameCircle(db: PGlite, code: string, newName: string): Promise<void> {
+export async function renameCircle(db: DbClient, code: string, newName: string): Promise<void> {
   const trimmed = newName.trim();
   if (!trimmed) return;
   await db.query(
@@ -117,7 +117,7 @@ export async function renameCircle(db: PGlite, code: string, newName: string): P
  * @throws CircleResultsEmailNotPlainError when the results email is not one plain address, since area links carry only those
  */
 export async function updateCircleInfo(
-  db: PGlite,
+  db: DbClient,
   code: string,
   info: CircleInfoInput
 ): Promise<void> {

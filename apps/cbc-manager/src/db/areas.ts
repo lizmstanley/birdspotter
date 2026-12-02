@@ -1,12 +1,12 @@
-import type { PGlite, Transaction } from '@electric-sql/pglite';
 import type { AreaBoundaryRow, AreaOption, BoundaryInput } from './types.ts';
+import type { DbClient, Queryable } from './queryable.ts';
 
 export function computeSortOrder(code: string): number {
   const m = code.match(/^(\d+)/);
   return m ? parseInt(m[1], 10) * 10 : 9999;
 }
 
-export async function getAreas(db: PGlite, circleCode: string): Promise<AreaOption[]> {
+export async function getAreas(db: DbClient, circleCode: string): Promise<AreaOption[]> {
   return (
     await db.query<AreaOption>(
       `SELECT a.code, a.cities, a.notable_spots, a.active_restrictions, a.counter_note, a.is_counted,
@@ -24,7 +24,7 @@ export async function getAreas(db: PGlite, circleCode: string): Promise<AreaOpti
   ).rows;
 }
 
-export async function getCircleBoundaries(db: PGlite, circleCode: string): Promise<AreaBoundaryRow[]> {
+export async function getCircleBoundaries(db: DbClient, circleCode: string): Promise<AreaBoundaryRow[]> {
   return (
     await db.query<AreaBoundaryRow>(
       `SELECT circle_code, area_code AS code, label, geometry_geojson AS boundary_geojson
@@ -37,7 +37,7 @@ export async function getCircleBoundaries(db: PGlite, circleCode: string): Promi
 }
 
 export async function upsertCircleBoundaries(
-  db: PGlite,
+  db: DbClient,
   circleCode: string,
   boundaries: BoundaryInput[]
 ): Promise<{ saved: number }> {
@@ -64,7 +64,7 @@ export async function upsertCircleBoundaries(
   return { saved };
 }
 
-export async function setAreaCounted(db: PGlite, circleCode: string, areaCode: string, isCounted: boolean): Promise<void> {
+export async function setAreaCounted(db: DbClient, circleCode: string, areaCode: string, isCounted: boolean): Promise<void> {
   await db.query(
     `INSERT INTO public.areas (circle_code, code, sort_order, is_counted)
      VALUES ($1, $2, $3, $4)
@@ -74,7 +74,7 @@ export async function setAreaCounted(db: PGlite, circleCode: string, areaCode: s
 }
 
 /** Saves the area's note for counters, trimmed; a blank note is stored as null. */
-export async function setAreaCounterNote(db: PGlite, circleCode: string, areaCode: string, note: string): Promise<void> {
+export async function setAreaCounterNote(db: DbClient, circleCode: string, areaCode: string, note: string): Promise<void> {
   await db.query(
     `INSERT INTO public.areas (circle_code, code, sort_order, counter_note)
      VALUES ($1, $2, $3, $4)
@@ -84,7 +84,7 @@ export async function setAreaCounterNote(db: PGlite, circleCode: string, areaCod
 }
 
 export async function setAreaResultsReceived(
-  db: PGlite,
+  db: DbClient,
   circleCode: string,
   areaCode: string,
   received: boolean
@@ -115,20 +115,20 @@ export async function setAreaResultsReceived(
   });
 }
 
-export async function deleteArea(db: PGlite, circleCode: string, areaCode: string): Promise<void> {
+export async function deleteArea(db: DbClient, circleCode: string, areaCode: string): Promise<void> {
   await db.query(
     'DELETE FROM public.areas WHERE circle_code = $1 AND code = $2',
     [circleCode, areaCode]
   );
 }
 
-export async function clearCircleBoundaries(db: PGlite, circleCode: string): Promise<void> {
+export async function clearCircleBoundaries(db: DbClient, circleCode: string): Promise<void> {
   await db.query('DELETE FROM public.circle_boundaries WHERE circle_code = $1', [circleCode]);
 }
 
 /** @returns the circle's existing code that matches `code` ignoring case, or `code` after adding it */
 export async function ensureArea(
-  tx: Transaction,
+  tx: Queryable,
   circleCode: string,
   code: string,
   notableSpots: string | null = null

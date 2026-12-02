@@ -9,6 +9,18 @@ const PGLITE = {
   message: 'PGlite belongs to the web app; in a phone app bundle it adds megabytes of WASM.',
 };
 
+// Circle manager files reach their own db/ and services/ with two or three steps up, so a depth test cannot find another app.
+const MANAGER_ONLY_IMPORTS_FROM_CORE = [
+  {
+    regex: '^(\\./)?(\\.\\./)+(apps/)?(cbc-scout|birdspotter)(/|$)',
+    message: 'Apps import from the circle manager, never the reverse.',
+  },
+  {
+    group: ['@birdspotter/*', '!@birdspotter/birding-core'],
+    message: 'Apps import from the circle manager, never the reverse.',
+  },
+];
+
 export default defineConfig(
   { ignores: ['dist', 'node_modules', '.venv'] },
   js.configs.recommended,
@@ -54,8 +66,7 @@ export default defineConfig(
     },
   },
   {
-    // Replaces the apps rule above, so the circle manager may use PGlite and its own database.
-    // Its files reach its own db/ and services/ with two or three steps up, so a depth test cannot find another app.
+    // Replaces the apps rule above, so the circle manager may use its own database.
     files: ['apps/cbc-manager/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -63,16 +74,24 @@ export default defineConfig(
         {
           patterns: [
             {
-              regex: '^(\\./)?(\\.\\./)+(apps/)?(cbc-scout|birdspotter)(/|$)',
-              message: 'Apps import from the circle manager, never the reverse.',
+              ...PGLITE,
+              message: 'Circle manager code talks to the database through DbClient (src/db/queryable.ts), so another client can replace PGlite.',
             },
-            {
-              group: ['@birdspotter/*', '!@birdspotter/birding-core'],
-              message: 'Apps import from the circle manager, never the reverse.',
-            },
+            ...MANAGER_ONLY_IMPORTS_FROM_CORE,
           ],
         },
       ],
+    },
+  },
+  {
+    // Replaces the circle manager rule above: the in-browser factory and tests open PGlite itself.
+    files: [
+      'apps/cbc-manager/src/db/pgliteDb.ts',
+      'apps/cbc-manager/src/db/testing/**/*.ts',
+      'apps/cbc-manager/**/*.test.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: MANAGER_ONLY_IMPORTS_FROM_CORE }],
     },
   },
   {
