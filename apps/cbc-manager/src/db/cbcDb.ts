@@ -4,6 +4,7 @@ import * as backup from './backup.ts';
 import * as circles from './circles.ts';
 import { DatabaseNotOpenError } from './errors.ts';
 import { migrate, type Migration } from './migrations.ts';
+import * as notes from './notes.ts';
 import * as participationAreas from './participationAreas.ts';
 import * as parties from './parties.ts';
 import * as people from './people.ts';
@@ -24,6 +25,7 @@ import type {
   Party,
   PersonDetailsInput,
   PersonHistory,
+  PersonNoteInput,
   PossibleOutreachRow,
   ReminderRow,
   RolloverOptions,
@@ -128,6 +130,18 @@ export class CbcDb {
 
   setGroupEmail(personId: number, emailId: number): Promise<void> {
     return people.setGroupEmail(this.db, personId, emailId);
+  }
+
+  addNote(personId: number, note: PersonNoteInput): Promise<void> {
+    return notes.addNote(this.db, personId, note);
+  }
+
+  updateNote(personId: number, noteId: number, note: PersonNoteInput): Promise<void> {
+    return notes.updateNote(this.db, personId, noteId, note);
+  }
+
+  deleteNote(personId: number, noteId: number): Promise<void> {
+    return notes.deleteNote(this.db, personId, noteId);
   }
 
   getOpenAreas(circleCode: string): Promise<OpenAreaRow[]> {

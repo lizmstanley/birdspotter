@@ -2,6 +2,7 @@ import type {
   AssignmentRow,
   OpenAreaRow,
   PersonHistory,
+  PersonNote,
   PossibleOutreachRow,
   ReminderRow,
 } from './types.ts';
@@ -20,14 +21,16 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
   const person = await db.query<PersonHistory['person']>(
     `SELECT pe.id, pe.full_name, pe.roster_status::TEXT AS roster_status, pe.experience_level, pe.phone,
             pe.ebird_username::TEXT AS ebird_username, pe.travel_preference::TEXT AS travel_preference,
-            pe.first_year_participated, cy.year AS current_year
+            pe.first_year_participated, cy.year AS current_year,
+            ARRAY(SELECT y.year FROM public.count_years y WHERE y.circle_code = pe.circle_code ORDER BY y.year DESC)
+              AS circle_seasons
      FROM public.people pe
      LEFT JOIN public.count_years cy ON cy.circle_code = pe.circle_code AND cy.is_current
      WHERE pe.id = $1`,
     [personId]
   );
   if (!person.rows[0]) return null;
-  const [emails, statusHistory, seasons] = await Promise.all([
+  const [emails, statusHistory, seasons, notes] = await Promise.all([
     db.query<PersonHistory['emails'][number]>(
       `SELECT id, email::TEXT AS email, is_primary, is_group_email, is_group_email_chosen, on_current_list, in_audubon_list
        FROM public.person_emails WHERE person_id = $1
@@ -40,7 +43,7 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
        ORDER BY id DESC`,
       [personId]
     ),
-    db.query<PersonHistory['seasons'][number]>(
+    db.query<Omit<PersonHistory['seasons'][number], 'notes'>>(
       `SELECT y.count_year, COALESCE(p.rsvp_status::TEXT, 'no record') AS rsvp_status,
               COALESCE((
                 SELECT JSON_AGG(
@@ -51,12 +54,7 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
                 JOIN public.areas a ON a.circle_code = pa.circle_code AND a.code = pa.area_code
                 WHERE pa.participation_id = p.id
               ), '[]'::JSON) AS areas,
-              p.counter_type::TEXT AS counter_type, p.preferred_area_codes,
-              COALESCE(ARRAY(
-                SELECT n.body FROM public.notes n
-                WHERE n.person_id = $1 AND n.count_year = y.count_year
-                ORDER BY n.id
-              ), ARRAY[]::TEXT[]) AS notes
+              p.counter_type::TEXT AS counter_type, p.preferred_area_codes
        FROM (
          SELECT count_year FROM public.participations WHERE person_id = $1
          UNION
@@ -66,8 +64,23 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
        ORDER BY y.count_year DESC`,
       [personId]
     ),
+    db.query<PersonNote>(
+      `SELECT id, count_year, author::TEXT AS author, category::TEXT AS category, body, is_pinned
+       FROM public.notes WHERE person_id = $1
+       ORDER BY is_pinned DESC, id`,
+      [personId]
+    ),
   ]);
-  return { person: person.rows[0], emails: emails.rows, status_history: statusHistory.rows, seasons: seasons.rows };
+  return {
+    person: person.rows[0],
+    emails: emails.rows,
+    status_history: statusHistory.rows,
+    seasons: seasons.rows.map((season) => ({
+      ...season,
+      notes: notes.rows.filter((note) => note.count_year === season.count_year),
+    })),
+    person_notes: notes.rows.filter((note) => note.count_year === null),
+  };
 }
 
 export async function getOpenAreas(db: DbClient, circleCode: string): Promise<OpenAreaRow[]> {

@@ -1003,6 +1003,47 @@ code {
   padding: 4px 0;
 }
 
+.person-notes {
+  margin-bottom: 8px;
+}
+
+.person-form-fields .person-form-check {
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-end;
+}
+
+.note-group + .note-group {
+  margin-top: 8px;
+}
+
+.note-group-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.note-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.note-group li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+  color: var(--text-main);
+}
+
+.note-body .badge:first-child {
+  margin-left: 0;
+}
+
 .person-since {
   display: block;
   font-size: 0.8rem;
