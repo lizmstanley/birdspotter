@@ -5,19 +5,29 @@ import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 export interface ScoutSettings extends BirdingSettings {
   /** Buzz or beep when the counter crosses into or out of their area or the circle. */
   readonly isEdgeCueOn: boolean;
+  /** Draw the count's route on the map. */
+  readonly isRouteShown: boolean;
+  /** Show the location dot, its accuracy circle, and the location button, and keep the map on the counter. */
+  readonly isLocationShown: boolean;
 }
 
-/** On, so a counter who never opens Settings still gets the cue. */
-const DEFAULT_IS_EDGE_CUE_ON = true;
+type ScoutOwnSettings = Omit<ScoutSettings, keyof BirdingSettings>;
 
-function readIsEdgeCueOn(storage: KeyValueStorage | null, storageKey: string): boolean {
+/** All on, so a counter who never opens Settings gets the cue and the full map. */
+const DEFAULT_SCOUT_SETTINGS: ScoutOwnSettings = { isEdgeCueOn: true, isRouteShown: true, isLocationShown: true };
+
+function readSaved(storage: KeyValueStorage | null, storageKey: string): Readonly<Record<string, unknown>> {
   try {
     const saved: unknown = JSON.parse(storage?.getItem(storageKey) ?? 'null');
-    if (typeof saved !== 'object' || saved === null || !('isEdgeCueOn' in saved)) return DEFAULT_IS_EDGE_CUE_ON;
-    return typeof saved.isEdgeCueOn === 'boolean' ? saved.isEdgeCueOn : DEFAULT_IS_EDGE_CUE_ON;
+    return typeof saved === 'object' && saved !== null ? { ...saved } : {};
   } catch {
-    return DEFAULT_IS_EDGE_CUE_ON;
+    return {};
   }
+}
+
+function readFlag(saved: Readonly<Record<string, unknown>>, field: keyof ScoutOwnSettings): boolean {
+  const value = saved[field];
+  return typeof value === 'boolean' ? value : DEFAULT_SCOUT_SETTINGS[field];
 }
 
 /**
@@ -30,5 +40,11 @@ export function readScoutSettings(
   storageKey: string,
   localeUnit: DistanceUnit
 ): ScoutSettings {
-  return { ...readSettings(storage, storageKey, localeUnit), isEdgeCueOn: readIsEdgeCueOn(storage, storageKey) };
+  const saved = readSaved(storage, storageKey);
+  return {
+    ...readSettings(storage, storageKey, localeUnit),
+    isEdgeCueOn: readFlag(saved, 'isEdgeCueOn'),
+    isRouteShown: readFlag(saved, 'isRouteShown'),
+    isLocationShown: readFlag(saved, 'isLocationShown'),
+  };
 }
