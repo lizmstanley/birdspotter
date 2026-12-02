@@ -1,9 +1,13 @@
 import {
+  AVAILABILITY_OPTIONS,
   COUNTER_OPTIONS,
   RSVP_OPTIONS,
+  TRAVEL_OPTIONS,
   isEveryHeaderMapped,
+  normalizeAvailability,
   normalizeCounterType,
   normalizeRsvp,
+  normalizeTravel,
   type ColumnMapping,
   type ValueMap,
 } from '../../services/importPreview';
@@ -17,6 +21,10 @@ const COLUMN_FIELDS = [
   ['rsvpCol', 'RSVP Status'],
   ['typeCol', 'Field / Feeder Type'],
   ['noteCol', 'Notes / Comments'],
+  ['availabilityCol', 'Free on count day'],
+  ['fromCol', 'Free from (time)'],
+  ['toCol', 'Free until (time)'],
+  ['travelCol', 'Drive or walk'],
 ] as const;
 
 interface Props {
@@ -46,23 +54,40 @@ export function ImportMapper({ form, isBusy, onImport }: Props) {
       <ValueMapTable
         title="RSVP values"
         distinct={form.rsvpDistinct}
-        values={form.rsvpValues}
-        setValues={form.setRsvpValues}
+        values={form.values.rsvp}
+        setValues={(map) => form.chooseValues('rsvp', map)}
         options={RSVP_OPTIONS}
         normalize={normalizeRsvp}
       />
       <ValueMapTable
         title="Counter type values"
         distinct={form.typeDistinct}
-        values={form.typeValues}
-        setValues={form.setTypeValues}
+        values={form.values.type}
+        setValues={(map) => form.chooseValues('type', map)}
         options={COUNTER_OPTIONS}
         normalize={normalizeCounterType}
+      />
+      <ValueMapTable
+        title="Free on count day values"
+        distinct={form.availabilityDistinct}
+        values={form.values.availability}
+        setValues={(map) => form.chooseValues('availability', map)}
+        options={AVAILABILITY_OPTIONS}
+        normalize={normalizeAvailability}
+      />
+      <ValueMapTable
+        title="Drive or walk values"
+        distinct={form.travelDistinct}
+        values={form.values.travel}
+        setValues={(map) => form.chooseValues('travel', map)}
+        options={TRAVEL_OPTIONS}
+        normalize={normalizeTravel}
       />
 
       <ImportPreview
         rows={form.mappedRows}
         check={check}
+        unreadableTimes={form.unreadableTimes}
         defaultRsvp={defaultRsvp}
         isEmailColumnMissing={!isAudubon && !form.mapping.emailCol}
       />

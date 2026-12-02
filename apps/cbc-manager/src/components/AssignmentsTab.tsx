@@ -1,5 +1,6 @@
 import type { AreaOption, AssignmentRow } from '../db/pgliteDb';
 import { areasByParticipation } from '../services/rosterSummary';
+import { seasonDetailsLine } from '../services/seasonDetails';
 import { AddAreaSelect, AreaSelect, LeaderToggle } from './AreaAssignmentControls';
 import { countingSince } from './PersonDialog';
 
@@ -71,6 +72,7 @@ export function AssignmentsTab({
                   <span className="muted person-since">
                     {countingSince(row.first_year_participated, row.seasons_counted)}
                   </span>
+                  {seasonDetailsLine(row) && <span className="muted person-since">{seasonDetailsLine(row)}</span>}
                 </td>
                 <td>{row.email ?? '—'}</td>
                 <td>

@@ -41,7 +41,24 @@ SELECT
           AND EXISTS (SELECT 1 FROM public.participation_areas pa_past WHERE pa_past.participation_id = past.id)
     ) AS seasons_counted,
     -- CREATE OR REPLACE VIEW can only add columns at the end.
-    pe.phone
+    pe.phone,
+    p.availability::TEXT AS availability,
+    TO_CHAR(p.available_from, 'HH24:MI') AS available_from,
+    TO_CHAR(p.available_to, 'HH24:MI') AS available_to,
+    COALESCE(p.travel_preference, pe.travel_preference)::TEXT AS travel_preference,
+    -- A link is stored once, lower id first, so the other participation is whichever side is not this one.
+    COALESCE((
+        SELECT JSON_AGG(
+            JSON_BUILD_OBJECT('participation_id', cp.id, 'person_id', cpe.id, 'full_name', cpe.full_name)
+            ORDER BY cpe.full_name, cp.id
+        )
+        FROM public.participation_companions pc
+        JOIN public.participations cp
+            ON cp.id = CASE WHEN pc.participation_id = p.id THEN pc.companion_participation_id ELSE pc.participation_id END
+        JOIN public.people cpe
+            ON cpe.id = cp.person_id
+        WHERE p.id IN (pc.participation_id, pc.companion_participation_id)
+    ), '[]'::JSON) AS linked_companions
 FROM public.participations p
 JOIN public.count_years cy
     ON cy.circle_code = p.circle_code
@@ -76,7 +93,12 @@ GROUP BY
     p.rsvp_status,
     p.counter_type,
     p.companions,
-    pe.phone
+    pe.phone,
+    p.availability,
+    p.available_from,
+    p.available_to,
+    p.travel_preference,
+    pe.travel_preference
 ORDER BY
     a.sort_order NULLS LAST,
     pa.area_code NULLS LAST,

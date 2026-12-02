@@ -4,9 +4,12 @@ import { isAudubonExport, mapAudubonRows } from '../../services/audubonImport';
 import {
   buildRows,
   checkRows,
+  countUnreadableTimes,
   distinctValues,
+  NO_VALUE_CHOICES,
   type ColumnMapping,
   type ValueMap,
+  type ValueMaps,
 } from '../../services/importPreview';
 import { guessMapping } from './workbook';
 
@@ -17,6 +20,18 @@ const EMPTY_MAPPING: ColumnMapping = {
   rsvpCol: '',
   typeCol: '',
   noteCol: '',
+  availabilityCol: '',
+  fromCol: '',
+  toCol: '',
+  travelCol: '',
+};
+
+/** The value map each mapped column's choices go to. */
+const VALUE_MAP_OF: Partial<Record<keyof ColumnMapping, keyof ValueMaps>> = {
+  rsvpCol: 'rsvp',
+  typeCol: 'type',
+  availabilityCol: 'availability',
+  travelCol: 'travel',
 };
 
 export type RosterImportForm = ReturnType<typeof useRosterImportForm>;
@@ -26,8 +41,7 @@ export function useRosterImportForm(areas: AreaOption[]) {
   const [headers, setHeaders] = useState<string[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, unknown>[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
-  const [rsvpValues, setRsvpValues] = useState<ValueMap>({});
-  const [typeValues, setTypeValues] = useState<ValueMap>({});
+  const [values, setValues] = useState<ValueMaps>(NO_VALUE_CHOICES);
   const [isAudubon, setIsAudubon] = useState(false);
   const [defaultRsvp, setDefaultRsvp] = useState('');
   const [isCurrentList, setIsCurrentList] = useState(false);
@@ -43,8 +57,7 @@ export function useRosterImportForm(areas: AreaOption[]) {
     setHeaders(cols);
     setIsAudubon(isAudubonExport(cols));
     setRawRows(parsed);
-    setRsvpValues({});
-    setTypeValues({});
+    setValues(NO_VALUE_CHOICES);
     setDefaultRsvp('');
     setIsCurrentList(false);
     setMapping(guessMapping(cols));
@@ -52,13 +65,21 @@ export function useRosterImportForm(areas: AreaOption[]) {
 
   function chooseMapping(key: keyof ColumnMapping, value: string) {
     setMapping((m) => ({ ...m, [key]: value }));
-    if (key === 'rsvpCol') setRsvpValues({});
-    if (key === 'typeCol') setTypeValues({});
+    const valueMap = VALUE_MAP_OF[key];
+    if (valueMap) setValues((v) => ({ ...v, [valueMap]: {} }));
+  }
+
+  function chooseValues(kind: keyof ValueMaps, map: ValueMap) {
+    setValues((v) => ({ ...v, [kind]: map }));
   }
 
   const mappedRows = useMemo(
-    () => (isAudubon ? mapAudubonRows(rawRows) : buildRows(rawRows, mapping, rsvpValues, typeValues)),
-    [isAudubon, rawRows, mapping, rsvpValues, typeValues]
+    () => (isAudubon ? mapAudubonRows(rawRows) : buildRows(rawRows, mapping, values)),
+    [isAudubon, rawRows, mapping, values]
+  );
+  const unreadableTimes = useMemo(
+    () => (isAudubon ? 0 : countUnreadableTimes(rawRows, mapping)),
+    [isAudubon, rawRows, mapping]
   );
   const check = useMemo(
     () =>
@@ -75,6 +96,14 @@ export function useRosterImportForm(areas: AreaOption[]) {
   const typeDistinct = useMemo(
     () => (isAudubon ? [] : distinctValues(rawRows, mapping.typeCol)),
     [isAudubon, rawRows, mapping.typeCol]
+  );
+  const availabilityDistinct = useMemo(
+    () => (isAudubon ? [] : distinctValues(rawRows, mapping.availabilityCol)),
+    [isAudubon, rawRows, mapping.availabilityCol]
+  );
+  const travelDistinct = useMemo(
+    () => (isAudubon ? [] : distinctValues(rawRows, mapping.travelCol)),
+    [isAudubon, rawRows, mapping.travelCol]
   );
 
   const needsDefaultRsvp = !isAudubon && !mapping.rsvpCol;
@@ -98,10 +127,8 @@ export function useRosterImportForm(areas: AreaOption[]) {
     headers,
     rawRows,
     mapping,
-    rsvpValues,
-    setRsvpValues,
-    typeValues,
-    setTypeValues,
+    values,
+    chooseValues,
     isAudubon,
     defaultRsvp,
     setDefaultRsvp,
@@ -114,6 +141,9 @@ export function useRosterImportForm(areas: AreaOption[]) {
     check,
     rsvpDistinct,
     typeDistinct,
+    availabilityDistinct,
+    travelDistinct,
+    unreadableTimes,
     needsDefaultRsvp,
     blockingProblem,
     importOptions,

@@ -4,12 +4,19 @@ import {
   RSVP_OPTIONS,
   SAMPLE_HEADERS,
   SAMPLE_ROWS,
+  AVAILABILITY_OPTIONS,
+  NO_VALUE_CHOICES,
+  TRAVEL_OPTIONS,
   buildRows,
   checkRows,
+  countUnreadableTimes,
   distinctValues,
   isEveryHeaderMapped,
   normalizeCounterType,
+  normalizeAvailability,
   normalizeRsvp,
+  normalizeTravel,
+  readTimeOfDay,
   type ColumnMapping,
 } from './importPreview.ts';
 
@@ -20,6 +27,18 @@ const MAPPING: ColumnMapping = {
   rsvpCol: 'RSVP',
   typeCol: 'Counter Type',
   noteCol: 'Notes',
+  availabilityCol: '',
+  fromCol: '',
+  toCol: '',
+  travelCol: '',
+};
+
+const SEASON_MAPPING: ColumnMapping = {
+  ...MAPPING,
+  availabilityCol: 'Free',
+  fromCol: 'From',
+  toCol: 'Until',
+  travelCol: 'Travel',
 };
 
 test('every rsvp value and label reads back as that value', () => {
@@ -99,7 +118,10 @@ test('distinct values are counted, most common first', () => {
 });
 
 test('a chosen value overrides the loose reading', () => {
-  const rows = buildRows([{ Name: 'A', Email: 'a@example.com', RSVP: 'Tentative' }], MAPPING, { Tentative: 'undecided' }, {});
+  const rows = buildRows([{ Name: 'A', Email: 'a@example.com', RSVP: 'Tentative' }], MAPPING, {
+    ...NO_VALUE_CHOICES,
+    rsvp: { Tentative: 'undecided' },
+  });
   assert.equal(rows[0].rsvp_status, 'undecided');
 });
 
@@ -107,8 +129,7 @@ test('with no rsvp or type column, rows carry no rsvp or type', () => {
   const rows = buildRows(
     [{ Name: 'A', Email: 'a@example.com' }],
     { ...MAPPING, rsvpCol: '', typeCol: '' },
-    {},
-    {}
+    NO_VALUE_CHOICES
   );
   assert.equal(rows[0].rsvp_status, undefined);
   assert.equal(rows[0].counter_type, undefined);
@@ -123,8 +144,7 @@ test('checks report skipped rows, duplicates, and new areas', () => {
       { Name: 'D', Email: 'not-an-email', Area: '' },
     ],
     MAPPING,
-    {},
-    {}
+    NO_VALUE_CHOICES
   );
   const check = checkRows(rows, ['A1']);
   assert.equal(check.total, 4);
@@ -146,9 +166,114 @@ test('a file counts as fully mapped only when every header is used and email is 
 
 test('the sample file imports cleanly with the guessed columns', () => {
   assert.deepEqual(Object.keys(SAMPLE_ROWS[0]), SAMPLE_HEADERS);
-  const rows = buildRows(SAMPLE_ROWS, MAPPING, {}, {});
+  const rows = buildRows(SAMPLE_ROWS, MAPPING, NO_VALUE_CHOICES);
   const check = checkRows(rows, ['A1', 'B2']);
   assert.equal(check.willImport, SAMPLE_ROWS.length);
   assert.equal(check.newAreas.length, 0);
   assert.ok(rows.every((r) => r.email.endsWith('@example.com')));
+});
+
+const TIME_TEXT: [string, string | null][] = [
+  ['7', '07:00'],
+  ['7:30', '07:30'],
+  ['07:30:00', '07:30'],
+  ['7.30', '07:30'],
+  ['7:30 pm', '19:30'],
+  ['7am', '07:00'],
+  ['12 a.m.', '00:00'],
+  ['12:15 PM', '12:15'],
+  ['Noon', '12:00'],
+  ['17:45', '17:45'],
+  ['0.25', '06:00'],
+  ['0.5625', '13:30'],
+  ['13 pm', null],
+  ['24:00', null],
+  ['7:75', null],
+  ['after lunch', null],
+];
+
+for (const [text, expected] of TIME_TEXT) {
+  test(`time text "${text}" reads as ${expected}`, () => {
+    assert.equal(readTimeOfDay(text), expected);
+  });
+}
+
+const AVAILABILITY_TEXT: [string, string][] = [
+  ['Full day', 'full_day'],
+  ['All day', 'full_day'],
+  ['Yes, the whole day', 'full_day'],
+  ['Part of the day', 'partial'],
+  ['Morning only', 'partial'],
+  ['Owling before dawn', 'partial'],
+  ['Half day', 'partial'],
+  ['', ''],
+  ['Not sure', ''],
+];
+
+for (const [text, expected] of AVAILABILITY_TEXT) {
+  test(`availability text "${text}" reads as ${expected || 'not given'}`, () => {
+    assert.equal(normalizeAvailability(text), expected);
+  });
+}
+
+const TRAVEL_TEXT: [string, string][] = [
+  ['Drive', 'drive'],
+  ['I can drive my car', 'drive'],
+  ['Walk', 'walk'],
+  ['On foot', 'walk'],
+  ['Either', 'either'],
+  ['Drive or walk', 'either'],
+  ['Happy to drive and walk', 'either'],
+  ['', ''],
+  ['Bike', ''],
+];
+
+for (const [text, expected] of TRAVEL_TEXT) {
+  test(`travel text "${text}" reads as ${expected || 'not given'}`, () => {
+    assert.equal(normalizeTravel(text), expected);
+  });
+}
+
+test('every availability and travel option reads back as itself', () => {
+  for (const option of AVAILABILITY_OPTIONS) assert.equal(normalizeAvailability(option.label), option.value);
+  for (const option of TRAVEL_OPTIONS) assert.equal(normalizeTravel(option.label), option.value);
+});
+
+test('rows carry availability, a time window, and travel; a chosen value overrides the loose reading', () => {
+  const rows = buildRows(
+    [
+      { Name: 'A', Email: 'a@example.com', Free: 'Mornings', From: '6:30 am', Until: '11', Travel: 'Bike' },
+      { Name: 'B', Email: 'b@example.com', Free: 'Not sure', From: '', Until: '', Travel: '' },
+    ],
+    SEASON_MAPPING,
+    { ...NO_VALUE_CHOICES, travel: { Bike: 'either' } }
+  );
+
+  assert.deepEqual(
+    rows.map((r) => [r.availability, r.available_from, r.available_to, r.travel_preference]),
+    [
+      ['partial', '06:30', '11:00', 'either'],
+      [undefined, undefined, undefined, undefined],
+    ]
+  );
+});
+
+test('a time that is not a time, or a window that ends before it starts, is left out and counted', () => {
+  const raw = [
+    { Name: 'A', Email: 'a@example.com', Free: '', From: 'after lunch', Until: '15:00', Travel: '' },
+    { Name: 'B', Email: 'b@example.com', Free: '', From: '14:00', Until: '9:00', Travel: '' },
+    { Name: 'C', Email: 'c@example.com', Free: '', From: '', Until: '10:00', Travel: '' },
+  ];
+
+  const rows = buildRows(raw, SEASON_MAPPING, NO_VALUE_CHOICES);
+
+  assert.deepEqual(
+    rows.map((r) => [r.available_from, r.available_to]),
+    [
+      [undefined, undefined],
+      [undefined, undefined],
+      [undefined, '10:00'],
+    ]
+  );
+  assert.equal(countUnreadableTimes(raw, SEASON_MAPPING), 2);
 });

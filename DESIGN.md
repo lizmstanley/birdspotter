@@ -85,12 +85,12 @@ These are product decisions made by the compiler's needs. The integration tests 
 Audubon sets the count window every year (Dec 14 to Jan 5), so the app has no "start season" action. A season is named for the year its window opens. The app treats a season as current from September of that year until the next September, because results arrive for months after the count. From September, a circle still on the previous season is offered a move to the new one. The compiler can decline for now.
 
 Data is organized by season where it differs each year:
-- Participations (RSVP, area, counter type) and notes with a year.
+- Participations (RSVP, area, counter type, availability, a travel choice that overrides the person's usual one, and companion links) and notes with a year. A companion link joins two participations of one season, stored once with the lower id first.
 - Results received: `area_results`, one row per area and season. A new season starts empty and old seasons keep their record.
 - Parties: `parties`, one row per party (a phone or a paper report) and season, keyed by party ID. The area effort is a view over them, so fixing or removing one party fixes the area effort. Participants are summed over parties, so a person in two parties counts twice. A new season starts empty. A party can hold its route, a GeoJSON MultiLineString with one line per track, in `route_geojson`, as area outlines are held. Editing the party's effort keeps the route. Routes came only from the party code older CBC Scout versions shared; a party pasted now comes from the text lines with a new party ID and no route, so each paste adds a party and the compiler removes a duplicate by hand.
 - Count date: kept on the circle for the current season, saved onto the season when it ends. It must be a real day in the season's window, Dec 14 to Jan 5. A date from Audubon or ArcGIS outside the window is not used.
 
-Data that carries over: people, areas, pinned notes. At rollover the compiler chooses whether last season's assignments carry over. Confirmed and undecided people who had an area keep it, with RSVP reset to no response. Everyone else has no record yet and shows up for a reminder.
+Data that carries over: people, areas, pinned notes. At rollover the compiler chooses whether last season's assignments carry over. Confirmed and undecided people who had an area keep it, with RSVP reset to no response, and with no availability, travel choice, or companion links. Everyone else has no record yet and shows up for a reminder.
 
 Awaiting Results starts tracking on count day. If no count date is set yet, it starts Dec 14.
 

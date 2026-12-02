@@ -33,6 +33,28 @@ export interface AssignmentRow {
   first_year_participated: number | null;
   seasons_counted: number;
   phone: string | null;
+  availability: Availability | null;
+  /** `HH:MM`, set only for a partial day */
+  available_from: string | null;
+  /** `HH:MM`, set only for a partial day */
+  available_to: string | null;
+  /** The season's choice, else the person's usual one */
+  travel_preference: TravelPreference | null;
+  /** Roster people counting with this person this season, by name */
+  linked_companions: CompanionLink[];
+}
+
+/** Another person's participation in the same season, linked as counting together. */
+export interface CompanionLink {
+  readonly participation_id: number;
+  readonly person_id: number;
+  readonly full_name: string;
+}
+
+/** Someone who can be linked as a companion: another person with a record in the same season. */
+export interface CompanionChoice {
+  readonly participation_id: number;
+  readonly full_name: string;
 }
 
 export type RosterStatus =
@@ -45,6 +67,20 @@ export type RosterStatus =
   | 'external_contact';
 
 export type TravelPreference = 'drive' | 'walk' | 'either';
+
+export type Availability = 'full_day' | 'partial';
+
+/** What the compiler records for one person's season. */
+export interface SeasonDetailsInput {
+  readonly availability: Availability | null;
+  /** `HH:MM`. Only a partial day has a window; either end may be unknown. */
+  readonly available_from: string | null;
+  readonly available_to: string | null;
+  /** Null means the person's usual choice applies. */
+  readonly travel_preference: TravelPreference | null;
+  /** Replaces the season's companion links. */
+  readonly companion_participation_ids: readonly number[];
+}
 
 /** The person fields the compiler edits together. Blank text is stored as null, except the name, which is required. */
 export interface PersonDetailsInput {
@@ -107,11 +143,21 @@ export interface PersonHistory {
   status_history: Array<{ id: number; status: RosterStatus; changed_on: string | null; reason: string | null }>;
   seasons: Array<{
     count_year: number;
+    /** Null when the season has only notes for this person */
+    participation_id: number | null;
     rsvp_status: string;
     /** The season's areas in area order, empty when the person had none. */
     areas: Array<{ area_code: string; is_area_leader: boolean }>;
     counter_type: string | null;
     preferred_area_codes: string[] | null;
+    availability: Availability | null;
+    /** `HH:MM` */
+    available_from: string | null;
+    /** `HH:MM` */
+    available_to: string | null;
+    /** The season's own choice; null when the person's usual one applies */
+    travel_preference: TravelPreference | null;
+    linked_companions: CompanionLink[];
     /** Pinned first, then oldest first */
     notes: PersonNote[];
   }>;
@@ -182,6 +228,13 @@ export interface ImportedParticipantRow {
   counter_type?: string;
   note?: string;
   in_audubon_list?: boolean;
+  /** Undefined when the file does not say; the stored value stays. */
+  availability?: Availability;
+  /** `HH:MM`. A row with either time is a partial day, and its window replaces the stored one. */
+  available_from?: string;
+  available_to?: string;
+  /** The season's choice. Undefined when the file does not say. */
+  travel_preference?: TravelPreference;
 }
 
 export interface ImportOptions {

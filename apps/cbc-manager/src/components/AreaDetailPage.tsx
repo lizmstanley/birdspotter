@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AreaOption, AreaPartyTotals, AssignmentRow, Party } from '../db/pgliteDb';
 import type { AreaLinkData } from '../services/areaLink';
 import { areasByParticipation } from '../services/rosterSummary';
+import { seasonDetailsLine } from '../services/seasonDetails';
 import { areaDisplayName } from './map/mapText';
 import { AreaSelect, LeaderToggle } from './AreaAssignmentControls';
 import { AreaPartiesCard } from './AreaPartiesCard';
@@ -231,6 +232,7 @@ export function AreaDetailPage({
                     <span className="muted person-since">
                       {countingSince(row.first_year_participated, row.seasons_counted)}
                     </span>
+                    {seasonDetailsLine(row) && <span className="muted person-since">{seasonDetailsLine(row)}</span>}
                   </td>
                   <td>{row.email ?? '—'}</td>
                   <td>

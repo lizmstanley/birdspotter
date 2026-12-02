@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as XLSX from 'xlsx';
 import { SAMPLE_HEADERS, SAMPLE_ROWS } from '../../services/importPreview.ts';
-import { csvSafeRows, participantsWorkbook, readFirstSheet } from './workbook.ts';
+import { csvSafeRows, guessMapping, participantsWorkbook, readFirstSheet } from './workbook.ts';
 
 test('csv text that a spreadsheet would run as a formula starts with a quote', () => {
   const rows = csvSafeRows([
@@ -50,4 +50,13 @@ test('a blank cell reads as an empty string, so every row has every column', asy
   const sheet = XLSX.utils.aoa_to_sheet([['Name', 'Email'], ['', 'pat@example.com']]);
   const bytes: ArrayBuffer = XLSX.write(participantsWorkbook(sheet), { type: 'array', bookType: 'xlsx' });
   assert.deepEqual(await readFirstSheet(new File([bytes], 'blank.xlsx')), [{ Name: '', Email: 'pat@example.com' }]);
+});
+
+test('an available from or until header is guessed as a time, never as the availability answer', () => {
+  const guessed = guessMapping(['Email', 'Available from', 'Available until', 'Drive or walk?']);
+  assert.deepEqual(
+    [guessed.availabilityCol, guessed.fromCol, guessed.toCol, guessed.travelCol],
+    ['', 'Available from', 'Available until', 'Drive or walk?']
+  );
+  assert.equal(guessMapping(['Email', 'Availability on count day']).availabilityCol, 'Availability on count day');
 });

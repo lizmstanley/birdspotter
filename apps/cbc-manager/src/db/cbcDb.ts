@@ -6,6 +6,7 @@ import { DatabaseNotOpenError } from './errors.ts';
 import { migrate, type Migration } from './migrations.ts';
 import * as notes from './notes.ts';
 import * as participationAreas from './participationAreas.ts';
+import * as participations from './participations.ts';
 import * as parties from './parties.ts';
 import * as people from './people.ts';
 import * as readModels from './readModels.ts';
@@ -19,6 +20,7 @@ import type {
   BoundaryInput,
   CircleInfoInput,
   CircleInput,
+  CompanionChoice,
   ImportedParticipantRow,
   ImportOptions,
   OpenAreaRow,
@@ -31,6 +33,7 @@ import type {
   RolloverOptions,
   RosterStatusChange,
   SavedCircle,
+  SeasonDetailsInput,
 } from './types.ts';
 
 export class CbcDb {
@@ -142,6 +145,14 @@ export class CbcDb {
 
   deleteNote(personId: number, noteId: number): Promise<void> {
     return notes.deleteNote(this.db, personId, noteId);
+  }
+
+  updateSeasonDetails(participationId: number, details: SeasonDetailsInput): Promise<void> {
+    return participations.updateSeasonDetails(this.db, participationId, details);
+  }
+
+  getCompanionChoices(participationId: number): Promise<CompanionChoice[]> {
+    return participations.getCompanionChoices(this.db, participationId);
   }
 
   getOpenAreas(circleCode: string): Promise<OpenAreaRow[]> {
