@@ -1,4 +1,5 @@
 import { assertPeopleHaveEmail, backfillGroupEmails, backfillPrimaryEmails } from './personEmails.ts';
+import { recordStartingStatus } from './personStatusHistory.ts';
 import type { Queryable } from './queryable.ts';
 
 export async function setAsideLegacySchema(tx: Queryable): Promise<void> {
@@ -72,4 +73,5 @@ export async function moveLegacyRoster(tx: Queryable): Promise<void> {
   await assertPeopleHaveEmail(tx, personIds);
   await backfillGroupEmails(tx, personIds);
   await backfillPrimaryEmails(tx, personIds);
+  await recordStartingStatus(tx, personIds);
 }

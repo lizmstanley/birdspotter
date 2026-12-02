@@ -1,6 +1,7 @@
 import { normalizeCounterType, normalizeRsvp } from '../services/importPreview.ts';
 import { ensureArea } from './areas.ts';
 import { MissingDefaultRsvpError } from './errors.ts';
+import { recordStartingStatus } from './personStatusHistory.ts';
 import type { DbClient, Queryable } from './queryable.ts';
 import { currentSeasonOf } from './seasons.ts';
 import type { ImportedParticipantRow, ImportOptions } from './types.ts';
@@ -85,6 +86,7 @@ async function upsertPersonByEmail(
     [circleCode, fullName]
   );
   const personId = inserted.rows[0].id;
+  await recordStartingStatus(tx, [personId]);
   await tx.query(
     `INSERT INTO public.person_emails (circle_code, person_id, email, is_primary, in_audubon_list, on_current_list)
      VALUES ($1, $2, $3, TRUE, $4, $5)

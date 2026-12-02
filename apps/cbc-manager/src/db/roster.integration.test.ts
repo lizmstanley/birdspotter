@@ -182,3 +182,16 @@ test('clearing the roster removes people but keeps areas and the circle', async 
   assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.notes'), 0);
   assert.equal((await db.getAreas(CIRCLE)).length, 1);
 });
+
+test('a person new to the roster starts with one status history row, and importing again adds none', async () => {
+  const { db, client } = await dbWithCircle();
+
+  await seed(db, [row('ada@example.com', { note: 'Has a scope' })]);
+  await seed(db, [row('ada@example.com')]);
+
+  const history = await client.query<{ status: string; changed_on: Date | null }>(
+    'SELECT status::TEXT AS status, changed_on FROM public.person_status_history'
+  );
+  assert.deepEqual(history.rows, [{ status: 'active', changed_on: null }]);
+  assert.equal(await scalar(client, 'SELECT author::TEXT FROM public.notes'), 'compiler');
+});

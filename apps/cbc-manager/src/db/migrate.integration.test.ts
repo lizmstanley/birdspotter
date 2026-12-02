@@ -277,6 +277,40 @@ test('the group email migration marks only-listed emails and gives every person 
   );
 });
 
+test('moving a single-circle database gives each person a status history row from their status', async () => {
+  const client = await openLegacyClient('inactive');
+
+  await dbOver(client).init();
+
+  const history = await client.query<{ person_id: number; status: string; changed_on: Date | null }>(
+    'SELECT person_id, status::TEXT AS status, changed_on FROM public.person_status_history'
+  );
+  assert.deepEqual(history.rows, [{ person_id: 1, status: 'inactive', changed_on: null }]);
+});
+
+test('the counter records migration starts each status history and marks existing notes as the compiler\'s', async () => {
+  const client = await openMemoryClient();
+  const counterRecordsMigration = migrations.findIndex((m) => m.name === 'counter_records');
+  await dbOver(client, migrations.slice(0, counterRecordsMigration)).init();
+  await client.exec(`
+    INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES ('INBL', 'Bloomington', 39.1, -86.5);
+    INSERT INTO public.people (id, circle_code, full_name, roster_status) VALUES
+      (1, 'INBL', 'Ada Lovelace', 'active'), (2, 'INBL', 'Grace Hopper', 'moved_away');
+    INSERT INTO public.notes (circle_code, person_id, body) VALUES ('INBL', 1, 'Has a scope');
+  `);
+
+  await dbOver(client).init();
+
+  const history = await client.query<{ person_id: number; status: string; changed_on: Date | null }>(
+    'SELECT person_id, status::TEXT AS status, changed_on FROM public.person_status_history ORDER BY person_id'
+  );
+  assert.deepEqual(history.rows, [
+    { person_id: 1, status: 'active', changed_on: null },
+    { person_id: 2, status: 'moved_away', changed_on: null },
+  ]);
+  assert.equal(await scalar(client, 'SELECT author::TEXT FROM public.notes'), 'compiler');
+});
+
 test('views alone can be re-applied to a current database', async () => {
   const { client } = await openTestDb();
   await client.exec(viewsSql);
