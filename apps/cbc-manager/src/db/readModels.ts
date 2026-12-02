@@ -35,7 +35,15 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
     ),
     db.query<PersonHistory['seasons'][number]>(
       `SELECT y.count_year, COALESCE(p.rsvp_status::TEXT, 'no record') AS rsvp_status,
-              p.assigned_area_code, COALESCE(p.is_area_leader, FALSE) AS is_area_leader,
+              COALESCE((
+                SELECT JSON_AGG(
+                  JSON_BUILD_OBJECT('area_code', pa.area_code, 'is_area_leader', pa.is_area_leader)
+                  ORDER BY a.sort_order, pa.area_code
+                )
+                FROM public.participation_areas pa
+                JOIN public.areas a ON a.circle_code = pa.circle_code AND a.code = pa.area_code
+                WHERE pa.participation_id = p.id
+              ), '[]'::JSON) AS areas,
               p.counter_type::TEXT AS counter_type, p.preferred_area_codes,
               COALESCE(ARRAY(
                 SELECT n.body FROM public.notes n

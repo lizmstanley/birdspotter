@@ -4,6 +4,7 @@ import * as backup from './backup.ts';
 import * as circles from './circles.ts';
 import { DatabaseNotOpenError } from './errors.ts';
 import { migrate, type Migration } from './migrations.ts';
+import * as participationAreas from './participationAreas.ts';
 import * as parties from './parties.ts';
 import * as readModels from './readModels.ts';
 import * as roster from './roster.ts';
@@ -164,8 +165,16 @@ export class CbcDb {
     return roster.clearCircleRoster(this.db, circleCode);
   }
 
-  reassignArea(participationId: number, newAreaCode: string | null): Promise<void> {
-    return roster.reassignArea(this.db, participationId, newAreaCode);
+  reassignArea(participationId: number, fromAreaCode: string | null, toAreaCode: string | null): Promise<void> {
+    return participationAreas.reassignArea(this.db, participationId, fromAreaCode, toAreaCode);
+  }
+
+  addArea(participationId: number, areaCode: string): Promise<void> {
+    return participationAreas.addParticipationArea(this.db, participationId, areaCode);
+  }
+
+  setAreaLeader(participationId: number, areaCode: string, isLeader: boolean): Promise<void> {
+    return participationAreas.setAreaLeader(this.db, participationId, areaCode, isLeader);
   }
 
   importParticipants(

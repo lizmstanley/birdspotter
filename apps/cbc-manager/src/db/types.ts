@@ -16,6 +16,7 @@ export interface SavedCircle {
   current_year: number | null;
 }
 
+/** One area a person covers this season, or their one row with `area` null when they cover none. */
 export interface AssignmentRow {
   circle_code: string;
   participation_id: number;
@@ -48,8 +49,8 @@ export interface PersonHistory {
   seasons: Array<{
     count_year: number;
     rsvp_status: string;
-    assigned_area_code: string | null;
-    is_area_leader: boolean;
+    /** The season's areas in area order, empty when the person had none. */
+    areas: Array<{ area_code: string; is_area_leader: boolean }>;
     counter_type: string | null;
     preferred_area_codes: string[] | null;
     notes: string[];
@@ -131,7 +132,7 @@ export interface ImportOptions {
 }
 
 export interface RolloverOptions {
-  /** True: people who had an area last season keep it, with their RSVP reset to no response. */
+  /** True: people who had an area last season keep their areas and leader marks, with their RSVP reset to no response. */
   readonly carryAssignments: boolean;
 }
 

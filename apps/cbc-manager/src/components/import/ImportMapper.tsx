@@ -80,7 +80,7 @@ export function ImportMapper({ form, isBusy, onImport }: Props) {
 
 function mapperIntro(isAudubon: boolean, isFullyMapped: boolean): string {
   if (isAudubon) {
-    return 'This is an Audubon participant list. Names, emails, sectors, and notes are read automatically. New people marked Registered are confirmed; other new people have no response yet. People already on this season’s list keep their RSVP, type, and area.';
+    return 'This is an Audubon participant list. Names, emails, sectors, and notes are read automatically. New people marked Registered are confirmed; other new people have no response yet. People already on this season’s list keep their RSVP, type, and areas.';
   }
   if (isFullyMapped) return 'Every column in your file is matched. Check them below, then import.';
   return 'Map your columns below:';

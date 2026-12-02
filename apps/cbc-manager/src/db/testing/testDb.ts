@@ -25,6 +25,13 @@ export function dbOver(client: PGlite, overrideMigrations: readonly Migration[] 
   return new CbcDb(() => Promise.resolve(client), overrideMigrations, viewsSql);
 }
 
+/** Brings `client` to the version just before `migrationName`, without views: today's views read tables later migrations add. */
+export async function initBefore(client: PGlite, migrationName: string): Promise<void> {
+  const index = migrations.findIndex((m) => m.name === migrationName);
+  if (index < 0) throw new Error(`testDb: no migration named ${migrationName}`);
+  await new CbcDb(() => Promise.resolve(client), migrations.slice(0, index), '').init();
+}
+
 export async function openTestDb(): Promise<{ db: CbcDb; client: PGlite }> {
   const client = await openMemoryClient();
   const db = dbOver(client);

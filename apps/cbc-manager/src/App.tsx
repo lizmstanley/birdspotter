@@ -22,6 +22,7 @@ import { useSeasonActions } from './hooks/useSeasonActions';
 import { areResultsDue } from './services/countDay';
 import { seasonToRollOverTo } from './services/season';
 import { describeError } from './services/describeError';
+import { countPeople } from './services/rosterSummary';
 import { copyLink, shareApp, shareLink } from './services/shareApp';
 import type { AreaReturnTab, SelectedArea, Tab } from './tabs';
 
@@ -111,7 +112,7 @@ export function App() {
           rolloverSeason={rolloverSeason}
           isRolloverDismissed={dismissedRolloverCircle === activeCircle.code}
           countedAreaCount={countedAreas.length}
-          activeCounterCount={assignments.length}
+          activeCounterCount={countPeople(assignments)}
           openAreaCount={openAreas.length}
           awaitingResultsCount={awaitingResultsCount}
           areResultsDue={areResultsDueNow}
@@ -124,7 +125,7 @@ export function App() {
       <TabNav
         activeTab={activeNavTab}
         areaCount={areas.length}
-        assignmentCount={assignments.length}
+        assignmentCount={countPeople(assignments)}
         outreachCount={reminders.length + outreach.length}
         onSelect={setTab}
       />

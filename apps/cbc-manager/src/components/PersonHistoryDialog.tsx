@@ -47,7 +47,7 @@ export function PersonHistoryDialog({ db, personId, onClose }: Props) {
   const hasListEmail = history?.emails.some((e) => e.on_current_list) ?? false;
   const pastCounted =
     history?.seasons.filter(
-      (s) => s.rsvp_status === 'confirmed' && s.assigned_area_code && s.count_year < currentYear
+      (s) => s.rsvp_status === 'confirmed' && s.areas.length > 0 && s.count_year < currentYear
     ).length ?? 0;
 
   return (
@@ -106,8 +106,14 @@ export function PersonHistoryDialog({ db, personId, onClose }: Props) {
                         <strong>{s.count_year}</strong>
                       </td>
                       <td>
-                        {s.assigned_area_code ?? '—'}
-                        {s.is_area_leader && <span className="badge">Leader</span>}
+                        {s.areas.length === 0
+                          ? '—'
+                          : s.areas.map((area) => (
+                              <span key={area.area_code} className="season-area">
+                                {area.area_code}
+                                {area.is_area_leader && <span className="badge">Leader</span>}
+                              </span>
+                            ))}
                         {s.counter_type === 'home_feeders' && <span className="muted"> · feeders</span>}
                         {s.preferred_area_codes && s.preferred_area_codes.length > 0 && (
                           <div className="muted">Prefers {s.preferred_area_codes.join(', ')}</div>

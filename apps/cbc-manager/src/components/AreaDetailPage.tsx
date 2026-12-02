@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { AreaOption, AreaPartyTotals, AssignmentRow, Party } from '../db/pgliteDb';
 import type { AreaLinkData } from '../services/areaLink';
+import { areasByParticipation } from '../services/rosterSummary';
 import { areaDisplayName } from './map/mapText';
+import { AreaSelect, LeaderToggle } from './AreaAssignmentControls';
 import { AreaPartiesCard } from './AreaPartiesCard';
 import { CounterNoteEditor } from './CounterNoteEditor';
 import { countingSince } from './PersonHistoryDialog';
@@ -21,7 +23,8 @@ interface Props {
   backLabel: string;
   onBack: () => void;
   onOpenPerson: (personId: number) => void;
-  onReassign: (participationId: number, newArea: string) => Promise<void>;
+  onReassign: (participationId: number, fromArea: string | null, toArea: string) => Promise<void>;
+  onSetLeader: (participationId: number, areaCode: string, isLeader: boolean) => Promise<void>;
   onCopyBcc: (emails: string[], label: string) => void;
   onShareLink: (title: string, url: string) => void;
   onCopyLink: (url: string) => void;
@@ -52,6 +55,7 @@ export function AreaDetailPage({
   onBack,
   onOpenPerson,
   onReassign,
+  onSetLeader,
   onCopyBcc,
   onShareLink,
   onCopyLink,
@@ -68,6 +72,7 @@ export function AreaDetailPage({
   const areaAssignments = assignments.filter(
     (a) => (a.area ?? '').toUpperCase() === areaCode.toUpperCase()
   );
+  const personAreas = areasByParticipation(assignments);
   const emails = areaAssignments.map((a) => a.email).filter((e): e is string => Boolean(e));
   const title = areaDisplayName(areaCode);
   const [isSharing, setIsSharing] = useState(false);
@@ -222,7 +227,7 @@ export function AreaDetailPage({
                     <button type="button" className="link-btn" onClick={() => onOpenPerson(row.person_id)}>
                       <strong>{row.full_name}</strong>
                     </button>
-                    {row.is_area_leader && <span className="badge">Leader</span>}
+                    <LeaderToggle row={row} onSetLeader={(id, area, isLeader) => void onSetLeader(id, area, isLeader)} />
                     <span className="muted person-since">
                       {countingSince(row.first_year_participated, row.seasons_counted)}
                     </span>
@@ -251,17 +256,12 @@ export function AreaDetailPage({
                     </span>
                   </td>
                   <td>
-                    <select
-                      value={row.area ?? ''}
-                      onChange={(e) => void onReassign(row.participation_id, e.target.value)}
-                    >
-                      <option value="">Unassigned</option>
-                      {allAreas.map((a) => (
-                        <option key={a.code} value={a.code}>
-                          {a.code} {a.cities ? `(${a.cities})` : ''}
-                        </option>
-                      ))}
-                    </select>
+                    <AreaSelect
+                      row={row}
+                      areas={allAreas}
+                      personAreas={personAreas.get(row.participation_id) ?? []}
+                      onReassign={(id, fromArea, toArea) => void onReassign(id, fromArea, toArea)}
+                    />
                   </td>
                   <td className="notes-cell">{row.active_notes || '—'}</td>
                 </tr>

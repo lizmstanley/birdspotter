@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { AssignmentRow } from '../../db/pgliteDb';
 import { isoDay } from '../../services/countDay';
+import { countPeople } from '../../services/rosterSummary';
 import { csvSafeRows, writeParticipantsSheet, type SheetFormat } from './workbook';
 
 interface Props {
@@ -27,7 +28,7 @@ export function RosterExportCard({ circleCode, assignments, onExported }: Props)
     const baseName = `${circleCode.toLowerCase()}-participants-${dateStamp}`;
     const sheetRows = format === 'csv' ? csvSafeRows(exportRows) : exportRows;
     writeParticipantsSheet(XLSX.utils.json_to_sheet(sheetRows), baseName, format);
-    onExported(`Exported ${exportRows.length} participants to ${baseName}.${format}`);
+    onExported(`Exported ${countPeople(assignments)} participants to ${baseName}.${format}`);
   }
 
   return (

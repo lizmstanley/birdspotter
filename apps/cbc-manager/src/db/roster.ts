@@ -1,6 +1,7 @@
 import { normalizeCounterType, normalizeRsvp } from '../services/importPreview.ts';
 import { ensureArea } from './areas.ts';
 import { MissingDefaultRsvpError } from './errors.ts';
+import { addParticipationArea } from './participationAreas.ts';
 import { recordStartingStatus } from './personStatusHistory.ts';
 import type { DbClient, Queryable } from './queryable.ts';
 import { currentSeasonOf } from './seasons.ts';
@@ -16,13 +17,6 @@ export async function deleteRosterRows(tx: Queryable, circleCode: string): Promi
 
 export async function clearCircleRoster(db: DbClient, circleCode: string): Promise<void> {
   await db.transaction((tx) => deleteRosterRows(tx, circleCode));
-}
-
-export async function reassignArea(db: DbClient, participationId: number, newAreaCode: string | null): Promise<void> {
-  await db.query(
-    'UPDATE public.participations SET assigned_area_code = $1 WHERE id = $2',
-    [newAreaCode || null, participationId]
-  );
 }
 
 async function storedRsvp(
@@ -117,28 +111,19 @@ async function upsertParticipation(
   if (!newRsvp) throw new MissingDefaultRsvpError(target.email);
 
   // A value the file does not give keeps the one already stored.
-  await tx.query(
-    `INSERT INTO public.participations (
-        circle_code, count_year, person_id, rsvp_status, counter_type, assigned_area_code
-     )
-     VALUES ($1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $6)
+  const saved = await tx.query<{ id: number }>(
+    `INSERT INTO public.participations (circle_code, count_year, person_id, rsvp_status, counter_type)
+     VALUES ($1, $2, $3, $4::public.rsvp_status, $5::public.counter_type)
      ON CONFLICT (circle_code, count_year, person_id) DO UPDATE SET
-        rsvp_status = COALESCE($7::public.rsvp_status, public.participations.rsvp_status),
-        counter_type = COALESCE($8::public.counter_type, public.participations.counter_type),
-        assigned_area_code = COALESCE(EXCLUDED.assigned_area_code, public.participations.assigned_area_code)
-     WHERE $9::BOOLEAN`,
-    [
-      circleCode,
-      currentYear,
-      personId,
-      newRsvp,
-      fileCounterType ?? 'field',
-      areaCode,
-      fileRsvp,
-      fileCounterType,
-      options.updateExisting,
-    ]
+        rsvp_status = COALESCE($6::public.rsvp_status, public.participations.rsvp_status),
+        counter_type = COALESCE($7::public.counter_type, public.participations.counter_type)
+     WHERE $8::BOOLEAN
+     RETURNING id`,
+    [circleCode, currentYear, personId, newRsvp, fileCounterType ?? 'field', fileRsvp, fileCounterType, options.updateExisting]
   );
+  // The file's area joins the person's areas for the season; it never takes one away.
+  const participationId = saved.rows[0]?.id;
+  if (participationId && areaCode) await addParticipationArea(tx, participationId, areaCode);
 }
 
 async function addNoteOnce(tx: Queryable, target: ImportTarget, areaCode: string | null, body: string): Promise<void> {

@@ -17,6 +17,7 @@ const BACKUP_TABLES = [
   'person_status_history',
   'person_emails',
   'participations',
+  'participation_areas',
   'participation_companions',
   'notes',
   'circle_boundaries',
@@ -81,7 +82,8 @@ function optionalBoolean(value: unknown): boolean | null {
 
 export async function exportJsonBackup(db: DbClient): Promise<string> {
   const [
-    circles, areas, people, statusHistory, emails, years, participations, companions, notes, boundaries, areaResults, parties,
+    circles, areas, people, statusHistory, emails, years, participations, participationAreas, companions, notes,
+    boundaries, areaResults, parties,
   ] = await Promise.all([
     db.query('SELECT * FROM public.saved_circles ORDER BY name'),
     db.query('SELECT * FROM public.areas ORDER BY circle_code, sort_order, code'),
@@ -93,6 +95,10 @@ export async function exportJsonBackup(db: DbClient): Promise<string> {
     db.query('SELECT * FROM public.person_emails ORDER BY circle_code, id'),
     db.query('SELECT * FROM public.count_years ORDER BY circle_code, year'),
     db.query('SELECT * FROM public.participations ORDER BY circle_code, count_year, id'),
+    db.query(
+      `SELECT circle_code, count_year, participation_id, area_code, is_area_leader
+       FROM public.participation_areas ORDER BY circle_code, count_year, participation_id, area_code`
+    ),
     db.query(
       `SELECT circle_code, count_year, participation_id, companion_participation_id
        FROM public.participation_companions ORDER BY circle_code, count_year, participation_id, companion_participation_id`
@@ -112,6 +118,7 @@ export async function exportJsonBackup(db: DbClient): Promise<string> {
       person_status_history: statusHistory.rows,
       person_emails: emails.rows,
       participations: participations.rows,
+      participation_areas: participationAreas.rows,
       participation_companions: companions.rows,
       notes: notes.rows,
       circle_boundaries: boundaries.rows,
@@ -325,7 +332,8 @@ async function restoreEmails(
 async function restoreParticipations(
   tx: Queryable,
   participations: readonly BackupRow[],
-  idMap: ReadonlyMap<number, number>
+  idMap: ReadonlyMap<number, number>,
+  hasOneAreaEach: boolean
 ): Promise<{ restored: number; participationIdMap: Map<number, number> }> {
   const participationIdMap = new Map<number, number>();
   const seenIds = new Set<number>();
@@ -340,15 +348,15 @@ async function restoreParticipations(
     if (!newPersonId) continue;
     const inserted = await tx.query<{ id: number }>(
       `INSERT INTO public.participations (
-          circle_code, count_year, person_id, rsvp_status, counter_type, assigned_area_code,
-          is_area_leader, is_new_participant, companions, results_submitted,
+          circle_code, count_year, person_id, rsvp_status, counter_type,
+          is_new_participant, companions, results_submitted,
           preferred_area_codes, willing_to_switch, submission_method,
           results_submitted_at, form_submitted_at, raw_form_response,
           travel_preference, availability, available_from, available_to
        ) VALUES (
-          $1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $6, $7, $8, $9, $10,
-          $11::text[], $12, $13, $14::timestamptz, $15::timestamptz, $16::jsonb,
-          $17::public.travel_preference, $18::public.availability, $19::TIME, $20::TIME
+          $1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $6, $7, $8,
+          $9::text[], $10, $11, $12::timestamptz, $13::timestamptz, $14::jsonb,
+          $15::public.travel_preference, $16::public.availability, $17::TIME, $18::TIME
        )
        ON CONFLICT (circle_code, count_year, person_id) DO NOTHING
        RETURNING id`,
@@ -358,8 +366,6 @@ async function restoreParticipations(
         newPersonId,
         String(pt.rsvp_status ?? 'confirmed'),
         pt.counter_type ? String(pt.counter_type) : 'field',
-        pt.assigned_area_code ? String(pt.assigned_area_code) : null,
-        Boolean(pt.is_area_leader),
         Boolean(pt.is_new_participant),
         pt.companions ? String(pt.companions) : null,
         Boolean(pt.results_submitted),
@@ -379,8 +385,33 @@ async function restoreParticipations(
     if (!newId) continue;
     restored += 1;
     if (pt.id != null) participationIdMap.set(Number(pt.id), newId);
+    // Backups from before a season could hold several areas carry the one area on the participation.
+    if (hasOneAreaEach && pt.assigned_area_code) {
+      await restoreArea(tx, newId, String(pt.assigned_area_code), Boolean(pt.is_area_leader));
+    }
   }
   return { restored, participationIdMap };
+}
+
+async function restoreArea(tx: Queryable, participationId: number, areaCode: string, isLeader: boolean): Promise<void> {
+  await tx.query(
+    `INSERT INTO public.participation_areas (circle_code, count_year, participation_id, area_code, is_area_leader)
+     SELECT circle_code, count_year, id, $2, $3 FROM public.participations WHERE id = $1
+     ON CONFLICT DO NOTHING`,
+    [participationId, areaCode, isLeader]
+  );
+}
+
+async function restoreParticipationAreas(
+  tx: Queryable,
+  participationAreas: readonly BackupRow[],
+  participationIdMap: ReadonlyMap<number, number>
+): Promise<void> {
+  for (const pa of participationAreas) {
+    const participationId = participationIdMap.get(Number(pa.participation_id));
+    if (!participationId) continue;
+    await restoreArea(tx, participationId, String(pa.area_code), Boolean(pa.is_area_leader));
+  }
 }
 
 async function restoreCompanions(
@@ -491,11 +522,14 @@ export async function importJsonBackup(db: DbClient, jsonText: string): Promise<
     await backfillPrimaryEmails(tx, restoredPersonIds);
     await restoreStatusHistory(tx, data.person_status_history ?? [], idMap);
     await recordStartingStatus(tx, restoredPersonIds);
+    const participationAreas = data.participation_areas;
     const { restored: participations, participationIdMap } = await restoreParticipations(
       tx,
       data.participations ?? [],
-      idMap
+      idMap,
+      participationAreas === undefined
     );
+    await restoreParticipationAreas(tx, participationAreas ?? [], participationIdMap);
     await restoreCompanions(tx, data.participation_companions ?? [], participationIdMap);
     await restoreNotes(tx, data.notes ?? [], idMap);
     await restoreBoundaries(tx, data.circle_boundaries ?? []);
