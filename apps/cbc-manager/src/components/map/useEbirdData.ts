@@ -9,11 +9,10 @@ import {
 
 interface EbirdDataOptions {
   readonly ebirdApiKey: string;
-  readonly radiusMiles: number;
   readonly setStatus: (message: string | null) => void;
 }
 
-export function useEbirdData({ ebirdApiKey, radiusMiles, setStatus }: EbirdDataOptions) {
+export function useEbirdData({ ebirdApiKey, setStatus }: EbirdDataOptions) {
   const [backDays, setBackDays] = useState(7);
   const [hotspots, setHotspots] = useState<EbirdHotspot[]>([]);
   const [sightings, setSightings] = useState<EbirdObservation[]>([]);
@@ -26,7 +25,7 @@ export function useEbirdData({ ebirdApiKey, radiusMiles, setStatus }: EbirdDataO
     setSightings([]);
   }
 
-  async function load(circleCode: string, lat: number, lng: number) {
+  async function load(circleCode: string, lat: number, lng: number, radiusMiles: number) {
     if (!ebirdApiKey) {
       setStatus('Add your free eBird API key on the Help & API Keys tab first.');
       return;

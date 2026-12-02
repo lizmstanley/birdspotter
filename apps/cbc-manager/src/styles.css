@@ -537,6 +537,22 @@ tbody tr:hover {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+/* Without drag-pan, MapLibre lets the browser scroll the page on a touch drag. */
+.maplibregl-canvas-container.is-drawing-circle {
+  touch-action: none;
+}
+
+/* Area hover writes the canvas cursor inline. */
+.is-drawing-circle .maplibregl-canvas {
+  cursor: crosshair !important;
+}
+
+/* A press on the pin would drag it and save a new center; one on an icon or label would draw nothing. */
+.is-drawing-circle .maplibregl-marker,
+.is-drawing-circle .maplibregl-marker * {
+  pointer-events: none;
+}
+
 .map-icon-marker {
   width: 30px;
   height: 30px;

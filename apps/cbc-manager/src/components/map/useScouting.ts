@@ -6,6 +6,7 @@ import {
 } from '../../services/audubonCircles.ts';
 import { parseTypedCoordinates } from '../../services/circleCenter.ts';
 import { describeError } from '../../services/describeError.ts';
+import type { DrawnPoint } from './drawnCircle.ts';
 import type { ScoutTarget } from './types.ts';
 
 interface ScoutingOptions {
@@ -19,6 +20,7 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<AudubonCircleResult[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
   const latestPreviewRef = useRef(0);
 
   function exit() {
@@ -26,8 +28,19 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     setTarget(null);
     setResults([]);
     setError(null);
+    setIsDrawing(false);
     clearEbirdResults();
     setStatus(null);
+  }
+
+  function scout(next: ScoutTarget, message: string) {
+    latestPreviewRef.current += 1;
+    setTarget(next);
+    setResults([]);
+    setError(null);
+    setIsDrawing(false);
+    clearEbirdResults();
+    setStatus(message);
   }
 
   function clearTarget() {
@@ -39,13 +52,30 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
   }
 
   function scoutPoint(lat: number, lng: number) {
-    latestPreviewRef.current += 1;
     const name = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    setTarget({ code: 'SCOUT', name, lat, lng });
-    setResults([]);
-    setError(null);
-    clearEbirdResults();
-    setStatus(`Scouting 15-mile circle at ${name}. Drag the red pin or click "Load Hotspots & Sightings".`);
+    scout({ code: 'SCOUT', name, lat, lng }, `Scouting 15-mile circle at ${name}. Drag the red pin or click "Load Hotspots & Sightings".`);
+  }
+
+  function toggleDrawing() {
+    if (isDrawing) {
+      cancelDrawing();
+      return;
+    }
+    latestPreviewRef.current += 1;
+    setIsDrawing(true);
+    setStatus('Press on the map where the center goes and drag out to the edge. Press Esc to cancel.');
+  }
+
+  function cancelDrawing() {
+    setIsDrawing(false);
+    setStatus(null);
+  }
+
+  function scoutDrawnCircle(center: DrawnPoint, radiusMiles: number) {
+    scout(
+      { code: 'SCOUT', name: 'Drawn circle', lat: center.lat, lng: center.lng, radiusMiles },
+      `Scouting a ${radiusMiles * 2}-mile circle you drew. Drag the red pin to move it, or click "Load Hotspots & Sightings".`
+    );
   }
 
   async function search() {
@@ -85,21 +115,19 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     try {
       const r = await withAudubonPageDetails(result);
       if (request !== latestPreviewRef.current) return;
-      setTarget({
-        code: r.code,
-        name: r.name,
-        state: r.state,
-        lat: r.lat,
-        lng: r.lng,
-        compilerName: r.compilerName,
-        compilerEmail: r.compilerEmail,
-        countDate: r.countDate,
-        audubonUrl: r.source === 'audubon' ? r.joinUrl : undefined,
-      });
-      setResults([]);
       setQuery('');
-      clearEbirdResults();
-      setStatus(
+      scout(
+        {
+          code: r.code,
+          name: r.name,
+          state: r.state,
+          lat: r.lat,
+          lng: r.lng,
+          compilerName: r.compilerName,
+          compilerEmail: r.compilerEmail,
+          countDate: r.countDate,
+          audubonUrl: r.source === 'audubon' ? r.joinUrl : undefined,
+        },
         `Scouting ${r.code} — ${r.name}. Drag the red pin to test new circle placements, then click "Load Hotspots & Sightings".`
       );
     } catch (err) {
@@ -115,17 +143,19 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
       return;
     }
     setError(null);
+    const request = ++latestPreviewRef.current;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setTarget({
-          code: 'SCOUT',
-          name: 'My Current Location',
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-        });
-        setResults([]);
-        clearEbirdResults();
-        setStatus('Scouting 15-mile circle at your current location. Drag the red pin or click "Load Hotspots & Sightings".');
+        if (request !== latestPreviewRef.current) return;
+        scout(
+          {
+            code: 'SCOUT',
+            name: 'My Current Location',
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+          },
+          'Scouting 15-mile circle at your current location. Drag the red pin or click "Load Hotspots & Sightings".'
+        );
       },
       (err) => setError(`Location error: ${err.message}`)
     );
@@ -138,11 +168,15 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     isSearching,
     results,
     error,
+    isDrawing,
     exit,
     clearTarget,
     movePin,
     search,
     preview,
     scoutMyLocation,
+    toggleDrawing,
+    cancelDrawing,
+    scoutDrawnCircle,
   };
 }
