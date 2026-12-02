@@ -100,7 +100,7 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         new email to that address in your mail app, with the circle and area in the subject and the effort as the
         body. Check it and tap send. <strong>Share another way</strong> sends the same text through your
         phone&apos;s share sheet, or copies it. With no results email in the link, <strong>Share effort</strong>{' '}
-        does that, to wherever you send it. If your compiler changes the address, load the area&apos;s new link
+        emails your area leader instead. With no leader email either, it uses the share sheet, to wherever you send it. If your compiler changes the address, load the area&apos;s new link
         before you share.
       </p>
       <p>
