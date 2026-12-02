@@ -5,6 +5,7 @@ import {
   type EbirdHotspot,
   type EbirdObservation,
 } from '@birdspotter/birding-core/ebird.ts';
+import { isoDay } from '../../services/countDay.ts';
 import type { GeoJsonGeometry } from '../../services/kmlParser.ts';
 import { buildAreaFeatures } from './areaFeatures.ts';
 import type { WithArea } from './EbirdTables.tsx';
@@ -161,4 +162,15 @@ export function buildMapKml(input: MapKmlInput): string {
     `<name>${escapeHtml(input.title)}</name>${styles.join('')}${body}` +
     '</Document></kml>\n'
   );
+}
+
+/** Builds the map's KML and saves it as `<circle code>-map-<today>.kml`. */
+export function downloadMapKml(circleCode: string, input: MapKmlInput) {
+  const kml = buildMapKml(input);
+  const url = URL.createObjectURL(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${circleCode.replace(/[^A-Za-z0-9_-]+/g, '-')}-map-${isoDay(new Date())}.kml`;
+  link.click();
+  URL.revokeObjectURL(url);
 }

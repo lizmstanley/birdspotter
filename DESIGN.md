@@ -151,7 +151,7 @@ Circle manager (`apps/cbc-manager/`):
 - `src/db/migrations.ts`: runner. Pending migrations, their `schema_version` rows, and `views.sql` run in one transaction. A database newer than the app throws `SchemaTooNewError`.
 - `src/db/legacySingleCircle.ts`: moves the pre-multi-circle format into a circle coded `LEGACY`.
 - `src/services/`: logic, network clients, browser storage helpers. Circle search (`circleSearch.ts`: the core's Audubon search, then OpenStreetMap places when Audubon has no match), KML/KMZ/GeoJSON parsing, roster import checks, seasons and count dates, the area link (`areaLink.ts`), the plain email rule both apps share (`plainEmail.ts`), share addresses (`shareApp.ts`), Auto-Save (`autoSave.ts`).
-- `src/hooks/`: state and actions. `src/components/TabContent.tsx` maps each `Tab` in `src/tabs.ts` to its component. The map is `CircleMap.tsx` with parts in `components/map/`; roster import is `SpreadsheetImporter.tsx` with parts in `components/import/`.
+- `src/hooks/`: state and actions. `src/components/TabContent.tsx` maps each `Tab` in `src/tabs.ts` to its component. The circle's map is `CircleMap.tsx` and the eBird Scout tab's separate map is `ScoutMap.tsx`, with parts in `components/map/`; roster import is `SpreadsheetImporter.tsx` with parts in `components/import/`.
 
 Local database server (`apps/cbc-local-db/src/`):
 

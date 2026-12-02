@@ -16,6 +16,7 @@ import { CircleMap } from './CircleMap';
 import { OpenAreasTab } from './OpenAreasTab';
 import { OutreachTab } from './OutreachTab';
 import { PastePartyCard } from './PastePartyCard';
+import { ScoutMap } from './ScoutMap';
 import { SpreadsheetImporter } from './SpreadsheetImporter';
 
 interface Props {
@@ -79,6 +80,16 @@ export function TabContent(props: Props) {
       );
     case 'map':
       return <MapTab {...props} />;
+    case 'scout':
+      return (
+        <ScoutMap
+          key={circle.code}
+          startLat={circle.center_lat}
+          startLng={circle.center_lng}
+          onSaveScoutedCircle={props.circleActions.createCircle}
+          ebirdApiKey={props.ebirdApiKey}
+        />
+      );
     case 'area':
       return props.selectedArea && <AreaDetail {...props} selectedArea={props.selectedArea} />;
     case 'areas':
@@ -130,11 +141,12 @@ export function TabContent(props: Props) {
   }
 }
 
-function MapTab({ circle, data, notCountedAreas, areaActions, circleActions, ebirdApiKey, onOpenArea }: Props) {
+function MapTab({ circle, data, notCountedAreas, areaActions, ebirdApiKey, onOpenArea }: Props) {
   const { assignments } = data;
   const areaParticipantCounts = useMemo(() => countCountersByArea(assignments), [assignments]);
   return (
     <CircleMap
+      key={circle.code}
       activeCode={circle.code}
       activeName={circle.name}
       centerLat={circle.center_lat}
@@ -147,7 +159,6 @@ function MapTab({ circle, data, notCountedAreas, areaActions, circleActions, ebi
       onSelectArea={(code, label) => onOpenArea(code, label, 'map')}
       onImportBoundaries={areaActions.importBoundaries}
       onClearBoundaries={areaActions.clearBoundaries}
-      onSaveScoutedCircle={circleActions.createCircle}
       ebirdApiKey={ebirdApiKey}
     />
   );

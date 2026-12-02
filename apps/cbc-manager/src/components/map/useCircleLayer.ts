@@ -13,25 +13,6 @@ interface CircleLayerOptions {
   readonly isCircleShown: boolean;
 }
 
-export interface CircleOverlay {
-  readonly lat: number;
-  readonly lng: number;
-  readonly radiusMiles: number;
-  readonly isShown: boolean;
-}
-
-export function showCircle(map: maplibregl.Map, marker: maplibregl.Marker, circle: CircleOverlay) {
-  marker.setLngLat([circle.lng, circle.lat]);
-  marker.getElement().style.display = circle.isShown ? '' : 'none';
-
-  const src = map.getSource(CIRCLE_SOURCE) as maplibregl.GeoJSONSource | undefined;
-  if (!src) return;
-  const data = circle.isShown
-    ? buildCirclePolygon(circle.lng, circle.lat, circle.radiusMiles)
-    : { type: 'FeatureCollection' as const, features: [] };
-  src.setData(data as never);
-}
-
 export function useCircleLayer({
   mapRef,
   markerRef,
@@ -44,9 +25,19 @@ export function useCircleLayer({
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
-    if (!map || !marker || !mapReady) return;
+    if (!map || !marker) return;
 
-    showCircle(map, marker, { lat, lng, radiusMiles, isShown: isCircleShown });
+    // Before the map loads too, so a hidden pin never shows while the tiles come in.
+    marker.setLngLat([lng, lat]);
+    marker.getElement().style.display = isCircleShown ? '' : 'none';
+
+    if (!mapReady) return;
+    const src = map.getSource(CIRCLE_SOURCE) as maplibregl.GeoJSONSource | undefined;
+    if (!src) return;
+    const data = isCircleShown
+      ? buildCirclePolygon(lng, lat, radiusMiles)
+      : { type: 'FeatureCollection' as const, features: [] };
+    src.setData(data as never);
   }, [mapRef, markerRef, mapReady, lat, lng, radiusMiles, isCircleShown]);
 
   // Fit only when the circle itself moves or changes size, not when it is toggled.

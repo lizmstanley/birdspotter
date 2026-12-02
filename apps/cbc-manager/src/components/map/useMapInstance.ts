@@ -44,7 +44,7 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
     markerRef.current = centerMarker;
 
     centerMarker.on('dragend', () => {
-      const { lng, lat } = centerMarker.getLngLat();
+      const { lng, lat } = centerMarker.getLngLat().wrap();
       onPinDraggedRef.current(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
     });
 

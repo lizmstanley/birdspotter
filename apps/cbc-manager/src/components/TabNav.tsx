@@ -12,8 +12,13 @@ export function TabNav({ activeTab, areaCount, assignmentCount, outreachCount, o
   const tabs: Array<{ tab: Tab; label: string; title: string }> = [
     {
       tab: 'map',
-      label: 'Map & eBird Scout',
+      label: 'Map',
       title: 'The circle on a map with your area outlines, plus eBird hotspots and recent sightings',
+    },
+    {
+      tab: 'scout',
+      label: 'eBird Scout',
+      title: 'Click a map to place a 15-mile circle anywhere, or search for one, and check its eBird hotspots and recent sightings',
     },
     {
       tab: 'areas',

@@ -1,4 +1,4 @@
-export type Tab = 'assignments' | 'open' | 'results' | 'outreach' | 'map' | 'areas' | 'area' | 'import' | 'help';
+export type Tab = 'assignments' | 'open' | 'results' | 'outreach' | 'map' | 'scout' | 'areas' | 'area' | 'import' | 'help';
 export type AreaReturnTab = 'map' | 'areas' | 'results';
 
 export const AREA_RETURN_LABELS: Record<AreaReturnTab, string> = {
