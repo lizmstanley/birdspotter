@@ -52,6 +52,32 @@ export function followPersonAgain(control: GeolocateControl): void {
   if (control._watchState === 'BACKGROUND') control.trigger();
 }
 
+/** Brings the map to the person: centers on them and follows, or starts location when it is off or failed. Never turns it off. */
+function bringMapToPerson(control: GeolocateControl): void {
+  const state = control._watchState;
+  const lastPosition: GeolocationPosition | undefined = control._lastKnownPosition;
+  if (state === 'BACKGROUND') followPersonAgain(control);
+  else if (state === 'ACTIVE_LOCK' && lastPosition) control._updateCamera(lastPosition);
+  else startTracking(control);
+}
+
+/**
+ * Makes a tap on the location button bring the map to the person, in place of MapLibre's tap, which turns location
+ * off while the map follows them.
+ * @param control a control already added to the map
+ */
+export function takeOverLocationButton(control: GeolocateControl): void {
+  // A capture listener on the button's container runs before the button's own listener, so it can stop it.
+  control._container.addEventListener(
+    'click',
+    (event) => {
+      event.stopPropagation();
+      bringMapToPerson(control);
+    },
+    { capture: true }
+  );
+}
+
 /**
  * Follows the control's location watch, restores tracking on start, and restarts a stopped watch when the page is shown again.
  * @param control a control already added to the map

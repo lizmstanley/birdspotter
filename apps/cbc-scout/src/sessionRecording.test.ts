@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { GeolocateControl } from 'maplibre-gl';
 import type { LocationFix } from './countSession.ts';
 import { recordFromLocationControl } from './sessionRecording.ts';
+import { takeOverLocationButton } from '@birdspotter/birding-core/locationTracking.ts';
 import { FakeLocationControl } from '@birdspotter/birding-core/testing/fakeLocationControl.ts';
 
 const page: { visibilityState: DocumentVisibilityState; listener: (() => void) | null } = {
@@ -76,4 +77,15 @@ test('reports nothing after it stops', () => {
   assert.equal(recording.fixes.length, 0);
   assert.equal(recording.breaks(), 0);
   assert.equal(page.listener, null);
+});
+
+test('a tap on the location button while recording keeps recording with no break', () => {
+  const control = new FakeLocationControl();
+  takeOverLocationButton(control as unknown as GeolocateControl);
+  const recording = record(control);
+  control.locate(-93.25, 44.95, 1_000);
+  control._container.clickChild(() => control.trigger());
+  control.locate(-93.26, 44.96, 2_000);
+  assert.equal(recording.breaks(), 0);
+  assert.equal(recording.fixes.length, 2);
 });

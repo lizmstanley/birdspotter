@@ -9,7 +9,13 @@ import {
 } from 'maplibre-gl';
 import { LOCATION_UNAVAILABLE_MESSAGE } from './locationHelp.ts';
 import type { BirdingApp } from './birdingApp.ts';
-import { followLocationControl, followPersonAgain, NOT_TRACKING, type LiveLocation } from './locationTracking.ts';
+import {
+  followLocationControl,
+  followPersonAgain,
+  NOT_TRACKING,
+  takeOverLocationButton,
+  type LiveLocation,
+} from './locationTracking.ts';
 import { MemoryStorage } from './testing/memoryStorage.ts';
 import { FakeLocationControl } from './testing/fakeLocationControl.ts';
 
@@ -235,4 +241,72 @@ test('leaves location off and a followed person alone when asked to follow again
   following.locate(-93.25, 44.95);
   followPersonAgain(following as unknown as GeolocateControl);
   assert.equal(following._watchState, 'ACTIVE_LOCK');
+});
+
+function tapButton(control: FakeLocationControl): void {
+  control._container.clickChild(() => control.trigger());
+}
+
+function controlWithButton(): FakeLocationControl {
+  const control = new FakeLocationControl();
+  takeOverLocationButton(control as unknown as GeolocateControl);
+  return control;
+}
+
+test('a tap on the location button turns location on when it is off', () => {
+  const control = controlWithButton();
+  tapButton(control);
+  assert.equal(control._watchState, 'WAITING_ACTIVE');
+});
+
+test('a tap while the map follows the person centers on the latest fix and keeps location on', () => {
+  const control = controlWithButton();
+  const storage = new MemoryStorage();
+  const tracked = follow(control, storage);
+  tapButton(control);
+  control.locate(-93.25, 44.95);
+  control.locate(-93.26, 44.96);
+  tapButton(control);
+  assert.equal(control._watchState, 'ACTIVE_LOCK');
+  assert.deepEqual(
+    control.cameraMoves.map((position) => [position.coords.longitude, position.coords.latitude]),
+    [[-93.26, 44.96]]
+  );
+  assert.equal(storage.getItem(TRACKING_STORAGE_KEY), 'on');
+  assert.equal(tracked.current().isTracking, true);
+});
+
+test('a tap after the person panned away follows them again', () => {
+  const control = controlWithButton();
+  tapButton(control);
+  control.locate(-93.25, 44.95);
+  control.panAway();
+  tapButton(control);
+  assert.equal(control._watchState, 'ACTIVE_LOCK');
+});
+
+test('a tap while location is starting leaves it starting', () => {
+  const control = controlWithButton();
+  tapButton(control);
+  tapButton(control);
+  assert.equal(control._watchState, 'WAITING_ACTIVE');
+  assert.equal(control.triggerCount, 1);
+});
+
+test('a tap after a location error starts a fresh watch', () => {
+  const control = controlWithButton();
+  const tracked = follow(control);
+  tapButton(control);
+  control.locate(-93.25, 44.95);
+  control.fail(3);
+  tapButton(control);
+  assert.equal(control._watchState, 'WAITING_ACTIVE');
+  assert.equal(tracked.current().isTracking, true);
+});
+
+test('a tap before the control finishes setting up does nothing', () => {
+  const control = controlWithButton();
+  control._watchState = undefined;
+  tapButton(control);
+  assert.equal(control.triggerCount, 0);
 });
