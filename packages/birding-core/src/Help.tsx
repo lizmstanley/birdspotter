@@ -89,9 +89,10 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
 
       <h2>Location</h2>
       <p>
-        Tap the location button on the map to show where you are. The lists show once location is on. If you leave it
-        on, it&apos;s on again the next time you open {appName}. If the phone blocks location, {appName} says how to
-        allow it.
+        Tap the location button on the map to show where you are. The lists show once location is on. Tap it again any
+        time to bring the map back to you; a tap never turns location off. Location is on again the next time you open{' '}
+        {appName}. To turn location off, block it for {appName} in the phone&apos;s settings. If the phone blocks location,{' '}
+        {appName} says how to allow it.
       </p>
 
       <h2>No signal</h2>

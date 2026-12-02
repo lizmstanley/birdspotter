@@ -3,11 +3,38 @@ import type { GeolocateControl } from 'maplibre-gl';
 type WatchState = GeolocateControl['_watchState'];
 type Handler = (payload?: unknown) => void;
 
+type ClickListener = (event: { stopPropagation: () => void }) => void;
+
+/** A control's container: its capture click listeners run before a child's own listener and can stop it. */
+export class FakeElement {
+  private readonly captureListeners: ClickListener[] = [];
+
+  addEventListener(_type: 'click', listener: ClickListener, options?: { capture?: boolean }): void {
+    if (options?.capture) this.captureListeners.push(listener);
+  }
+
+  /** Clicks a child; the child's own listener runs unless a capture listener stopped the event. */
+  clickChild(childListener: () => void): void {
+    let isStopped = false;
+    const event = { stopPropagation: () => (isStopped = true) };
+    for (const listener of this.captureListeners) listener(event);
+    if (!isStopped) childListener();
+  }
+}
+
 /** Moves between watch states and fires events in the order MapLibre's GeolocateControl does. */
 export class FakeLocationControl {
   _watchState: WatchState | undefined = 'OFF';
+  _lastKnownPosition: GeolocationPosition | undefined;
+  readonly _container = new FakeElement();
   triggerCount = 0;
+  /** Each position the camera was moved to, in order. */
+  readonly cameraMoves: GeolocationPosition[] = [];
   private readonly handlers = new Map<string, Set<Handler>>();
+
+  _updateCamera(position: GeolocationPosition): void {
+    this.cameraMoves.push(position);
+  }
 
   on(type: string, handler: Handler): void {
     const set = this.handlers.get(type) ?? new Set<Handler>();
@@ -33,7 +60,9 @@ export class FakeLocationControl {
 
   locate(lng: number, lat: number, timestamp = 0, accuracy = 10): void {
     if (this._watchState === 'WAITING_ACTIVE') this._watchState = 'ACTIVE_LOCK';
-    this.fire('geolocate', { coords: { longitude: lng, latitude: lat, accuracy }, timestamp });
+    const position = { coords: { longitude: lng, latitude: lat, accuracy }, timestamp };
+    this._lastKnownPosition = position as GeolocationPosition;
+    this.fire('geolocate', position);
   }
 
   fail(code: number): void {
