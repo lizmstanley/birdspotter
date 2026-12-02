@@ -2,15 +2,28 @@
 
 Keeps [CBC Circle Manager](https://lizstanley.com/birdspotter/cbc/manager/)'s data in a folder on your computer instead of in one browser. Your circles survive clearing browser data, every browser on the computer sees the same data, and `psql` or any Postgres tool can read and edit it.
 
-It runs [PGlite](https://pglite.dev) (Postgres) in Node.js, listens on `127.0.0.1` only, and sends nothing anywhere else.
+It runs [PGlite](https://pglite.dev) (Postgres), listens on `127.0.0.1` only, and sends nothing anywhere else.
 
 ## Start it
 
-Needs Node.js 22.18 or later.
+Download the program for your computer from the [latest server release](https://github.com/lizmstanley/birdspotter/releases?q=cbc-local-db&expanded=true). It needs nothing else installed. These downloads are not signed, so the first start takes one extra step:
+
+| Computer | Download | First start |
+| --- | --- | --- |
+| Windows | `cbc-local-db-windows-x64.exe` | If Windows says it protected your PC, click **More info**, then **Run anyway**. |
+| Mac with Apple Silicon | `cbc-local-db-macos-arm64` | In Terminal, in the download folder, run `chmod +x cbc-local-db-macos-arm64` and `xattr -d com.apple.quarantine cbc-local-db-macos-arm64` once. |
+| Intel Mac | `cbc-local-db-macos-x64` | The same two commands with `cbc-local-db-macos-x64`. |
+| Linux | `cbc-local-db-linux-x64`, or `cbc-local-db-linux-arm64` on ARM | Run `chmod +x` on the file once. |
+
+Then start it from a terminal in the download folder: `./cbc-local-db-macos-arm64` on a Mac, `.\cbc-local-db-windows-x64.exe` on Windows.
+
+With Node.js 22.18 or later, this works too:
 
 ```sh
 npx @lizmstanley/cbc-local-db
 ```
+
+Both open the same data folder and take the same options.
 
 Leave the terminal open while you use the app. Press Ctrl+C to stop.
 

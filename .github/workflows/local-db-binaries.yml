@@ -1,0 +1,102 @@
+name: Local database server downloads
+
+# Builds the one-file downloads on Linux, smoke-tests each on its own OS, and, when release.yml
+# passes a release tag, attaches them to that GitHub Release. A pull request that changes the
+# server or this build runs the same build and tests, and attaches nothing.
+on:
+  pull_request:
+    paths:
+      - apps/cbc-local-db/**
+      - scripts/build-local-db-binaries.ts
+      - scripts/smoke-local-db-binary.ts
+      - .github/workflows/local-db-binaries.yml
+      - .bun-version
+      - package-lock.json
+  workflow_call:
+    inputs:
+      tag:
+        description: The cbc-local-db-v* release to attach the downloads to.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('local-db-binaries-{0}', github.ref) || format('local-db-binaries-{0}', inputs.tag) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
+      # No cache, so a release never reads one a pull request wrote.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: npm ci
+      - run: node scripts/build-local-db-binaries.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: local-db-binaries
+          path: apps/cbc-local-db/binaries/
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, file: cbc-local-db-linux-x64 }
+          - { runner: ubuntu-24.04-arm, file: cbc-local-db-linux-arm64 }
+          - { runner: macos-latest, file: cbc-local-db-macos-arm64 }
+          - { runner: macos-26-intel, file: cbc-local-db-macos-x64 }
+          - { runner: windows-latest, file: cbc-local-db-windows-x64.exe }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      # Node runs only the test script; the binary under test carries its own runtime.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: local-db-binaries
+          path: binaries
+      - run: node scripts/smoke-local-db-binary.ts "binaries/$FILE"
+        shell: bash
+        env:
+          FILE: ${{ matrix.file }}
+
+  attach:
+    if: inputs.tag
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: local-db-binaries
+          path: binaries
+      - run: gh release upload "$TAG" binaries/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
