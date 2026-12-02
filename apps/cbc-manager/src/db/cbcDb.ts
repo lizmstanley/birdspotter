@@ -6,6 +6,7 @@ import { DatabaseNotOpenError } from './errors.ts';
 import { migrate, type Migration } from './migrations.ts';
 import * as participationAreas from './participationAreas.ts';
 import * as parties from './parties.ts';
+import * as people from './people.ts';
 import * as readModels from './readModels.ts';
 import * as roster from './roster.ts';
 import * as seasons from './seasons.ts';
@@ -21,10 +22,12 @@ import type {
   ImportOptions,
   OpenAreaRow,
   Party,
+  PersonDetailsInput,
   PersonHistory,
   PossibleOutreachRow,
   ReminderRow,
   RolloverOptions,
+  RosterStatusChange,
   SavedCircle,
 } from './types.ts';
 
@@ -101,6 +104,30 @@ export class CbcDb {
 
   getPersonHistory(personId: number): Promise<PersonHistory | null> {
     return readModels.getPersonHistory(this.db, personId);
+  }
+
+  updatePerson(personId: number, details: PersonDetailsInput): Promise<void> {
+    return people.updatePerson(this.db, personId, details);
+  }
+
+  setRosterStatus(personId: number, change: RosterStatusChange): Promise<void> {
+    return people.setRosterStatus(this.db, personId, change);
+  }
+
+  addEmail(personId: number, email: string): Promise<void> {
+    return people.addEmail(this.db, personId, email);
+  }
+
+  removeEmail(personId: number, emailId: number): Promise<void> {
+    return people.removeEmail(this.db, personId, emailId);
+  }
+
+  setPrimaryEmail(personId: number, emailId: number): Promise<void> {
+    return people.setPrimaryEmail(this.db, personId, emailId);
+  }
+
+  setGroupEmail(personId: number, emailId: number): Promise<void> {
+    return people.setGroupEmail(this.db, personId, emailId);
   }
 
   getOpenAreas(circleCode: string): Promise<OpenAreaRow[]> {

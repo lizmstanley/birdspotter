@@ -8,7 +8,7 @@ import {
   EbirdRequestError,
   EbirdUnreachableError,
 } from '@birdspotter/birding-core/errors.ts';
-import { LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
+import { EbirdUsernameInUseError, EmailInUseError, LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
 import { InvalidCoordinatesError } from './errors.ts';
 
 test('a failed eBird or Audubon request shows its HTTP status', () => {
@@ -61,5 +61,16 @@ test('people with no email are named, also when an older database could not be m
     describeError(new LegacyMigrationError(missing)),
     'migrations: could not move your roster from the older database format. Nothing was changed. ' +
       'people: every person needs at least one email. No email: Bea Example, Zed Example.'
+  );
+});
+
+test('an email or eBird username already in use names the person who has it, so the two can be merged', () => {
+  assert.equal(
+    describeError(new EmailInUseError('bea@example.com', 7, 'Bea Example')),
+    'people: that email is already on a person in this circle. It belongs to Bea Example.'
+  );
+  assert.equal(
+    describeError(new EbirdUsernameInUseError('beaex', 7, 'Bea Example')),
+    'people: another person in this circle has that eBird username. It belongs to Bea Example.'
   );
 });

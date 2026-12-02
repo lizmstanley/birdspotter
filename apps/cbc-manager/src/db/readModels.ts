@@ -19,6 +19,7 @@ export async function getAssignments(db: DbClient, circleCode: string): Promise<
 export async function getPersonHistory(db: DbClient, personId: number): Promise<PersonHistory | null> {
   const person = await db.query<PersonHistory['person']>(
     `SELECT pe.id, pe.full_name, pe.roster_status::TEXT AS roster_status, pe.experience_level, pe.phone,
+            pe.ebird_username::TEXT AS ebird_username, pe.travel_preference::TEXT AS travel_preference,
             pe.first_year_participated, cy.year AS current_year
      FROM public.people pe
      LEFT JOIN public.count_years cy ON cy.circle_code = pe.circle_code AND cy.is_current
@@ -26,11 +27,17 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
     [personId]
   );
   if (!person.rows[0]) return null;
-  const [emails, seasons] = await Promise.all([
+  const [emails, statusHistory, seasons] = await Promise.all([
     db.query<PersonHistory['emails'][number]>(
-      `SELECT email::TEXT AS email, is_primary, on_current_list, in_audubon_list
+      `SELECT id, email::TEXT AS email, is_primary, is_group_email, is_group_email_chosen, on_current_list, in_audubon_list
        FROM public.person_emails WHERE person_id = $1
        ORDER BY is_primary DESC, email`,
+      [personId]
+    ),
+    db.query<PersonHistory['status_history'][number]>(
+      `SELECT id, status::TEXT AS status, changed_on::TEXT AS changed_on, reason
+       FROM public.person_status_history WHERE person_id = $1
+       ORDER BY id DESC`,
       [personId]
     ),
     db.query<PersonHistory['seasons'][number]>(
@@ -60,7 +67,7 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
       [personId]
     ),
   ]);
-  return { person: person.rows[0], emails: emails.rows, seasons: seasons.rows };
+  return { person: person.rows[0], emails: emails.rows, status_history: statusHistory.rows, seasons: seasons.rows };
 }
 
 export async function getOpenAreas(db: DbClient, circleCode: string): Promise<OpenAreaRow[]> {

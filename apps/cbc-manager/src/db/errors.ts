@@ -221,3 +221,103 @@ export class LocalServerReplyError extends Error {
     this.name = 'LocalServerReplyError';
   }
 }
+
+export class PersonNotFoundError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: that person is no longer on the roster. Close the person and open them again.');
+    this.personId = personId;
+    this.name = 'PersonNotFoundError';
+  }
+}
+
+export class PersonNameRequiredError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: a person needs a name.');
+    this.personId = personId;
+    this.name = 'PersonNameRequiredError';
+  }
+}
+
+export class StatusReasonRequiredError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: say why the roster status changed.');
+    this.personId = personId;
+    this.name = 'StatusReasonRequiredError';
+  }
+}
+
+export class EbirdUsernameInUseError extends Error {
+  readonly ebirdUsername: string;
+  readonly otherPersonId: number;
+  readonly otherPersonName: string;
+
+  constructor(ebirdUsername: string, otherPersonId: number, otherPersonName: string) {
+    super('people: another person in this circle has that eBird username.');
+    this.ebirdUsername = ebirdUsername;
+    this.otherPersonId = otherPersonId;
+    this.otherPersonName = otherPersonName;
+    this.name = 'EbirdUsernameInUseError';
+  }
+}
+
+export class EmailInUseError extends Error {
+  readonly email: string;
+  readonly otherPersonId: number;
+  readonly otherPersonName: string;
+
+  constructor(email: string, otherPersonId: number, otherPersonName: string) {
+    super('people: that email is already on a person in this circle.');
+    this.email = email;
+    this.otherPersonId = otherPersonId;
+    this.otherPersonName = otherPersonName;
+    this.name = 'EmailInUseError';
+  }
+}
+
+export class PersonEmailNotPlainError extends Error {
+  readonly email: string;
+
+  constructor(email: string) {
+    super('people: an email must be one address, like ada@example.com.');
+    this.email = email;
+    this.name = 'PersonEmailNotPlainError';
+  }
+}
+
+export class PersonEmailNotFoundError extends Error {
+  readonly personId: number;
+  readonly emailId: number;
+
+  constructor(personId: number, emailId: number) {
+    super('people: that email is no longer on this person. Close the person and open them again.');
+    this.personId = personId;
+    this.emailId = emailId;
+    this.name = 'PersonEmailNotFoundError';
+  }
+}
+
+export class LastEmailRemovalError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: a person needs at least one email. Add another before removing this one.');
+    this.personId = personId;
+    this.name = 'LastEmailRemovalError';
+  }
+}
+
+export class PrimaryEmailRemovalError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: mark another email primary before removing this one.');
+    this.personId = personId;
+    this.name = 'PrimaryEmailRemovalError';
+  }
+}

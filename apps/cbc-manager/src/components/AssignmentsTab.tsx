@@ -1,7 +1,7 @@
 import type { AreaOption, AssignmentRow } from '../db/pgliteDb';
 import { areasByParticipation } from '../services/rosterSummary';
 import { AddAreaSelect, AreaSelect, LeaderToggle } from './AreaAssignmentControls';
-import { countingSince } from './PersonHistoryDialog';
+import { countingSince } from './PersonDialog';
 
 interface Props {
   circleCode: string;

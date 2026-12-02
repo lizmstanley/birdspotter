@@ -52,6 +52,31 @@ interface EmailListFlags {
   onCurrentList: boolean;
 }
 
+/**
+ * After a current-list import: a person with an email on the list, whose Google Group mark came from an earlier list and is not on
+ * this one, loses it. Each listed person with no mark then gets their primary listed email, else their oldest listed one.
+ * A mark the compiler chose never moves.
+ */
+async function markListedGroupEmails(tx: Queryable, circleCode: string): Promise<void> {
+  // Two statements: the one-per-person index needs the old mark gone before the new one is set.
+  await tx.query(
+    `UPDATE public.person_emails AS g SET is_group_email = FALSE
+     WHERE g.circle_code = $1 AND g.is_group_email AND NOT g.is_group_email_chosen AND NOT g.on_current_list
+       AND EXISTS (SELECT 1 FROM public.person_emails AS e WHERE e.person_id = g.person_id AND e.on_current_list)`,
+    [circleCode]
+  );
+  await tx.query(
+    `UPDATE public.person_emails SET is_group_email = TRUE
+     WHERE id IN (
+       SELECT DISTINCT ON (e.person_id) e.id FROM public.person_emails AS e
+       WHERE e.circle_code = $1 AND e.on_current_list
+         AND NOT EXISTS (SELECT 1 FROM public.person_emails AS g WHERE g.person_id = e.person_id AND g.is_group_email)
+       ORDER BY e.person_id, e.is_primary DESC, e.id
+     )`,
+    [circleCode]
+  );
+}
+
 async function upsertPersonByEmail(
   tx: Queryable,
   circleCode: string,
@@ -176,6 +201,7 @@ export async function importParticipants(
     for (const row of rows) {
       if (await importRow(tx, circleCode, currentYear, row, options)) imported += 1;
     }
+    if (options.isCurrentList) await markListedGroupEmails(tx, circleCode);
   });
   return { imported };
 }

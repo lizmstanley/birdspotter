@@ -962,6 +962,63 @@ code {
   margin-bottom: 14px;
 }
 
+.person-actions {
+  margin-bottom: 14px;
+}
+
+.person-form {
+  margin: 0 0 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.person-form h3 {
+  margin-top: 0;
+}
+
+.person-form-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.person-form-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 160px;
+}
+
+.person-form-fields .person-form-wide {
+  flex: 1 1 100%;
+}
+
+.person-emails ul,
+.status-history {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.person-emails li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.status-history li {
+  padding: 4px 0;
+}
+
 .person-since {
   display: block;
   font-size: 0.8rem;

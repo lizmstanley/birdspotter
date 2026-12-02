@@ -8,7 +8,7 @@ import { CircleOverview } from './components/CircleOverview';
 import { ConfirmDialog, type ConfirmDialogConfig } from './components/ConfirmDialog';
 import { FirstCircleCard } from './components/FirstCircleCard';
 import { DISCUSSIONS_URL, HelpPage } from './components/HelpPage';
-import { PersonHistoryDialog } from './components/PersonHistoryDialog';
+import { PersonDialog } from './components/PersonDialog';
 import { SeasonRolloverDialog } from './components/SeasonRolloverDialog';
 import { TabContent } from './components/TabContent';
 import { TabNav } from './components/TabNav';
@@ -194,6 +194,7 @@ export function App() {
         onRollOver={seasonActions.rollOver}
         historyPersonId={historyPersonId}
         onCloseHistory={() => setHistoryPersonId(null)}
+        onPersonChanged={() => void reload()}
         confirmConfig={confirmConfig}
         onCloseConfirm={() => setConfirmConfig(null)}
         onExportBackup={rosterActions.downloadBackup}
@@ -209,6 +210,7 @@ interface AppDialogsProps {
   onRollOver: ReturnType<typeof useSeasonActions>['rollOver'];
   historyPersonId: number | null;
   onCloseHistory: () => void;
+  onPersonChanged: () => void;
   confirmConfig: ConfirmDialogConfig | null;
   onCloseConfirm: () => void;
   onExportBackup: () => Promise<boolean>;
@@ -221,6 +223,7 @@ function AppDialogs({
   onRollOver,
   historyPersonId,
   onCloseHistory,
+  onPersonChanged,
   confirmConfig,
   onCloseConfirm,
   onExportBackup,
@@ -238,7 +241,13 @@ function AppDialogs({
       )}
 
       {historyPersonId !== null && (
-        <PersonHistoryDialog key={historyPersonId} db={db} personId={historyPersonId} onClose={onCloseHistory} />
+        <PersonDialog
+          key={historyPersonId}
+          db={db}
+          personId={historyPersonId}
+          onClose={onCloseHistory}
+          onChanged={onPersonChanged}
+        />
       )}
 
       <ConfirmDialog config={confirmConfig} onClose={onCloseConfirm} onExportBackup={onExportBackup} />

@@ -307,9 +307,9 @@ async function restoreEmails(
     if (!newPersonId) continue;
     await tx.query(
       `INSERT INTO public.person_emails (
-          circle_code, person_id, email, is_primary, is_group_email, on_current_list, in_audubon_list,
-          is_bouncing, notes, google_group_joined_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz)
+          circle_code, person_id, email, is_primary, is_group_email, is_group_email_chosen, on_current_list,
+          in_audubon_list, is_bouncing, notes, google_group_joined_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz)
        ON CONFLICT (circle_code, email) DO NOTHING`,
       [
         String(e.circle_code),
@@ -317,6 +317,7 @@ async function restoreEmails(
         String(e.email).toLowerCase(),
         Boolean(e.is_primary),
         Boolean(e.is_group_email),
+        Boolean(e.is_group_email) && Boolean(e.is_group_email_chosen),
         // Older backups and the ETL name the current list after the Google Group it came from.
         Boolean(e.on_current_list ?? e.in_google_group),
         Boolean(e.in_audubon_list),
