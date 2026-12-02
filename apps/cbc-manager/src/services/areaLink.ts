@@ -312,16 +312,6 @@ export function decodeAreaLink(payload: string): AreaLinkData {
   };
 }
 
-/**
- * Where CBC Scout emails a party's effort: the results email, else the first area leader with a plain email, as for
- * a link made before links carried a results email.
- * @returns the address trimmed, or undefined when neither is a plain address
- */
-export function effortEmailOf(data: Pick<AreaLinkData, 'resultsEmail' | 'leaders'>): string | undefined {
-  const emails = [data.resultsEmail, ...data.leaders.map((leader) => leader.email)];
-  return emails.find((email) => email !== undefined && isPlainEmail(email))?.trim();
-}
-
 function simplified(geometry: AreaOutlineGeometry, toleranceDegrees: number): AreaOutlineGeometry {
   if (toleranceDegrees === 0) return geometry;
   return simplify(geometry, { tolerance: toleranceDegrees, highQuality: true });
