@@ -1,4 +1,5 @@
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import { NEAR_ME_KM, NEAR_ME_MILES } from './circleSearch.ts';
 
 /** CBC Scout's own Help sections, after the ones every app shares. */
 export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUnit }) {
@@ -24,7 +25,9 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       </p>
       <p>
         With no link, tap <strong>Find circle</strong> on <strong>Your areas</strong> and type the circle&apos;s code,
-        such as MNMI, or a word from its name. Searching needs a signal. Tap your circle to keep it on the phone. It
+        such as MNMI, or a word from its name. Or tap <strong>Circles near me</strong> to list the circles within {NEAR_ME_MILES}{' '}
+        miles ({NEAR_ME_KM} km) of you, nearest first; it needs location on. Searching needs a signal. Tap your circle to keep it
+        on the phone. It
         shows the compiler&apos;s name and email and the count date when Audubon lists them, and a link to the
         circle&apos;s Audubon page, so you can ask the compiler for an area. The map shows the circle, and{' '}
         <strong>Sightings</strong> and <strong>Hotspots</strong> cover the whole circle. A circle has no notes, edge
