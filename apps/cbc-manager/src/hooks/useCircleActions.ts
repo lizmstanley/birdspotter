@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { NewCirclePayload } from '../components/AddCirclePanel';
 import type { CircleInfoInput } from '../components/CircleInfoBar';
-import { fetchAudubonCircleDetails } from '../services/audubonCirclePage';
+import { fetchAudubonCircleDetails } from '@birdspotter/birding-core/audubonCirclePage.ts';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import { countDateInSeason } from '../services/countDay';
 import { describeError } from '../services/describeError';

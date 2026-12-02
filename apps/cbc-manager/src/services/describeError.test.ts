@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { describeError } from './describeError.ts';
 import {
+  AudubonRequestError,
   EbirdKeyRejectedError,
   EbirdKeyUnsendableError,
   EbirdRequestError,
   EbirdUnreachableError,
 } from '@birdspotter/birding-core/errors.ts';
 import { LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
-import { AudubonRequestError, InvalidCoordinatesError } from './errors.ts';
+import { InvalidCoordinatesError } from './errors.ts';
 
 test('a failed eBird or Audubon request shows its HTTP status', () => {
   assert.equal(

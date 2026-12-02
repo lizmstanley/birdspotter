@@ -1,7 +1,7 @@
 import { describeError as describeBirdingError } from '@birdspotter/birding-core/describeError.ts';
-import { EbirdKeyRejectedError, EbirdKeyUnsendableError } from '@birdspotter/birding-core/errors.ts';
+import { AudubonRequestError, EbirdKeyRejectedError, EbirdKeyUnsendableError } from '@birdspotter/birding-core/errors.ts';
 import { LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
-import { AudubonRequestError, InvalidCoordinatesError } from './errors.ts';
+import { InvalidCoordinatesError } from './errors.ts';
 
 function describePeopleWithoutEmail(err: PeopleWithoutEmailError): string {
   return `${err.message} No email: ${err.fullNames.join(', ')}.`;

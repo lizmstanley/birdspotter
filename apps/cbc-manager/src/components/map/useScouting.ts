@@ -1,9 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  searchAudubonCircles,
-  withAudubonPageDetails,
-  type AudubonCircleResult,
-} from '../../services/audubonCircles.ts';
+import { searchCircles, withCirclePageDetails, type CircleSearchResult } from '../../services/circleSearch.ts';
 import { parseTypedCoordinates } from '../../services/circleCenter.ts';
 import { describeError } from '../../services/describeError.ts';
 import type { DrawnPoint } from './drawnCircle.ts';
@@ -18,7 +14,7 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
   const [target, setTarget] = useState<ScoutTarget | null>(null);
   const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [results, setResults] = useState<AudubonCircleResult[]>([]);
+  const [results, setResults] = useState<CircleSearchResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const latestPreviewRef = useRef(0);
@@ -96,7 +92,7 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     setIsSearching(true);
     setError(null);
     try {
-      const found = await searchAudubonCircles(query);
+      const found = await searchCircles(query);
       setResults(found);
       if (found.length === 0) {
         setError('No matching circles or places found. Try adding a state (e.g. "Isabella, MN").');
@@ -108,13 +104,14 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     }
   }
 
-  async function preview(result: AudubonCircleResult) {
+  async function preview(result: CircleSearchResult) {
     const request = ++latestPreviewRef.current;
     setIsSearching(true);
     setError(null);
     try {
-      const r = await withAudubonPageDetails(result);
+      const r = await withCirclePageDetails(result);
       if (request !== latestPreviewRef.current) return;
+      const circle = r.source === 'audubon' ? r : undefined;
       setQuery('');
       scout(
         {
@@ -123,10 +120,10 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
           state: r.state,
           lat: r.lat,
           lng: r.lng,
-          compilerName: r.compilerName,
-          compilerEmail: r.compilerEmail,
-          countDate: r.countDate,
-          audubonUrl: r.source === 'audubon' ? r.joinUrl : undefined,
+          compilerName: circle?.compilerName,
+          compilerEmail: circle?.compilerEmail,
+          countDate: circle?.countDate,
+          audubonUrl: circle?.joinUrl,
         },
         `Scouting ${r.code} — ${r.name}. Drag the red pin to test new circle placements, then click "Load Hotspots & Sightings".`
       );
