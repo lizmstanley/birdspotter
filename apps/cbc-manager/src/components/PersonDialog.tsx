@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CbcDb } from '../db/cbcDb';
-import type { CompanionChoice, PersonHistory, PersonNote, TravelPreference } from '../db/pgliteDb';
+import type { CompanionChoice, MergeCandidate, MergeChoices, PersonHistory, PersonNote, TravelPreference } from '../db/pgliteDb';
 import { describeError } from '../services/describeError';
 import { availabilityText, seasonDetailsLine, TRAVEL_LABELS } from '../services/seasonDetails';
+import { MergePeopleForm } from './MergePeopleForm';
 import { PersonDetailsForm } from './PersonDetailsForm';
 import { PersonEmails } from './PersonEmails';
 import { NoteForm, NotesByAuthor } from './PersonNotes';
@@ -15,6 +16,8 @@ interface Props {
   onClose: () => void;
   /** Runs after each saved change, so the lists behind the dialog show it */
   onChanged: () => void;
+  /** Shows another person in the dialog, such as the one kept by a merge */
+  onShowPerson: (personId: number) => void;
 }
 
 /** A note form holds the note being edited, or null for a new note. */
@@ -23,6 +26,7 @@ type OpenForm =
   | { kind: 'status' }
   | { kind: 'season'; choices: CompanionChoice[] }
   | { kind: 'note'; note: PersonNote | null }
+  | { kind: 'merge'; candidates: MergeCandidate[] }
   | null;
 
 export function countingSince(firstYear: number | null, seasonsCounted: number): string {
@@ -37,12 +41,20 @@ function seasonTravelText(season: TravelPreference | null, usual: TravelPreferen
   return 'Drive or walk not known';
 }
 
-export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
+export function PersonDialog({ db, personId, onClose, onChanged, onShowPerson }: Props) {
   const [history, setHistory] = useState<PersonHistory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState<OpenForm>(null);
   const [isSaving, setIsSaving] = useState(false);
   const isPressOnBackdrop = useRef(false);
+  const isOpen = useRef(true);
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +109,34 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
     } catch (err) {
       setError(describeError(err));
     }
+  }
+
+  async function openMergeForm(): Promise<void> {
+    try {
+      const candidates = await db.getMergeCandidates(personId);
+      setOpenForm((current) => current ?? { kind: 'merge', candidates });
+    } catch (err) {
+      setError(describeError(err));
+    }
+  }
+
+  async function merge(keptId: number, droppedId: number, choices: MergeChoices): Promise<void> {
+    if (keptId === personId) {
+      await changeFromForm(() => db.mergePeople(keptId, droppedId, choices));
+      return;
+    }
+    // This person is the one deleted, so the dialog moves to the kept person.
+    setIsSaving(true);
+    try {
+      await db.mergePeople(keptId, droppedId, choices);
+    } catch (err) {
+      setError(describeError(err));
+      setIsSaving(false);
+      return;
+    }
+    onChanged();
+    // Closed while the merge saved: the compiler is done with the dialog.
+    if (isOpen.current) onShowPerson(keptId);
   }
 
   function togglePin(note: PersonNote): void {
@@ -172,6 +212,9 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                 >
                   Change Status
                 </button>
+                <button type="button" className="btn-subtle" disabled={isSaving} onClick={() => void openMergeForm()}>
+                  Merge With Another Person
+                </button>
               </div>
             )}
             {openForm?.kind === 'details' && (
@@ -179,6 +222,16 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                 person={history.person}
                 isSaving={isSaving}
                 onSave={(details) => changeFromForm(() => db.updatePerson(personId, details))}
+                onCancel={() => setOpenForm(null)}
+              />
+            )}
+            {openForm?.kind === 'merge' && (
+              <MergePeopleForm
+                person={history}
+                candidates={openForm.candidates}
+                loadPerson={(id) => db.getPersonHistory(id)}
+                isSaving={isSaving}
+                onMerge={merge}
                 onCancel={() => setOpenForm(null)}
               />
             )}
