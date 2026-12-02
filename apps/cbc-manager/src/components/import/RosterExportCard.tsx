@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import type { AssignmentRow } from '../../db/pgliteDb';
 import { isoDay } from '../../services/countDay';
 import { countPeople } from '../../services/rosterSummary';
+import { availabilityText, TRAVEL_LABELS } from '../../services/seasonDetails';
 import { csvSafeRows, writeParticipantsSheet, type SheetFormat } from './workbook';
 
 interface Props {
@@ -21,6 +22,9 @@ export function RosterExportCard({ circleCode, assignments, onExported }: Props)
       Counter_Type: row.counter_type ?? '',
       RSVP_Status: row.rsvp_status,
       Area_Leader: row.is_area_leader ? 'Yes' : 'No',
+      Availability: availabilityText(row.availability, row.available_from, row.available_to) ?? '',
+      Travel: row.travel_preference ? TRAVEL_LABELS[row.travel_preference] : '',
+      Linked_Companions: row.linked_companions.map((c) => c.full_name).join(', '),
       Companions: row.companions ?? '',
       Notes: row.active_notes ?? '',
     }));
@@ -37,7 +41,7 @@ export function RosterExportCard({ circleCode, assignments, onExported }: Props)
         <div>
           <h2>Export Participant Roster — {circleCode}</h2>
           <p className="muted">
-            Download your current circle&apos;s participant list, area assignments, emails, and notes as Excel (.xlsx) or CSV (.csv).
+            Download your current circle&apos;s participant list, area assignments, emails, availability, drive or walk, companions, and notes as Excel (.xlsx) or CSV (.csv).
           </p>
         </div>
         <div className="row-actions">

@@ -1,7 +1,8 @@
 import { normalizeCounterType, normalizeRsvp } from '../services/importPreview.ts';
 import { ensureArea } from './areas.ts';
-import { MissingDefaultRsvpError } from './errors.ts';
+import { ImportedTimeWindowError, MissingDefaultRsvpError } from './errors.ts';
 import { addParticipationArea } from './participationAreas.ts';
+import { isTimeOfDay, isWindowInOrder } from './participations.ts';
 import { recordStartingStatus } from './personStatusHistory.ts';
 import type { DbClient, Queryable } from './queryable.ts';
 import { currentSeasonOf } from './seasons.ts';
@@ -115,6 +116,19 @@ async function upsertPersonByEmail(
   return personId;
 }
 
+/**
+ * @returns the row's partial-day window, or null when the row gives no time
+ * @throws ImportedTimeWindowError when a time is not `HH:MM` or the window ends before it starts
+ */
+function fileTimeWindow(email: string, row: ImportedParticipantRow): { from: string | null; to: string | null } | null {
+  const from = row.available_from ?? null;
+  const to = row.available_to ?? null;
+  if (from === null && to === null) return null;
+  const isEachTimeValid = [from, to].every((time) => time === null || isTimeOfDay(time));
+  if (!isEachTimeValid || !isWindowInOrder(from, to)) throw new ImportedTimeWindowError(email);
+  return { from, to };
+}
+
 interface ImportTarget {
   circleCode: string;
   currentYear: number;
@@ -135,16 +149,52 @@ async function upsertParticipation(
   const newRsvp = fileRsvp ?? (await storedRsvp(tx, circleCode, currentYear, personId)) ?? options.defaultRsvp;
   if (!newRsvp) throw new MissingDefaultRsvpError(target.email);
 
-  // A value the file does not give keeps the one already stored.
+  // A value the file does not give keeps the one already stored. A file window replaces both stored times.
+  const fileWindow = fileTimeWindow(target.email, row);
+  const fileAvailability = fileWindow ? 'partial' : (row.availability ?? null);
   const saved = await tx.query<{ id: number }>(
-    `INSERT INTO public.participations (circle_code, count_year, person_id, rsvp_status, counter_type)
-     VALUES ($1, $2, $3, $4::public.rsvp_status, $5::public.counter_type)
+    `INSERT INTO public.participations (
+        circle_code, count_year, person_id, rsvp_status, counter_type,
+        availability, available_from, available_to, travel_preference
+     )
+     VALUES (
+        $1, $2, $3, $4::public.rsvp_status, $5::public.counter_type, $9::public.availability,
+        CASE WHEN $9::public.availability = 'partial' THEN $10::TIME END,
+        CASE WHEN $9::public.availability = 'partial' THEN $11::TIME END,
+        $12::public.travel_preference
+     )
      ON CONFLICT (circle_code, count_year, person_id) DO UPDATE SET
         rsvp_status = COALESCE($6::public.rsvp_status, public.participations.rsvp_status),
-        counter_type = COALESCE($7::public.counter_type, public.participations.counter_type)
+        counter_type = COALESCE($7::public.counter_type, public.participations.counter_type),
+        availability = COALESCE($9::public.availability, public.participations.availability),
+        available_from = CASE
+          WHEN COALESCE($9::public.availability, public.participations.availability) IS DISTINCT FROM 'partial' THEN NULL
+          WHEN $13::BOOLEAN THEN $10::TIME
+          ELSE public.participations.available_from
+        END,
+        available_to = CASE
+          WHEN COALESCE($9::public.availability, public.participations.availability) IS DISTINCT FROM 'partial' THEN NULL
+          WHEN $13::BOOLEAN THEN $11::TIME
+          ELSE public.participations.available_to
+        END,
+        travel_preference = COALESCE($12::public.travel_preference, public.participations.travel_preference)
      WHERE $8::BOOLEAN
      RETURNING id`,
-    [circleCode, currentYear, personId, newRsvp, fileCounterType ?? 'field', fileRsvp, fileCounterType, options.updateExisting]
+    [
+      circleCode,
+      currentYear,
+      personId,
+      newRsvp,
+      fileCounterType ?? 'field',
+      fileRsvp,
+      fileCounterType,
+      options.updateExisting,
+      fileAvailability,
+      fileWindow?.from ?? null,
+      fileWindow?.to ?? null,
+      row.travel_preference ?? null,
+      fileWindow !== null,
+    ]
   );
   // The file's area joins the person's areas for the season; it never takes one away.
   const participationId = saved.rows[0]?.id;

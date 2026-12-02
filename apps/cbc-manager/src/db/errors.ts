@@ -355,3 +355,57 @@ export class NoteNotFoundError extends Error {
     this.name = 'NoteNotFoundError';
   }
 }
+
+export class ImportedTimeWindowError extends Error {
+  readonly email: string;
+
+  constructor(email: string) {
+    super('roster: a row has a time that is not a 24-hour time, or a window that ends before it starts.');
+    this.email = email;
+    this.name = 'ImportedTimeWindowError';
+  }
+}
+
+export class ParticipationNotFoundError extends Error {
+  readonly participationId: number;
+
+  constructor(participationId: number) {
+    super('participations: that season record is gone. Close the person and open them again.');
+    this.participationId = participationId;
+    this.name = 'ParticipationNotFoundError';
+  }
+}
+
+export class AvailabilityTimeNotValidError extends Error {
+  readonly participationId: number;
+  readonly time: string;
+
+  constructor(participationId: number, time: string) {
+    super('participations: a time must be a 24-hour time such as 08:30.');
+    this.participationId = participationId;
+    this.time = time;
+    this.name = 'AvailabilityTimeNotValidError';
+  }
+}
+
+export class AvailabilityWindowOrderError extends Error {
+  readonly participationId: number;
+
+  constructor(participationId: number) {
+    super('participations: the time a counter is free until must be after the time they are free from.');
+    this.participationId = participationId;
+    this.name = 'AvailabilityWindowOrderError';
+  }
+}
+
+export class CompanionNotInSeasonError extends Error {
+  readonly participationId: number;
+  readonly companionParticipationId: number;
+
+  constructor(participationId: number, companionParticipationId: number) {
+    super("participations: a companion must be another person on this circle's list for the same season.");
+    this.participationId = participationId;
+    this.companionParticipationId = companionParticipationId;
+    this.name = 'CompanionNotInSeasonError';
+  }
+}

@@ -6,6 +6,7 @@ import {
   normalizeCounterType,
   normalizeRsvp,
 } from '../../services/importPreview';
+import { availabilityText, TRAVEL_LABELS } from '../../services/seasonDetails';
 
 const PREVIEW_ROWS = 10;
 
@@ -13,14 +14,24 @@ function labelFor(options: { value: string; label: string }[], value?: string): 
   return options.find((o) => o.value === value)?.label ?? value ?? '';
 }
 
+/** A row with a time imports as a partial day, whatever its availability answer. */
+function freeText(row: ImportedParticipantRow): string {
+  const from = row.available_from ?? null;
+  const to = row.available_to ?? null;
+  const availability = from || to ? 'partial' : (row.availability ?? null);
+  return availabilityText(availability, from, to) ?? '';
+}
+
 interface Props {
   rows: ImportedParticipantRow[];
   check: ImportCheck;
+  /** Rows whose times the import leaves out */
+  unreadableTimes: number;
   defaultRsvp: string;
   isEmailColumnMissing: boolean;
 }
 
-export function ImportPreview({ rows, check, defaultRsvp, isEmailColumnMissing }: Props) {
+export function ImportPreview({ rows, check, unreadableTimes, defaultRsvp, isEmailColumnMissing }: Props) {
   return (
     <div className="import-preview">
       <h3>Preview</h3>
@@ -40,6 +51,12 @@ export function ImportPreview({ rows, check, defaultRsvp, isEmailColumnMissing }
             {check.duplicateEmails.slice(0, 3).join(', ')}. Later rows update the same person.
           </li>
         )}
+        {unreadableTimes > 0 && (
+          <li className="warn">
+            {unreadableTimes} rows have a time that is not a time of day, or a window that ends before it starts. Those
+            times are left out.
+          </li>
+        )}
         {check.newAreas.length > 0 && (
           <li className="warn">
             {check.newAreas.length} area codes are not in this circle and will be added:{' '}
@@ -57,6 +74,8 @@ export function ImportPreview({ rows, check, defaultRsvp, isEmailColumnMissing }
               <th>Area</th>
               <th>RSVP</th>
               <th>Type</th>
+              <th>Free</th>
+              <th>Travel</th>
               <th>Note</th>
             </tr>
           </thead>
@@ -72,6 +91,8 @@ export function ImportPreview({ rows, check, defaultRsvp, isEmailColumnMissing }
                     : labelFor(RSVP_OPTIONS, defaultRsvp) || <em>choose above</em>}
                 </td>
                 <td>{labelFor(COUNTER_OPTIONS, normalizeCounterType(r.counter_type))}</td>
+                <td>{freeText(r)}</td>
+                <td>{r.travel_preference ? TRAVEL_LABELS[r.travel_preference] : ''}</td>
                 <td>{r.note ?? ''}</td>
               </tr>
             ))}

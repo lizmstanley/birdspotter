@@ -18,6 +18,9 @@ export function ImportHelp() {
         <li><strong>RSVP</strong>: for example Yes, Maybe, No. You can choose what each value in your file means before you import. With no RSVP column, you choose the RSVP for people new to this season.</li>
         <li><strong>Counter Type</strong>: Field, Feeder, or Both. Blank means Field.</li>
         <li><strong>Notes</strong>: saved as a note on the person.</li>
+        <li><strong>Free on count day</strong>: for example All day or Mornings only. You can choose what each value means.</li>
+        <li><strong>Free from</strong> and <strong>Free until</strong>: times such as 7, 7:30, or 7:30 pm. A time makes the row a part of the day.</li>
+        <li><strong>Drive or walk</strong>: for example Drive, Walk, or Either. Saved for this season only.</li>
       </ul>
       <p>
         A column you skip, or a blank Area, keeps what is already saved for this season.

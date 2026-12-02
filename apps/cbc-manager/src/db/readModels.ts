@@ -44,7 +44,7 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
       [personId]
     ),
     db.query<Omit<PersonHistory['seasons'][number], 'notes'>>(
-      `SELECT y.count_year, COALESCE(p.rsvp_status::TEXT, 'no record') AS rsvp_status,
+      `SELECT y.count_year, p.id AS participation_id, COALESCE(p.rsvp_status::TEXT, 'no record') AS rsvp_status,
               COALESCE((
                 SELECT JSON_AGG(
                   JSON_BUILD_OBJECT('area_code', pa.area_code, 'is_area_leader', pa.is_area_leader)
@@ -54,7 +54,22 @@ export async function getPersonHistory(db: DbClient, personId: number): Promise<
                 JOIN public.areas a ON a.circle_code = pa.circle_code AND a.code = pa.area_code
                 WHERE pa.participation_id = p.id
               ), '[]'::JSON) AS areas,
-              p.counter_type::TEXT AS counter_type, p.preferred_area_codes
+              p.counter_type::TEXT AS counter_type, p.preferred_area_codes,
+              p.availability::TEXT AS availability,
+              TO_CHAR(p.available_from, 'HH24:MI') AS available_from,
+              TO_CHAR(p.available_to, 'HH24:MI') AS available_to,
+              p.travel_preference::TEXT AS travel_preference,
+              COALESCE((
+                SELECT JSON_AGG(
+                  JSON_BUILD_OBJECT('participation_id', cp.id, 'person_id', cpe.id, 'full_name', cpe.full_name)
+                  ORDER BY cpe.full_name, cp.id
+                )
+                FROM public.participation_companions pc
+                JOIN public.participations cp
+                  ON cp.id = CASE WHEN pc.participation_id = p.id THEN pc.companion_participation_id ELSE pc.participation_id END
+                JOIN public.people cpe ON cpe.id = cp.person_id
+                WHERE p.id IN (pc.participation_id, pc.companion_participation_id)
+              ), '[]'::JSON) AS linked_companions
        FROM (
          SELECT count_year FROM public.participations WHERE person_id = $1
          UNION

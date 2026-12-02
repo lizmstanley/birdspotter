@@ -5,6 +5,10 @@ export interface ConfirmDialogConfig {
   message: string;
   details?: string[];
   confirmLabel: string;
+  /** Defaults to Cancel */
+  cancelLabel?: string;
+  /** routine: the confirm button is not styled as a warning. Defaults to destructive. */
+  confirmKind?: 'destructive' | 'routine';
   /** Optional text the user must type to unlock the destructive button (e.g., circle code) */
   requireTypedText?: string;
   /** Show a prominent warning + one-click "Export Backup First" button */
@@ -121,11 +125,11 @@ export function ConfirmDialog({ config, onClose, onExportBackup }: Props) {
 
         <div className="modal-actions">
           <button type="button" disabled={isBusy} onClick={onClose}>
-            Cancel
+            {config.cancelLabel ?? 'Cancel'}
           </button>
           <button
             type="button"
-            className="btn-danger-solid"
+            className={config.confirmKind === 'routine' ? 'btn-primary' : 'btn-danger-solid'}
             disabled={!canConfirm}
             onClick={() => void handleConfirmClick()}
           >

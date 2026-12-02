@@ -50,6 +50,11 @@ function assignment(overrides: Partial<AssignmentRow>): AssignmentRow {
     first_year_participated: 2010,
     seasons_counted: 5,
     phone: '612-555-0199',
+    availability: null,
+    available_from: null,
+    available_to: null,
+    travel_preference: null,
+    linked_companions: [],
     ...overrides,
   };
 }

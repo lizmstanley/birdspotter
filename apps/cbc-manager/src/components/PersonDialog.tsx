@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CbcDb } from '../db/cbcDb';
-import type { PersonHistory, PersonNote } from '../db/pgliteDb';
+import type { CompanionChoice, PersonHistory, PersonNote, TravelPreference } from '../db/pgliteDb';
 import { describeError } from '../services/describeError';
-import { PersonDetailsForm, TRAVEL_LABELS } from './PersonDetailsForm';
+import { availabilityText, seasonDetailsLine, TRAVEL_LABELS } from '../services/seasonDetails';
+import { PersonDetailsForm } from './PersonDetailsForm';
 import { PersonEmails } from './PersonEmails';
 import { NoteForm, NotesByAuthor } from './PersonNotes';
 import { ROSTER_STATUS_LABELS, RosterStatusForm } from './RosterStatusForm';
+import { SeasonDetailsForm } from './SeasonDetailsForm';
 
 interface Props {
   db: CbcDb;
@@ -16,12 +18,23 @@ interface Props {
 }
 
 /** A note form holds the note being edited, or null for a new note. */
-type OpenForm = { kind: 'details' } | { kind: 'status' } | { kind: 'note'; note: PersonNote | null } | null;
+type OpenForm =
+  | { kind: 'details' }
+  | { kind: 'status' }
+  | { kind: 'season'; choices: CompanionChoice[] }
+  | { kind: 'note'; note: PersonNote | null }
+  | null;
 
 export function countingSince(firstYear: number | null, seasonsCounted: number): string {
   if (!firstYear) return 'No seasons on record';
   if (seasonsCounted === 0) return 'New this season';
   return `Counting since ${firstYear} · ${seasonsCounted} season${seasonsCounted === 1 ? '' : 's'}`;
+}
+
+function seasonTravelText(season: TravelPreference | null, usual: TravelPreference | null): string {
+  if (season) return `${TRAVEL_LABELS[season]} this season`;
+  if (usual) return `${TRAVEL_LABELS[usual]} (usual)`;
+  return 'Drive or walk not known';
 }
 
 export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
@@ -76,6 +89,16 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
     if (await change(task)) setOpenForm(null);
   }
 
+  async function openSeasonForm(participationId: number): Promise<void> {
+    try {
+      const choices = await db.getCompanionChoices(participationId);
+      // Another form opened while the choices loaded keeps its typing.
+      setOpenForm((current) => current ?? { kind: 'season', choices });
+    } catch (err) {
+      setError(describeError(err));
+    }
+  }
+
   function togglePin(note: PersonNote): void {
     const { id, ...fields } = note;
     void change(() => db.updateNote(personId, id, { ...fields, is_pinned: !note.is_pinned }));
@@ -85,6 +108,9 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
   const editingNote = noteForm?.note ?? null;
   // One form at a time: a note action while a form is open would drop its typing or undo a pin it holds.
   const areNoteActionsDisabled = isSaving || openForm !== null;
+
+  const currentSeason = history?.seasons.find((s) => s.count_year === history.person.current_year);
+  const currentParticipationId = currentSeason?.participation_id ?? null;
 
   // Same rule as seasons_counted in v_current_assignments: confirmed with an area, before this season.
   const currentYear = history?.person.current_year ?? Infinity;
@@ -163,6 +189,53 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                 onSave={(statusChange) => changeFromForm(() => db.setRosterStatus(personId, statusChange))}
                 onCancel={() => setOpenForm(null)}
               />
+            )}
+
+            {currentSeason && currentParticipationId !== null && (
+              <>
+                <h3>This Season</h3>
+                <div className="person-meta">
+                  <span>
+                    {availabilityText(
+                      currentSeason.availability,
+                      currentSeason.available_from,
+                      currentSeason.available_to
+                    ) ?? 'Availability not known'}
+                  </span>
+                  <span>
+                    {seasonTravelText(currentSeason.travel_preference, history.person.travel_preference)}
+                  </span>
+                  <span>
+                    {currentSeason.linked_companions.length > 0
+                      ? `With ${currentSeason.linked_companions.map((c) => c.full_name).join(', ')}`
+                      : 'No companions linked'}
+                  </span>
+                </div>
+                {openForm === null && (
+                  <div className="row-actions person-actions">
+                    <button
+                      type="button"
+                      className="btn-subtle"
+                      disabled={isSaving}
+                      onClick={() => void openSeasonForm(currentParticipationId)}
+                    >
+                      Edit Season Details
+                    </button>
+                  </div>
+                )}
+                {openForm?.kind === 'season' && (
+                  <SeasonDetailsForm
+                    season={currentSeason}
+                    usualTravel={history.person.travel_preference}
+                    choices={openForm.choices}
+                    isSaving={isSaving}
+                    onSave={(details) =>
+                      changeFromForm(() => db.updateSeasonDetails(currentParticipationId, details))
+                    }
+                    onCancel={() => setOpenForm(null)}
+                  />
+                )}
+              </>
             )}
 
             <h3>Emails</h3>
@@ -259,6 +332,7 @@ export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
                         {s.preferred_area_codes && s.preferred_area_codes.length > 0 && (
                           <div className="muted">Prefers {s.preferred_area_codes.join(', ')}</div>
                         )}
+                        {seasonDetailsLine(s) && <div className="muted">{seasonDetailsLine(s)}</div>}
                       </td>
                       <td>{s.rsvp_status}</td>
                       <td className="notes-cell">

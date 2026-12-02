@@ -982,6 +982,27 @@ code {
   flex: 1 1 100%;
 }
 
+.person-form-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.companion-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.companion-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+}
+
 .person-emails ul,
 .status-history {
   list-style: none;

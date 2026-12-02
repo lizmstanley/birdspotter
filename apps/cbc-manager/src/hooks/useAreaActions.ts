@@ -1,6 +1,7 @@
 import type { Party } from '../db/pgliteDb';
 import { describeError } from '../services/describeError';
 import type { ParsedAreaBoundary } from '../services/kmlParser';
+import { companionsToAdd, companionsToReassign, type CompanionOffer } from '../services/seasonDetails';
 import { failuresToError, type ActionContext } from './actionContext';
 
 export function useAreaActions(
@@ -14,6 +15,9 @@ export function useAreaActions(
       await db.reassignArea(participationId, fromArea, toArea || null);
       await reload();
       flash('Area assignment updated.');
+      if (!toArea || !activeCircle) return;
+      const rows = await db.getAssignments(activeCircle.code);
+      offerCompanions(toArea, companionsToReassign(rows, participationId, fromArea, toArea));
     });
   }
 
@@ -22,6 +26,40 @@ export function useAreaActions(
       await db.addArea(participationId, areaCode);
       await reload();
       flash(`Added area ${areaCode}.`);
+      if (!activeCircle) return;
+      const rows = await db.getAssignments(activeCircle.code);
+      offerCompanions(areaCode, companionsToAdd(rows, participationId, areaCode));
+    });
+  }
+
+  /** Asks first, never moves companions on its own: one may already be placed where the compiler wants them. */
+  function offerCompanions(toArea: string, offer: CompanionOffer) {
+    if (offer.changes.length === 0) return;
+    const names = offer.changes.map((change) => change.full_name).join(', ');
+    confirm({
+      title: `Also assign ${names} to ${toArea}?`,
+      message: 'They are linked as counting together this season.',
+      details: [
+        ...offer.changes.map((change) =>
+          change.from_area ? `${change.full_name}: ${change.from_area} to ${toArea}` : `${change.full_name}: add ${toArea}`
+        ),
+        ...offer.staying.map((companion) => `${companion.full_name} stays in ${companion.areas.join(', ')}`),
+      ],
+      confirmLabel: 'Assign Companions',
+      cancelLabel: 'Not Now',
+      confirmKind: 'routine',
+      onConfirm: () =>
+        attempt(async () => {
+          // In order, so a stale change stops the ones after it. The reload shows the ones that saved.
+          try {
+            for (const change of offer.changes) {
+              await db.reassignArea(change.participation_id, change.from_area, toArea);
+            }
+          } finally {
+            await reload();
+          }
+          flash(`Assigned ${names} to ${toArea}.`);
+        }),
     });
   }
 

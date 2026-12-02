@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PersonDetailsInput, PersonHistory, TravelPreference } from '../db/pgliteDb';
+import { TRAVEL_CHOICES, TRAVEL_LABELS } from '../services/seasonDetails';
 
 interface Props {
   person: PersonHistory['person'];
@@ -8,14 +9,6 @@ interface Props {
   /** True while a change is saving; the buttons wait */
   isSaving: boolean;
 }
-
-export const TRAVEL_LABELS: Record<TravelPreference, string> = {
-  drive: 'Drives',
-  walk: 'Walks',
-  either: 'Drives or walks',
-};
-
-const TRAVEL_CHOICES = Object.keys(TRAVEL_LABELS) as TravelPreference[];
 
 export function PersonDetailsForm({ person, onSave, onCancel, isSaving }: Props) {
   const [fullName, setFullName] = useState(person.full_name);

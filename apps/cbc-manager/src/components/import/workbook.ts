@@ -51,5 +51,9 @@ export function guessMapping(headers: string[]): ColumnMapping {
     rsvpCol: guessColumn(headers, [/rsvp/i, /participat/i, /status/i]),
     typeCol: guessColumn(headers, [/feeder/i, /type/i, /method/i]),
     noteCol: guessColumn(headers, [/note/i, /comment/i, /anything else/i]),
+    availabilityCol: guessColumn(headers, [/availab(?!le (from|to|until))/i, /full day/i, /how long/i]),
+    fromCol: guessColumn(headers, [/available from/i, /start time/i, /arriv/i]),
+    toCol: guessColumn(headers, [/available (to|until)/i, /end time/i, /leave/i]),
+    travelCol: guessColumn(headers, [/drive or walk/i, /walk/i, /drive/i, /travel/i]),
   };
 }
