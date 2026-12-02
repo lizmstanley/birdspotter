@@ -4,6 +4,7 @@ import {
   withAudubonPageDetails,
   type AudubonCircleResult,
 } from '../../services/audubonCircles.ts';
+import { parseTypedCoordinates } from '../../services/circleCenter.ts';
 import { describeError } from '../../services/describeError.ts';
 import type { ScoutTarget } from './types.ts';
 
@@ -37,7 +38,27 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
     setTarget((prev) => (prev ? { ...prev, lat, lng } : prev));
   }
 
+  function scoutPoint(lat: number, lng: number) {
+    latestPreviewRef.current += 1;
+    const name = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    setTarget({ code: 'SCOUT', name, lat, lng });
+    setResults([]);
+    setError(null);
+    clearEbirdResults();
+    setStatus(`Scouting 15-mile circle at ${name}. Drag the red pin or click "Load Hotspots & Sightings".`);
+  }
+
   async function search() {
+    if (isSearching) return;
+    const coordinates = parseTypedCoordinates(query);
+    if (coordinates.kind === 'point') {
+      scoutPoint(coordinates.lat, coordinates.lng);
+      return;
+    }
+    if (coordinates.kind === 'out-of-range') {
+      setError('Latitude must be between -90 and 90 and longitude between -180 and 180 (e.g. 46.79, -92.10).');
+      return;
+    }
     if (query.trim().length < 2) {
       setError('Enter a circle name, code, or town (e.g. Isabella, MN or Duluth, MN).');
       return;
