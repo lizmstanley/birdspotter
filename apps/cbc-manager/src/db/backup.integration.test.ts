@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import type { PGlite } from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
-import { BackupFormatError } from './errors.ts';
+import { BackupFormatError, PeopleWithoutEmailError } from './errors.ts';
 import { openTestDb, scalar } from './testing/testDb.ts';
 import type { CbcDb } from './cbcDb.ts';
 
@@ -357,4 +357,87 @@ test('a backup from before routes restores its parties with no route', async () 
 
   assert.deepEqual(await target.db.getCurrentParties(CIRCLE), [PAPER_PARTY]);
   assert.equal(await routeOf(target.client, PAPER_PARTY.party_id), null);
+});
+
+const emailFlags = (client: PGlite) =>
+  client
+    .query<{ email: string; is_primary: boolean; is_group_email: boolean }>(
+      'SELECT email, is_primary, is_group_email FROM public.person_emails ORDER BY email'
+    )
+    .then((res) => res.rows.map((row) => [row.email, row.is_primary, row.is_group_email]));
+
+test('a Google Group email survives a backup and restore', async () => {
+  const source = await seededDb();
+  await source.client.query(`UPDATE public.person_emails SET is_group_email = TRUE WHERE email = 'ada@example.com'`);
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(await source.db.exportJsonBackup());
+
+  assert.deepEqual(await emailFlags(target.client), [
+    ['ada@example.com', true, true],
+    ['grace@example.com', true, false],
+  ]);
+});
+
+test('a backup from before group emails restores with none marked and gives each person a primary', async () => {
+  const { db, client } = await seededDb();
+  const backup = JSON.parse(await db.exportJsonBackup());
+  const ada = backup.person_emails.find((e: { email: string }) => e.email === 'ada@example.com');
+  backup.person_emails.push({ ...ada, id: -1, email: 'ada.alt@example.com', is_primary: false });
+  for (const email of backup.person_emails) {
+    delete email.is_group_email;
+    email.is_primary = false;
+  }
+
+  await db.importJsonBackup(JSON.stringify(backup));
+
+  assert.deepEqual(await emailFlags(client), [
+    ['ada.alt@example.com', false, false],
+    ['ada@example.com', true, false],
+    ['grace@example.com', true, false],
+  ]);
+});
+
+test('a backup with people who have no email is refused, names them, and changes nothing', async () => {
+  const { db, client } = await seededDb();
+  const backup = JSON.parse(await db.exportJsonBackup());
+  backup.people.push({ ...backup.people[0], id: -1, full_name: 'Zed No Email' });
+  backup.people.push({ ...backup.people[0], id: -2, full_name: 'Bea No Email' });
+  await client.query(`UPDATE public.people SET full_name = 'Before Restore' WHERE full_name = 'Ada Lovelace'`);
+
+  await assert.rejects(
+    db.importJsonBackup(JSON.stringify(backup)),
+    (err) => err instanceof PeopleWithoutEmailError && err.fullNames.join() === 'Bea No Email,Zed No Email'
+  );
+
+  assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.people'), 2);
+  assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM public.people WHERE full_name = 'Before Restore'`), 1);
+});
+
+test('a restore checks and backfills only the people it copies', async () => {
+  const { db, client } = await seededDb();
+  const backup = await db.exportJsonBackup();
+  await db.upsertFavoriteCircle({ code: 'MNBL', name: 'Other', center_lat: 44.8, center_lng: -93.3 });
+  await client.exec(`
+    INSERT INTO public.people (circle_code, full_name) VALUES ('MNBL', 'Outside No Email'), ('MNBL', 'Outside No Primary');
+    INSERT INTO public.person_emails (circle_code, person_id, email)
+      SELECT 'MNBL', id, 'outside@example.com' FROM public.people WHERE full_name = 'Outside No Primary';
+  `);
+
+  await db.importJsonBackup(backup);
+
+  assert.equal(await scalar(client, `SELECT is_primary FROM public.person_emails WHERE email = 'outside@example.com'`), false);
+});
+
+test('a backup with two people under one id is refused', async () => {
+  const { db, client } = await seededDb();
+  const backup = JSON.parse(await db.exportJsonBackup());
+  backup.people.push({ ...backup.people[0], full_name: 'Same Id' });
+
+  await assert.rejects(
+    db.importJsonBackup(JSON.stringify(backup)),
+    (err) => err instanceof BackupFormatError && err.table === 'people'
+  );
+
+  assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.people'), 2);
 });
