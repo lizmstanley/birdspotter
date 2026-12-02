@@ -149,6 +149,62 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     setScreen(null);
   }
 
+  const lists = (
+    <ListsFrame
+      layout={layout}
+      onLayoutChange={setLayout}
+      tabs={
+        <div className="birding-tabs" style={tabMarkerStyle(panels.indexOf(panel), panels.length)}>
+          <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
+            Sightings
+          </button>
+          <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
+            Hotspots
+          </button>
+          {area && (
+            <button type="button" aria-pressed={panel === 'notes'} onClick={() => setPanel('notes')}>
+              Notes
+            </button>
+          )}
+        </div>
+      }
+    >
+      {panel !== 'notes' && !ebirdApiKey && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
+      {panel === 'sightings' && ebirdApiKey && (
+        <NearbyPanel
+          isInRegion={isInArea}
+          groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
+          data={areaData}
+          live={live}
+          origin={live.position}
+          distanceUnit={settings.distanceUnit}
+          backDays={settings.backDays}
+          onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
+          refreshMinutes={settings.refreshMinutes}
+          onFixKey={() => setScreen('ebird-key')}
+        />
+      )}
+      {panel === 'hotspots' && ebirdApiKey && (
+        <SuggestionsPanel
+          isInRegion={isInArea}
+          data={areaData}
+          live={live}
+          origin={live.position}
+          distanceUnit={settings.distanceUnit}
+          backDays={settings.backDays}
+          refreshMinutes={settings.refreshMinutes}
+          onFixKey={() => setScreen('ebird-key')}
+        />
+      )}
+      {panel === 'notes' && area && (
+        <section className="birding-panel scout-notes" aria-label="Notes">
+          <AreaDetails area={area} />
+          {!area.note && <p>No note from your compiler for this area.</p>}
+        </section>
+      )}
+    </ListsFrame>
+  );
+
   return (
     <div className="scout">
       <BirdingBar title={CBC_SCOUT.name} mark={<ScoutMark />} appScreens={SCOUT_SCREENS} onOpen={setScreen} />
@@ -169,60 +225,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         mapLook={settings.mapLook}
         layout={layout}
         onLayoutChange={setLayout}
+        lists={lists}
       />
-      <ListsFrame
-        layout={layout}
-        onLayoutChange={setLayout}
-        tabs={
-          <div className="birding-tabs" style={tabMarkerStyle(panels.indexOf(panel), panels.length)}>
-            <button type="button" aria-pressed={panel === 'sightings'} onClick={() => setPanel('sightings')}>
-              Sightings
-            </button>
-            <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
-              Hotspots
-            </button>
-            {area && (
-              <button type="button" aria-pressed={panel === 'notes'} onClick={() => setPanel('notes')}>
-                Notes
-              </button>
-            )}
-          </div>
-        }
-      >
-        {panel !== 'notes' && !ebirdApiKey && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
-        {panel === 'sightings' && ebirdApiKey && (
-          <NearbyPanel
-            isInRegion={isInArea}
-            groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
-            data={areaData}
-            live={live}
-            origin={live.position}
-            distanceUnit={settings.distanceUnit}
-            backDays={settings.backDays}
-            onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
-            refreshMinutes={settings.refreshMinutes}
-            onFixKey={() => setScreen('ebird-key')}
-          />
-        )}
-        {panel === 'hotspots' && ebirdApiKey && (
-          <SuggestionsPanel
-            isInRegion={isInArea}
-            data={areaData}
-            live={live}
-            origin={live.position}
-            distanceUnit={settings.distanceUnit}
-            backDays={settings.backDays}
-            refreshMinutes={settings.refreshMinutes}
-            onFixKey={() => setScreen('ebird-key')}
-          />
-        )}
-        {panel === 'notes' && area && (
-          <section className="birding-panel scout-notes" aria-label="Notes">
-            <AreaDetails area={area} />
-            {!area.note && <p>No note from your compiler for this area.</p>}
-          </section>
-        )}
-      </ListsFrame>
       {screen && (
         <BirdingScreen
           screen={screen}

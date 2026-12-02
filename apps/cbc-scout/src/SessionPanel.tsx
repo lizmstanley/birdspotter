@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
 import { describeError } from '@birdspotter/birding-core/describeError.ts';
@@ -11,11 +11,13 @@ import {
   type TravelMode,
   type TypedEffort,
 } from './countSession.ts';
+import { countDetailsKey } from './countDetails.ts';
 import { blankEffortFields, dateFieldValue, readTypedEffort, type TypedEffortFields } from './typedEffort.ts';
 import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import {
   DISTANCE_LABELS,
@@ -53,6 +55,9 @@ interface SessionPanelProps {
   readonly mapLook: MapLook;
   /** Null shares through the share sheet or the clipboard. */
   readonly resultsEmail: ResultsEmail | null;
+  readonly layout: MapLayout;
+  /** The Sightings, Hotspots, and Notes lists. Open details take their room, so the map keeps its size. */
+  readonly lists: ReactNode;
 }
 
 function elapsedText(hours: number): string {
@@ -192,13 +197,13 @@ function useClock(isTicking: boolean): number {
   return now;
 }
 
-interface DetailsToggleProps {
+interface DetailsView {
+  readonly id: string;
   readonly isOpen: boolean;
-  readonly detailsId: string;
   readonly onToggle: () => void;
 }
 
-function DetailsToggle({ isOpen, detailsId, onToggle }: DetailsToggleProps) {
+function DetailsToggle({ id, isOpen, onToggle }: DetailsView) {
   return (
     <button
       type="button"
@@ -206,11 +211,31 @@ function DetailsToggle({ isOpen, detailsId, onToggle }: DetailsToggleProps) {
       aria-label="Count details"
       title="Count details"
       aria-expanded={isOpen}
-      aria-controls={detailsId}
+      aria-controls={id}
       onClick={onToggle}
     >
       <Chevron direction={isOpen ? 'left' : 'right'} />
     </button>
+  );
+}
+
+interface CountDetailsProps {
+  readonly details: DetailsView;
+  readonly isPaused: boolean;
+  readonly children: ReactNode;
+}
+
+function CountDetails({ details, isPaused, children }: CountDetailsProps) {
+  return (
+    <section
+      id={details.id}
+      className="scout-session-details"
+      aria-label="Count details"
+      hidden={!details.isOpen}
+      data-paused={isPaused}
+    >
+      {children}
+    </section>
   );
 }
 
@@ -232,14 +257,12 @@ type RunningCountProps = SessionPanelProps & {
   readonly session: CountSession;
   readonly totals: SessionTotals;
   readonly now: number;
+  readonly details: DetailsView;
 };
 
-/** The running count as one bar; its details show only when asked for. */
-function RunningCount(props: RunningCountProps) {
-  const { session, totals, now, stretches, isScreenLockable, isLocationOff, onStop, onPause, onResume } = props;
-  const { onSetMode, onSetModeFromNow, onSetParticipants, distanceUnit, mapLook } = props;
-  const [isOpen, setIsOpen] = useState(false);
-  const detailsId = useId();
+/** The running count as one bar. */
+function RunningBar(props: RunningCountProps) {
+  const { session, totals, now, stretches, details, onStop, onPause, onResume, onSetModeFromNow, distanceUnit } = props;
   const reason = pauseReason(session);
   const isCountPaused = reason !== null;
   const mode = currentMode(session, stretches, now);
@@ -257,7 +280,7 @@ function RunningCount(props: RunningCountProps) {
             />
           </div>
         </div>
-        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} />
+        <DetailsToggle {...details} />
         <div className="scout-bar-controls">
           <button
             type="button"
@@ -280,31 +303,50 @@ function RunningCount(props: RunningCountProps) {
           </button>
         </div>
       </div>
-      <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
-        {isLocationOff && <p>Recording paused: location is off. Tap the location button on the map to resume.</p>}
-        {isScreenLockable && <p>This browser cannot keep the screen on. Recording pauses while the screen is locked.</p>}
-        <ParticipantsField
-          key={session.startTime}
-          participants={session.participants}
-          onSetParticipants={onSetParticipants}
-        />
-        <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
-      </div>
     </section>
+  );
+}
+
+function RunningDetails(props: RunningCountProps) {
+  const { session, stretches, details, isScreenLockable, isLocationOff } = props;
+  const { onSetMode, onSetParticipants, distanceUnit, mapLook } = props;
+  return (
+    <CountDetails details={details} isPaused={pauseReason(session) !== null}>
+      {isLocationOff && <p>Recording paused: location is off. Tap the location button on the map to resume.</p>}
+      {isScreenLockable && <p>This browser cannot keep the screen on. Recording pauses while the screen is locked.</p>}
+      <ParticipantsField
+        key={session.startTime}
+        participants={session.participants}
+        onSetParticipants={onSetParticipants}
+      />
+      <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
+    </CountDetails>
   );
 }
 
 type StoppedCountProps = SessionPanelProps & {
   readonly session: StoppedSession;
   readonly totals: SessionTotals;
+  readonly details: DetailsView;
 };
 
-/** The stopped count's effort as one bar; it shows only when asked for, so the map stays in view. */
-function StoppedCount(props: StoppedCountProps) {
-  const { session, totals, stretches, onStart, onDiscard, onSetMode, onSetParticipants } = props;
+/** The stopped count as one bar; its effort shows in the details. */
+function StoppedBar({ session, details }: StoppedCountProps) {
+  return (
+    <section className="scout-session" aria-label="Count">
+      <div className="scout-bar">
+        <h2 className="scout-bar-status">
+          Count effort, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
+        </h2>
+        <DetailsToggle {...details} />
+      </div>
+    </section>
+  );
+}
+
+function StoppedDetails(props: StoppedCountProps) {
+  const { session, totals, stretches, details, onStart, onDiscard, onSetMode, onSetParticipants } = props;
   const { setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
-  const [isOpen, setIsOpen] = useState(false);
-  const detailsId = useId();
 
   function totalsText(): string {
     // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
@@ -341,46 +383,38 @@ function StoppedCount(props: StoppedCountProps) {
   }
 
   return (
-    <section className="scout-session" aria-label="Count">
-      <div className="scout-bar">
-        <h2 className="scout-bar-status">
-          Count effort, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
-        </h2>
-        <DetailsToggle isOpen={isOpen} detailsId={detailsId} onToggle={() => setIsOpen(!isOpen)} />
-      </div>
-      <div id={detailsId} className="scout-session-details" hidden={!isOpen}>
-        <TotalsTable totals={totals} distanceUnit={distanceUnit} />
-        {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
-        <ParticipantsField
-          key={session.startTime}
-          participants={session.participants}
-          onSetParticipants={onSetParticipants}
-        />
-        <div className="scout-actions">
-          {resultsEmail ? (
-            <>
-              <button type="button" onClick={() => handleEmail(resultsEmail)}>
-                Share effort
-              </button>
-              <button type="button" onClick={() => void handleShare()}>
-                Share another way
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => void handleShare()}>
+    <CountDetails details={details} isPaused={false}>
+      <TotalsTable totals={totals} distanceUnit={distanceUnit} />
+      {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
+      <ParticipantsField
+        key={session.startTime}
+        participants={session.participants}
+        onSetParticipants={onSetParticipants}
+      />
+      <div className="scout-actions">
+        {resultsEmail ? (
+          <>
+            <button type="button" onClick={() => handleEmail(resultsEmail)}>
               Share effort
             </button>
-          )}
-          <button type="button" onClick={handleNew}>
-            New count
+            <button type="button" onClick={() => void handleShare()}>
+              Share another way
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => void handleShare()}>
+            Share effort
           </button>
-          <button type="button" className="birding-button-danger" onClick={handleDiscard}>
-            Remove
-          </button>
-        </div>
-        <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
+        )}
+        <button type="button" onClick={handleNew}>
+          New count
+        </button>
+        <button type="button" className="birding-button-danger" onClick={handleDiscard}>
+          Remove
+        </button>
       </div>
-    </section>
+      <StretchList stretches={stretches} onSetMode={onSetMode} distanceUnit={distanceUnit} mapLook={mapLook} />
+    </CountDetails>
   );
 }
 
@@ -495,13 +529,45 @@ function NoCount({ onStart, onSaveTyped, distanceUnit }: NoCountProps) {
   );
 }
 
-export function SessionPanel(props: SessionPanelProps) {
+interface CountParts {
+  readonly bar: ReactNode;
+  readonly details: ReactNode;
+}
+
+function countParts(props: SessionPanelProps, now: number, details: DetailsView): CountParts {
   const { session, stretches, onStart, onSaveTyped, distanceUnit } = props;
-  const now = useClock(session !== null && session.stopTime === null);
-
-  if (!session) return <NoCount onStart={onStart} onSaveTyped={onSaveTyped} distanceUnit={distanceUnit} />;
-
+  if (!session) {
+    return { bar: <NoCount onStart={onStart} onSaveTyped={onSaveTyped} distanceUnit={distanceUnit} />, details: null };
+  }
   const totals = sessionTotals(session, stretches, now);
-  if (session.stopTime === null) return <RunningCount {...props} session={session} totals={totals} now={now} />;
-  return <StoppedCount {...props} session={{ ...session, stopTime: session.stopTime }} totals={totals} />;
+  if (session.stopTime === null) {
+    const running = { ...props, session, totals, now, details };
+    return { bar: <RunningBar {...running} />, details: <RunningDetails {...running} /> };
+  }
+  const stopped = { ...props, session: { ...session, stopTime: session.stopTime }, totals, details };
+  return { bar: <StoppedBar {...stopped} />, details: <StoppedDetails {...stopped} /> };
+}
+
+/**
+ * The count bar, then the lists with the count's details over them. The lists stay at the same place in the tree
+ * whatever the count's state, so their tab and scroll survive starting, stopping, and opening the details.
+ */
+export function SessionPanel(props: SessionPanelProps) {
+  const { session, layout, lists } = props;
+  const now = useClock(session !== null && session.stopTime === null);
+  const detailsId = useId();
+  const [openDetailsKey, setOpenDetailsKey] = useState<string | null>(null);
+  const detailsKey = countDetailsKey(session);
+  const isOpen = detailsKey !== null && detailsKey === openDetailsKey;
+  const details: DetailsView = { id: detailsId, isOpen, onToggle: () => setOpenDetailsKey(isOpen ? null : detailsKey) };
+  const parts = countParts(props, now, details);
+  return (
+    <>
+      {parts.bar}
+      <div className="scout-under-bar" data-layout={layout} data-covered={isOpen}>
+        <div className="scout-lists">{lists}</div>
+        {parts.details}
+      </div>
+    </>
+  );
 }
