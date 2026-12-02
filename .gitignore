@@ -15,6 +15,7 @@ etl/aliases.json
 node_modules/
 dist/
 tsconfig.tsbuildinfo
+apps/cbc-local-db/binaries/
 
 # Python
 .venv/

@@ -15,6 +15,7 @@ export const DISCUSSIONS_URL = 'https://github.com/lizmstanley/birdspotter/discu
 // The privacy page sits at the site root, two folders above cbc/manager/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
 const SERVER_COMMAND = 'npx @lizmstanley/cbc-local-db';
+const SERVER_DOWNLOADS_URL = 'https://github.com/lizmstanley/birdspotter/releases?q=cbc-local-db&expanded=true';
 
 interface Props {
   /** The saved eBird API key, or empty. */
@@ -162,11 +163,33 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           <li>
             <strong>Local database server:</strong> the database sits in a folder on your computer,{' '}
             <code>cbc-local-db</code> in your home folder. It survives clearing browser data and reinstalling
-            the app, and every browser on this computer sees the same data. To start it, install{' '}
+            the app, and every browser on this computer sees the same data. To start it, download the
+            program for your computer from the{' '}
+            <a href={SERVER_DOWNLOADS_URL} target="_blank" rel="noreferrer">
+              latest server release
+            </a>{' '}
+            and run it from a terminal in the download folder. The downloads are not signed, so the first start
+            takes one extra step:
+            <ul className="help-list">
+              <li>
+                <strong>Windows</strong> (<code>cbc-local-db-windows-x64.exe</code>): if Windows says it protected
+                your PC, click <strong>More info</strong>, then <strong>Run anyway</strong>.
+              </li>
+              <li>
+                <strong>Mac</strong> (<code>cbc-local-db-macos-arm64</code> for Apple Silicon,{' '}
+                <code>cbc-local-db-macos-x64</code> for Intel): in Terminal, run <code>chmod +x</code> and{' '}
+                <code>xattr -d com.apple.quarantine</code> on the file once.
+              </li>
+              <li>
+                <strong>Linux</strong> (<code>cbc-local-db-linux-x64</code> or <code>cbc-local-db-linux-arm64</code>):
+                run <code>chmod +x</code> on the file once.
+              </li>
+            </ul>
+            With{' '}
             <a href="https://nodejs.org" target="_blank" rel="noreferrer">
               Node.js
             </a>{' '}
-            22.18 or later, open a terminal, and run <code>{SERVER_COMMAND}</code>. Leave the terminal open
+            22.18 or later, <code>{SERVER_COMMAND}</code> starts the same server. Leave the terminal open
             while you use the app. It prints an address and a token: choose{' '}
             <strong>Local database server</strong> below, enter both, keep <strong>Copy my circles</strong>{' '}
             checked the first time, and click <strong>Switch</strong>. Chrome and Edge ask whether this site may

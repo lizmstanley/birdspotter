@@ -48,3 +48,12 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm publish -w apps/cbc-local-db
+
+  binaries-cbc-local-db:
+    needs: release-please
+    if: needs.release-please.outputs.cbc-local-db-released == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/local-db-binaries.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+    with:
+      tag: ${{ needs.release-please.outputs.cbc-local-db-tag }}

@@ -14,6 +14,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | `npm test` | `node --test` over `packages/*/src`, `apps/*/src`, `site`, `scripts`. `*.integration.test.ts` run real SQL in in-memory PGlite |
 | `npm run test:local-db` | The manager's `src/db/*.integration.test.ts` again, each test on its own local database server (`CBC_TEST_DB=local-server`) |
 | `npm run cbc-db` | Local database server from source. Flags after `--`: `--data-dir`, `--port`, `--pg-port` |
+| `npm run build:local-db-binaries` | The server's one-file downloads into `apps/cbc-local-db/binaries/`. Names after `--` build only those. Needs `bun` at the version in `.bun-version` |
 | `npm run typecheck` | `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
 | `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts` |
 | `npm run screenshots` | Builds, then retakes install-sheet pictures in headless Chrome (`google-chrome` or `CHROME_PATH`). Needs network |
@@ -85,6 +86,8 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - `APP_ORIGINS` in `httpApi.ts` lists the hosted origin (`https://lizstanley.com`, from `HOSTED_SITE_URL` in `shareApp.ts`), `https://lizmstanley.github.io`, and the dev and preview origins. A new address for the manager needs an entry.
 - Every app transaction and every socket transaction takes the gate in `sharedDatabase.ts`. Never call PGlite from a route without it.
 - The data folder layout (`pgdata/`, `token`, `server.pid`) and the default ports never change: users' folders and saved app settings name them.
+- The downloads run `binary.ts` under Bun; the npm package runs `cli.ts` under Node. Both go through `command.ts` and `openPglite.ts`, so they behave the same. `binary.ts` finds PGlite's files by the names in `PGLITE_FILE_NAMES`; the build fails when PGlite renames one.
+- Download file names never change: the Help tab and READMEs name them. `local-db-binaries.yml` builds them, smoke-tests each on its OS (`scripts/smoke-local-db-binary.ts`), and attaches them when `release.yml` passes a `cbc-local-db-v*` tag. It also runs on a pull request that touches the server.
 
 ## Invariants
 
@@ -141,7 +144,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 - `check`: `npm ci`, `npm audit signatures`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, `test:local-db`, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
 - `dependency-review`: fails on an added dependency with a `moderate` or worse advisory, or a license outside its allow-list. A new license needs a reviewed edit to that list. Workspace packages are exempt. A package with no license data passes; check it by hand.
-- `workflow-lint`: actionlint and zizmor over `.github/`, also on push to `main`. Fix a finding; an ignore goes in a zizmor config with its reason. Dependabot skips `docker://` refs, so the actionlint image digest is updated by hand.
+- `workflow-lint`: actionlint and zizmor over `.github/`, also on push to `main`. Fix a finding; an ignore is an inline `# zizmor: ignore[<audit>]` comment with its reason. Dependabot skips `docker://` refs, so the actionlint image digest is updated by hand.
 - `size`: builds, then `scripts/bundle-size.ts` measures the gzip JS and CSS each app's `index.html` loads and fails when an app is over its budget in `scripts/bundle-size-budget.json`. Its step summary shows each app's size, budget, and change from the report the latest green `main` run uploaded. Also runs on push to `main` to upload that report. Raising a budget is a reviewed edit to the budget file; set it to the new size plus about 10 percent.
 - `ci-ok`: needs every other job and fails when one failed or was cancelled. The `main` ruleset requires `ci-ok` and `title`. Never put a path filter on the `ci.yml` trigger; skip inside a job, so `ci-ok` always reports.
 

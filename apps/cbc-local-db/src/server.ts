@@ -2,11 +2,11 @@ import { mkdir } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
-import { citext } from '@electric-sql/pglite/contrib/citext';
+import type { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { lockDataDir } from './dataDirLock.ts';
 import { APP_ORIGINS, createApiHandler } from './httpApi.ts';
+import { openPglite, type PgliteFiles } from './openPglite.ts';
 import { SharedDatabase, type SharedDatabaseTimeouts } from './sharedDatabase.ts';
 import { loadOrCreateToken, newToken } from './token.ts';
 
@@ -28,6 +28,8 @@ export interface ServerOptions {
   readonly pgPort: number | null;
   readonly allowedOrigins?: readonly string[];
   readonly timeouts?: SharedDatabaseTimeouts;
+  /** PGlite's own files, for a build that carries them inside; omit to load them from node_modules. */
+  readonly pgliteFiles?: PgliteFiles;
 }
 
 export interface RunningServer {
@@ -46,9 +48,9 @@ interface OpenDatabase {
   readonly close: () => Promise<void>;
 }
 
-async function openDatabase(dataDir: string | undefined): Promise<OpenDatabase> {
+async function openDatabase(dataDir: string | undefined, pgliteFiles: PgliteFiles | undefined): Promise<OpenDatabase> {
   if (dataDir === undefined) {
-    const db = await PGlite.create({ extensions: { citext } });
+    const db = await openPglite(undefined, pgliteFiles);
     return { db, token: newToken(), close: () => db.close() };
   }
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
@@ -56,7 +58,7 @@ async function openDatabase(dataDir: string | undefined): Promise<OpenDatabase> 
   try {
     const token = await loadOrCreateToken(dataDir);
     // Postgres wants its data folder to itself, so the token and lock sit beside it.
-    const db = await PGlite.create(join(dataDir, 'pgdata'), { extensions: { citext } });
+    const db = await openPglite(join(dataDir, 'pgdata'), pgliteFiles);
     return {
       db,
       token,
@@ -83,7 +85,7 @@ function listen(server: Server, port: number): Promise<number> {
 
 /** Opens the database and starts the HTTP API for the app and, unless `pgPort` is null, the socket for psql. */
 export async function startServer(options: ServerOptions): Promise<RunningServer> {
-  const { db, token, close: closeDatabase } = await openDatabase(options.dataDir);
+  const { db, token, close: closeDatabase } = await openDatabase(options.dataDir, options.pgliteFiles);
   const shared = new SharedDatabase(db, options.timeouts ?? DEFAULT_TIMEOUTS);
   const handler = createApiHandler({ db: shared, token, allowedOrigins: options.allowedOrigins ?? APP_ORIGINS });
   const http = createServer((req, res) => {

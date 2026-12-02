@@ -244,7 +244,7 @@ In Chrome and Edge, **Auto-Save** keeps a backup file up to date on disk. Click 
 
 ## Keep your data in a folder
 
-On a computer, you can keep the database in a folder you own instead of in the browser. It survives clearing browser data, every browser on that computer sees the same circles, and `psql` or any Postgres tool can open it. Install Node.js 22.18 or later, then run:
+On a computer, you can keep the database in a folder you own instead of in the browser. It survives clearing browser data, every browser on that computer sees the same circles, and `psql` or any Postgres tool can open it. Download the server for Windows, macOS, or Linux from the [latest server release](https://github.com/lizmstanley/birdspotter/releases?q=cbc-local-db&expanded=true) and start it from a terminal. The downloads are not signed: [apps/cbc-local-db/README.md](apps/cbc-local-db/README.md) has the one-time step for each computer. With Node.js 22.18 or later, this works too:
 
 ```bash
 npx @lizmstanley/cbc-local-db

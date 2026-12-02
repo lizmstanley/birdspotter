@@ -20,7 +20,8 @@
     "lint": "eslint packages apps site scripts",
     "screenshots": "npm run build && node scripts/screenshots/capture.ts",
     "labels": "node scripts/sync-labels.ts",
-    "cbc-db": "node apps/cbc-local-db/src/cli.ts"
+    "cbc-db": "node apps/cbc-local-db/src/cli.ts",
+    "build:local-db-binaries": "node scripts/build-local-db-binaries.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
