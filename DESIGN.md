@@ -168,7 +168,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaLinkText.ts`: finds the payload in pasted text or a scanned QR code.
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
-- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `scoutIdentity.ts`.
+- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 
@@ -179,7 +179,7 @@ Birding core (`packages/birding-core/src/`):
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
-- `audubonCircles.ts`: Audubon circle search on its ArcGIS layer, by code or name, and the circle page details from `audubonCirclePage.ts`. Circles only, never places.
+- `audubonCircles.ts`: Audubon circle search on its ArcGIS layer, by code or name or within a distance of a point (nearest first), and the circle page details from `audubonCirclePage.ts`. Circles only, never places.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.
 

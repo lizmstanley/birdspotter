@@ -1,14 +1,14 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchAudubonCircles, withAudubonPageDetails, type AudubonCircleResult } from './audubonCircles.ts';
+import { findAudubonCirclesNear, searchAudubonCircles, withAudubonPageDetails, type AudubonCircleResult } from './audubonCircles.ts';
 import { FETCH_TIMEOUT_MS } from './http.ts';
 
 const LAYER = 'https://services.example/arcgis/rest/services/CBC/FeatureServer';
 const BLOOMINGTON = { Abbrev: 'MNBL', Name: 'Bloomington', Latitude: 44.83, Longitude: -93.3 };
 
-/** Serves ArcGIS discovery, the layer query, and a missing circle page; returns the `where` clauses the layer received. */
-function mockServices(t: TestContext, query?: () => Response | Promise<Response>): string[] {
-  const wheres: string[] = [];
+/** Serves ArcGIS discovery, the layer query, and a missing circle page; returns the query parameters the layer received. */
+function mockServices(t: TestContext, query?: () => Response | Promise<Response>): URLSearchParams[] {
+  const queries: URLSearchParams[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string) => {
     const url = new URL(input, 'http://localhost');
     if (url.hostname === 'www.arcgis.com') {
@@ -18,22 +18,25 @@ function mockServices(t: TestContext, query?: () => Response | Promise<Response>
       return Response.json({ fields: ['Abbrev', 'Name', 'Latitude', 'Longitude'].map((name) => ({ name })) });
     }
     if (url.pathname.endsWith('/FeatureServer/0/query')) {
-      wheres.push(url.searchParams.get('where') ?? '');
+      queries.push(url.searchParams);
       return query ? query() : Response.json({ features: [] });
     }
     if (url.pathname.startsWith('/audubon-cbc/')) return new Response('not found', { status: 404 });
     throw new Error(`unexpected request ${input}`);
   });
-  return wheres;
+  return queries;
 }
 
 test('LIKE wildcards and quotes in the search match only themselves', async (t) => {
-  const wheres = mockServices(t);
+  const queries = mockServices(t);
 
   await searchAudubonCircles("o'brien 50%_off\\");
 
   const term = "'%O''BRIEN 50\\%\\_OFF\\\\%' ESCAPE '\\'";
-  assert.deepEqual(wheres, [`UPPER(Abbrev) LIKE ${term} OR UPPER(Name) LIKE ${term}`]);
+  assert.deepEqual(
+    queries.map((q) => q.get('where')),
+    [`UPPER(Abbrev) LIKE ${term} OR UPPER(Name) LIKE ${term}`]
+  );
 });
 
 test('a circle whose center is off the globe is left out of the results', async (t) => {
@@ -98,6 +101,53 @@ test('search text shorter than two letters sends no request', async (t) => {
 
   assert.deepEqual(await searchAudubonCircles(' M '), []);
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+const NORTHFIELD: [number, number] = [-93.16, 44.46];
+
+test('a nearby search asks the layer for circles within the distance of the point', async (t) => {
+  const queries = mockServices(t);
+
+  await findAudubonCirclesNear(NORTHFIELD, 50);
+
+  assert.equal(queries.length, 1);
+  const query = queries[0];
+  assert.equal(query.get('geometry'), '-93.16,44.46');
+  assert.equal(query.get('geometryType'), 'esriGeometryPoint');
+  assert.equal(query.get('inSR'), '4326');
+  assert.equal(query.get('spatialRel'), 'esriSpatialRelIntersects');
+  assert.equal(query.get('distance'), '50');
+  assert.equal(query.get('units'), 'esriSRUnit_StatuteMile');
+  assert.equal(query.get('returnGeometry'), 'false', 'a layer with center fields sends no outlines');
+});
+
+test('nearby circles come nearest first, at most 20', async (t) => {
+  const farther = Array.from({ length: 25 }, (_, i) => ({
+    attributes: { ...BLOOMINGTON, Abbrev: `MNX${String(i).padStart(2, '0')}`, Latitude: 45 + i / 100 },
+  }));
+  mockServices(t, () =>
+    Response.json({
+      features: [
+        ...farther,
+        { attributes: { ...BLOOMINGTON, Abbrev: 'MNNF', Name: 'Northfield', Latitude: 44.46, Longitude: -93.16 } },
+        { attributes: { ...BLOOMINGTON, Abbrev: 'MNFA', Name: 'Faribault', Latitude: 44.29, Longitude: -93.27 } },
+      ],
+    })
+  );
+
+  const results = await findAudubonCirclesNear(NORTHFIELD, 50);
+
+  assert.equal(results.length, 20);
+  assert.deepEqual(
+    results.slice(0, 3).map((r) => r.code),
+    ['MNNF', 'MNFA', 'MNX00']
+  );
+});
+
+test('a nearby search finds no circles when the circle layer cannot be reached', async (t) => {
+  mockServices(t, () => Promise.reject(new TypeError('fetch failed')));
+
+  assert.deepEqual(await findAudubonCirclesNear(NORTHFIELD, 50), []);
 });
 
 const AUDUBON_RESULT: AudubonCircleResult = {

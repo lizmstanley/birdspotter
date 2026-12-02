@@ -2,8 +2,14 @@ import { fetchAudubonCircleDetails } from './audubonCirclePage.ts';
 import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonProxyUnavailableError, AudubonRequestError, AudubonUnreachableError } from './errors.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
+import { distanceMiles, type LngLat } from './nearby.ts';
 
 export const MIN_CIRCLE_SEARCH_LENGTH = 2;
+
+/** Most circles a search lists. */
+const MAX_CIRCLE_RESULTS = 20;
+// The layer returns circles in no set order, so a nearby search asks for more and keeps the nearest.
+const MAX_NEARBY_CANDIDATES = 100;
 
 export interface AudubonCircleResult {
   code: string;
@@ -156,19 +162,40 @@ function featureToResult(layer: ArcGisLayerMeta, feature: unknown): AudubonCircl
   };
 }
 
-async function queryAudubonLayer(layer: ArcGisLayerMeta, term: string): Promise<AudubonCircleResult[]> {
-  const pattern = `'%${toLikeLiteral(term)}%' ESCAPE '\\'`;
+async function queryAudubonLayer(
+  layer: ArcGisLayerMeta,
+  filter: Readonly<Record<string, string>>,
+  recordCount: number
+): Promise<AudubonCircleResult[]> {
   const params = new URLSearchParams({
-    where: `UPPER(${layer.codeField}) LIKE ${pattern} OR UPPER(${layer.nameField}) LIKE ${pattern}`,
+    ...filter,
     outFields: '*',
     outSR: '4326',
-    returnGeometry: 'true',
-    resultRecordCount: '20',
+    // Center fields make the outline, the bulk of each answer, unneeded.
+    returnGeometry: String(!(layer.latField && layer.lngField)),
+    resultRecordCount: String(recordCount),
     f: 'json',
   });
   const data = await fetchOptionalJson(`${layer.url}/query?${params.toString()}`);
   const features: unknown[] = isRecord(data) && Array.isArray(data.features) ? data.features : [];
   return features.flatMap((f) => featureToResult(layer, f) ?? []);
+}
+
+function codeOrNameFilter(layer: ArcGisLayerMeta, term: string): Record<string, string> {
+  const pattern = `'%${toLikeLiteral(term)}%' ESCAPE '\\'`;
+  return { where: `UPPER(${layer.codeField}) LIKE ${pattern} OR UPPER(${layer.nameField}) LIKE ${pattern}` };
+}
+
+function withinMilesFilter([lng, lat]: LngLat, radiusMiles: number): Record<string, string> {
+  return {
+    where: '1=1',
+    geometry: `${lng},${lat}`,
+    geometryType: 'esriGeometryPoint',
+    inSR: '4326',
+    spatialRel: 'esriSpatialRelIntersects',
+    distance: String(radiusMiles),
+    units: 'esriSRUnit_StatuteMile',
+  };
 }
 
 function exactCodeFirstThenName(term: string) {
@@ -188,8 +215,24 @@ export async function searchAudubonCircles(query: string): Promise<AudubonCircle
   if (term.length < MIN_CIRCLE_SEARCH_LENGTH) return [];
 
   const layer = await discoverAudubonLayer();
-  const results = layer ? await queryAudubonLayer(layer, term) : [];
+  const results = layer ? await queryAudubonLayer(layer, codeOrNameFilter(layer, term), MAX_CIRCLE_RESULTS) : [];
   return results.sort(exactCodeFirstThenName(term));
+}
+
+/**
+ * Finds Audubon's circles within the distance of a point, nearest center first.
+ * @returns at most 20 circles; none when the layer cannot be found or read
+ */
+export async function findAudubonCirclesNear(at: LngLat, radiusMiles: number): Promise<AudubonCircleResult[]> {
+  const layer = await discoverAudubonLayer();
+  if (!layer) return [];
+  const results = await queryAudubonLayer(layer, withinMilesFilter(at, radiusMiles), MAX_NEARBY_CANDIDATES);
+  const milesAway = (result: AudubonCircleResult) => distanceMiles(at, [result.lng, result.lat]);
+  return results
+    .map((result) => ({ result, miles: milesAway(result) }))
+    .sort((a, b) => a.miles - b.miles)
+    .slice(0, MAX_CIRCLE_RESULTS)
+    .map(({ result }) => result);
 }
 
 /**

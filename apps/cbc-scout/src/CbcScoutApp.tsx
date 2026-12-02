@@ -44,7 +44,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle sends what you type to ArcGIS, which holds Audubon's map of count circles.";
+  "Find circle sends what you type to ArcGIS, which holds Audubon's map of count circles, and Circles near me sends your location.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -248,6 +248,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
                 areas={areas}
                 activeArea={activeArea}
                 offlineMap={offlineMap}
+                position={live.position}
+                isTracking={live.isTracking}
                 onLoadText={loadAreaText}
                 onSaveCircle={saveCircle}
                 onPick={pickActiveArea}

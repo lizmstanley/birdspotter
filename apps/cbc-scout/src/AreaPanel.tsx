@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { audubonCirclePageUrl } from '@birdspotter/birding-core/audubonCirclePage.ts';
+import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import type { AreaLeader, AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
 import { AreaScanner } from './AreaScanner.tsx';
@@ -17,6 +18,10 @@ interface AreaPanelProps {
   readonly activeArea: SavedEntry | null;
   /** The active area's saved street map. */
   readonly offlineMap: OfflineMap;
+  /** The phone's latest location, or null with location off. */
+  readonly position: LngLat | null;
+  /** Location is on, though it may have no first fix yet. */
+  readonly isTracking: boolean;
   readonly onLoadText: (text: string, source: AreaLinkSource) => boolean;
   readonly onSaveCircle: (circle: FoundCircle) => void;
   readonly onPick: (key: string) => void;
@@ -204,7 +209,17 @@ function activeFirst(areas: readonly SavedEntry[], activeKey: string | null): Sa
   return [...latestFirst.filter((area) => area.key === activeKey), ...latestFirst.filter((area) => area.key !== activeKey)];
 }
 
-export function AreaPanel({ areas, activeArea, offlineMap, onLoadText, onSaveCircle, onPick, onRemove }: AreaPanelProps) {
+export function AreaPanel({
+  areas,
+  activeArea,
+  offlineMap,
+  position,
+  isTracking,
+  onLoadText,
+  onSaveCircle,
+  onPick,
+  onRemove,
+}: AreaPanelProps) {
   const [entry, setEntry] = useState<Entry>('none');
   const closeEntry = () => setEntry('none');
 
@@ -253,6 +268,8 @@ export function AreaPanel({ areas, activeArea, offlineMap, onLoadText, onSaveCir
       )}
       {entry === 'search' && (
         <CircleSearchForm
+          position={position}
+          isTracking={isTracking}
           onSave={(circle) => {
             onSaveCircle(circle);
             closeEntry();
