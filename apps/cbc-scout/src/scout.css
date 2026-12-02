@@ -207,7 +207,8 @@ body,
   font-size: var(--birding-font-size-heading);
 }
 
-.scout-session p {
+.scout-session p,
+.scout-session-details p {
   margin: 0 0 var(--birding-space-2);
 }
 
@@ -217,7 +218,8 @@ body,
   list-style: none;
 }
 
-.scout-session[data-paused='true'] {
+.scout-session[data-paused='true'],
+.scout-session-details[data-paused='true'] {
   background: var(--scout-notice-bg);
   color: var(--scout-notice-text);
 }
@@ -300,8 +302,44 @@ body,
   flex: 1;
 }
 
+/* The lists and the count's details share one grid cell, so open details take exactly the lists' room. */
+.scout-under-bar {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.scout-under-bar[data-layout='list'] {
+  flex: 1;
+}
+
+.scout-under-bar > * {
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+
+.scout-lists {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hidden, not removed, so the lists keep their scroll and still size the cell under the details. */
+.scout-under-bar[data-covered='true'] > .scout-lists {
+  visibility: hidden;
+}
+
+/* With the map alone, open details take the room the lists have beside the map, so the lists lay out unseen. */
+.scout-under-bar[data-layout='map'][data-covered='true'] .birding-lists[hidden] {
+  display: flex;
+}
+
+/* Size containment keeps long details from growing the cell; they scroll in it instead. */
 .scout-session-details {
-  margin-top: var(--birding-space-2);
+  contain: size;
+  overflow-y: auto;
+  padding: var(--birding-space-2) var(--birding-space-4);
+  border-top: 1px solid var(--birding-border);
 }
 
 .scout-totals {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { FeatureCollection, GeoJSON } from 'geojson';
 import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
@@ -83,6 +83,7 @@ interface ScoutMapProps {
   readonly mapLook: MapLook;
   readonly layout: MapLayout;
   readonly onLayoutChange: (layout: MapLayout) => void;
+  readonly lists: ReactNode;
 }
 
 /**
@@ -103,6 +104,7 @@ export function ScoutMap({
   mapLook,
   layout,
   onLayoutChange,
+  lists,
 }: ScoutMapProps) {
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const circle = useMemo(() => (area ? countCircle(area) : null), [area]);
@@ -206,6 +208,8 @@ export function ScoutMap({
         distanceUnit={distanceUnit}
         mapLook={mapLook}
         resultsEmail={count.session ? resultsEmailFor(count.session, savedAreas) : null}
+        layout={layout}
+        lists={lists}
       />
       {prompt && (
         <AreaPauseAlert prompt={prompt} onKeepPaused={dismissPrompt} onResume={count.resume} onStop={stopFromAlert} />
