@@ -29,6 +29,14 @@ export function formatDistanceAmount(miles: number, unit: DistanceUnit): string 
 /** A phone records one party. */
 const PARTIES_PER_COUNT = 1;
 
+/** The counter replaces this with the area number before sending; the circle manager reads it like any area. */
+export const AREA_TO_FILL_IN = '[fill in before sharing]';
+
+function areaLine(session: Pick<CountSession, 'areaCode' | 'circleCode'>): string | null {
+  const area = session.areaCode ?? (session.circleCode ? AREA_TO_FILL_IN : null);
+  return area === null ? null : `Area #: ${area}`;
+}
+
 /**
  * The circle manager reads these lines back (`pastedParty.ts`), so a change to a label or format changes both.
  * @param unit the unit the distance lines show and name
@@ -36,9 +44,10 @@ const PARTIES_PER_COUNT = 1;
  */
 export function sessionSummaryText(session: StoppedSession, totals: SessionTotals, unit: DistanceUnit): string {
   const label = DISTANCE_LABELS[unit];
+  const area = areaLine(session);
   return [
     'Christmas Bird Count party effort',
-    ...(session.areaCode ? [`Area #: ${session.areaCode}`] : []),
+    ...(area ? [area] : []),
     ...(session.areaName ? [session.areaName] : []),
     `${formatDate(session.startTime)}, ${formatTime(session.startTime)} to ${formatTime(session.stopTime)}`,
     `Participants: ${session.participants}`,

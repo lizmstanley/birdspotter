@@ -4,7 +4,7 @@ import { readPastedParty } from '@birdspotter/cbc-manager/services/pastedParty.t
 import { DISTANCE_UNITS, fromMiles, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { startSession, typedSession, withParticipants } from './countSession.ts';
 import { sessionTotals } from './sessionStretches.ts';
-import { sessionSummaryText } from './sessionSummary.ts';
+import { AREA_TO_FILL_IN, sessionSummaryText } from './sessionSummary.ts';
 import { blankEffortFields, readTypedEffort } from './typedEffort.ts';
 import { MINUTE_MS, START_TIME } from './testing/routeFixtures.ts';
 
@@ -71,6 +71,29 @@ test('leaves out the area lines with no area and the gap note with no gaps', () 
   const text = sessionSummaryText(session, { ...TOTALS, gapMiles: 0 }, 'mi');
   assert.doesNotMatch(text, /Area #|Bloomington|gaps/);
   assert.match(text, /^Participants: 1$/m);
+});
+
+function circleSession() {
+  const started = startSession(START_TIME, { name: 'Bloomington', code: null, circleCode: 'MNBL' });
+  return { ...withParticipants(started, 3), stopTime: STOP_TIME };
+}
+
+test('a count on a circle with no area asks for the area number where it goes', () => {
+  const lines = sessionSummaryText(circleSession(), TOTALS, 'mi').split('\n');
+  assert.deepEqual(lines.slice(0, 3), ['Christmas Bird Count party effort', `Area #: ${AREA_TO_FILL_IN}`, 'Bloomington']);
+});
+
+test('the circle manager reads the area number the counter filled in', () => {
+  const text = sessionSummaryText(circleSession(), TOTALS, 'mi').replace(AREA_TO_FILL_IN, '12');
+  const read = readPastedParty(text, ['12'], [2026]);
+  assert.ok(read.status === 'read');
+  assert.deepEqual([read.areaCode, read.party.area, read.party.areaName], ['12', '12', 'Bloomington']);
+});
+
+test('the circle manager reads a count whose area was never filled in, with no area picked', () => {
+  const read = readPastedParty(sessionSummaryText(circleSession(), TOTALS, 'mi'), ['12'], [2026]);
+  assert.ok(read.status === 'read');
+  assert.equal(read.areaCode, null);
 });
 
 function typedSummary(unit: DistanceUnit): string {

@@ -110,10 +110,11 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
-  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the saved circle's Audubon compiler email instead, only when plain.
 - **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
   - Plain text lines in the count sheet's order. No party code, route, or party ID.
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.
+  - A count on a circle with no area writes `Area #: [fill in before sharing]` for the counter to replace by hand.
   - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.
   - Each paste adds a party with a new ID.
 - **Storage names never change.** `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.

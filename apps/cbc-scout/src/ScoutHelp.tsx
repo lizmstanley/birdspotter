@@ -118,6 +118,12 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         before you share.
       </p>
       <p>
+        A count on a circle you found by search, with no area link, shares the line{' '}
+        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it. When Audubon
+        lists one email address for the circle&apos;s compiler, <strong>Share effort</strong> opens a new email to
+        that address, with the circle in the subject.
+      </p>
+      <p>
         The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed
         in. With an area or circle active, the place sent to eBird is the circle&apos;s center, not your location.
       </p>
