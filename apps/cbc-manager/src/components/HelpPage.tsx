@@ -226,8 +226,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey }: Props) {
             Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
             party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message
             missing a line the count sheet needs is refused, and the error names the line. The area&apos;s page
-            sums the area&apos;s parties. The route stays on the counter&apos;s phone, so a pasted party draws
-            nothing under <strong>Party Routes</strong> on the Map tab.
+            sums the area&apos;s parties.
           </li>
           <li>
             <strong>Settings:</strong> in the menu, choose how often to check eBird for new sightings:

@@ -20,7 +20,6 @@ import type {
   ImportOptions,
   OpenAreaRow,
   Party,
-  PartyRoute,
   PersonHistory,
   PossibleOutreachRow,
   ReminderRow,
@@ -139,10 +138,6 @@ export class CbcDb {
 
   getCurrentParties(circleCode: string): Promise<Party[]> {
     return parties.getCurrentParties(this.db, circleCode);
-  }
-
-  getCurrentPartyRoutes(circleCode: string): Promise<PartyRoute[]> {
-    return parties.getCurrentPartyRoutes(this.db, circleCode);
   }
 
   getCurrentPartyTotals(circleCode: string): Promise<AreaPartyTotals[]> {
