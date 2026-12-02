@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react';
+import type { CbcDb } from '../db/cbcDb';
+import type { PersonHistory } from '../db/pgliteDb';
+import { describeError } from '../services/describeError';
+import { PersonDetailsForm, TRAVEL_LABELS } from './PersonDetailsForm';
+import { PersonEmails } from './PersonEmails';
+import { ROSTER_STATUS_LABELS, RosterStatusForm } from './RosterStatusForm';
+
+interface Props {
+  db: CbcDb;
+  personId: number;
+  onClose: () => void;
+  /** Runs after each saved change, so the lists behind the dialog show it */
+  onChanged: () => void;
+}
+
+type OpenForm = 'details' | 'status' | null;
+
+export function countingSince(firstYear: number | null, seasonsCounted: number): string {
+  if (!firstYear) return 'No seasons on record';
+  if (seasonsCounted === 0) return 'New this season';
+  return `Counting since ${firstYear} · ${seasonsCounted} season${seasonsCounted === 1 ? '' : 's'}`;
+}
+
+export function PersonDialog({ db, personId, onClose, onChanged }: Props) {
+  const [history, setHistory] = useState<PersonHistory | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openForm, setOpenForm] = useState<OpenForm>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const isPressOnBackdrop = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    db.getPersonHistory(personId)
+      .then((h) => {
+        if (!cancelled) setHistory(h);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(describeError(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, personId]);
+
+  /** @returns whether the change was saved */
+  async function change(task: () => Promise<void>): Promise<boolean> {
+    setIsSaving(true);
+    try {
+      return await saveAndReread(task);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function saveAndReread(task: () => Promise<void>): Promise<boolean> {
+    try {
+      await task();
+    } catch (err) {
+      setError(describeError(err));
+      return false;
+    }
+    setError(null);
+    onChanged();
+    try {
+      setHistory(await db.getPersonHistory(personId));
+    } catch (err) {
+      setError(describeError(err));
+    }
+    return true;
+  }
+
+  async function changeFromForm(task: () => Promise<void>): Promise<void> {
+    if (await change(task)) setOpenForm(null);
+  }
+
+  // Same rule as seasons_counted in v_current_assignments: confirmed with an area, before this season.
+  const currentYear = history?.person.current_year ?? Infinity;
+  const pastCounted =
+    history?.seasons.filter(
+      (s) => s.rsvp_status === 'confirmed' && s.areas.length > 0 && s.count_year < currentYear
+    ).length ?? 0;
+
+  return (
+    // A drag that starts in a field and ends on the backdrop must not close the dialog and lose the typing.
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="person-dialog-title"
+      onMouseDown={(e) => {
+        isPressOnBackdrop.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (isPressOnBackdrop.current && e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal-card modal-info">
+        <div className="modal-header">
+          <h2 id="person-dialog-title">{history?.person.full_name ?? 'Loading...'}</h2>
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+
+        {error && <div className="error-box">{error}</div>}
+
+        {history && (
+          <>
+            <div className="person-meta muted">
+              <span>{countingSince(history.person.first_year_participated, pastCounted)}</span>
+              <span>{ROSTER_STATUS_LABELS[history.person.roster_status]}</span>
+              {history.person.experience_level && <span>Experience: {history.person.experience_level}</span>}
+              {history.person.phone && <span>Phone: {history.person.phone}</span>}
+              {history.person.ebird_username && <span>eBird: {history.person.ebird_username}</span>}
+              {history.person.travel_preference && <span>{TRAVEL_LABELS[history.person.travel_preference]}</span>}
+            </div>
+
+            {openForm === null && (
+              <div className="row-actions person-actions">
+                <button type="button" className="btn-subtle" disabled={isSaving} onClick={() => setOpenForm('details')}>
+                  Edit Details
+                </button>
+                <button type="button" className="btn-subtle" disabled={isSaving} onClick={() => setOpenForm('status')}>
+                  Change Status
+                </button>
+              </div>
+            )}
+            {openForm === 'details' && (
+              <PersonDetailsForm
+                person={history.person}
+                isSaving={isSaving}
+                onSave={(details) => changeFromForm(() => db.updatePerson(personId, details))}
+                onCancel={() => setOpenForm(null)}
+              />
+            )}
+            {openForm === 'status' && (
+              <RosterStatusForm
+                currentStatus={history.person.roster_status}
+                isSaving={isSaving}
+                onSave={(statusChange) => changeFromForm(() => db.setRosterStatus(personId, statusChange))}
+                onCancel={() => setOpenForm(null)}
+              />
+            )}
+
+            <h3>Emails</h3>
+            <PersonEmails
+              emails={history.emails}
+              isSaving={isSaving}
+              onAdd={(email) => change(() => db.addEmail(personId, email))}
+              onRemove={(emailId) => change(() => db.removeEmail(personId, emailId))}
+              onMakePrimary={(emailId) => change(() => db.setPrimaryEmail(personId, emailId))}
+              onMakeGroup={(emailId) => change(() => db.setGroupEmail(personId, emailId))}
+            />
+
+            <h3>Status History</h3>
+            <ul className="status-history">
+              {history.status_history.map((h) => (
+                <li key={h.id}>
+                  <strong>{h.changed_on ?? 'Date unknown'}</strong> {ROSTER_STATUS_LABELS[h.status]}
+                  {h.reason && <span className="muted"> · {h.reason}</span>}
+                </li>
+              ))}
+            </ul>
+
+            <h3>Seasons</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Season</th>
+                  <th>Area</th>
+                  <th>RSVP</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.seasons.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="muted">
+                      No seasons on record.
+                    </td>
+                  </tr>
+                ) : (
+                  history.seasons.map((s) => (
+                    <tr key={s.count_year}>
+                      <td>
+                        <strong>{s.count_year}</strong>
+                      </td>
+                      <td>
+                        {s.areas.length === 0
+                          ? '—'
+                          : s.areas.map((area) => (
+                              <span key={area.area_code} className="season-area">
+                                {area.area_code}
+                                {area.is_area_leader && <span className="badge">Leader</span>}
+                              </span>
+                            ))}
+                        {s.counter_type === 'home_feeders' && <span className="muted"> · feeders</span>}
+                        {s.preferred_area_codes && s.preferred_area_codes.length > 0 && (
+                          <div className="muted">Prefers {s.preferred_area_codes.join(', ')}</div>
+                        )}
+                      </td>
+                      <td>{s.rsvp_status}</td>
+                      <td className="notes-cell">{s.notes.length > 0 ? s.notes.join(' | ') : '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

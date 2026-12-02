@@ -493,9 +493,12 @@ const emailFlags = (client: DbClient) =>
     )
     .then((res) => res.rows.map((row) => [row.email, row.is_primary, row.is_group_email]));
 
-test('a Google Group email survives a backup and restore', async () => {
+test('a Google Group email and whether the compiler chose it survive a backup and restore', async () => {
   const source = await seededDb();
-  await source.client.query(`UPDATE public.person_emails SET is_group_email = TRUE WHERE email = 'ada@example.com'`);
+  await source.client.query(
+    `UPDATE public.person_emails
+     SET is_group_email = (email = 'ada@example.com'), is_group_email_chosen = (email = 'ada@example.com')`
+  );
   const target = await openTestDb();
 
   await target.db.importJsonBackup(await source.db.exportJsonBackup());
@@ -504,6 +507,7 @@ test('a Google Group email survives a backup and restore', async () => {
     ['ada@example.com', true, true],
     ['grace@example.com', true, false],
   ]);
+  assert.equal(await scalar(target.client, 'SELECT COUNT(*)::INT FROM public.person_emails WHERE is_group_email_chosen'), 1);
 });
 
 test('a backup from before group emails restores with none marked and gives each person a primary', async () => {

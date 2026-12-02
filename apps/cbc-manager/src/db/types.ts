@@ -35,17 +35,56 @@ export interface AssignmentRow {
   phone: string | null;
 }
 
+export type RosterStatus =
+  | 'active'
+  | 'inactive'
+  | 'removed_requested'
+  | 'removed_no_show'
+  | 'moved_away'
+  | 'deceased'
+  | 'external_contact';
+
+export type TravelPreference = 'drive' | 'walk' | 'either';
+
+/** The person fields the compiler edits together. Blank text is stored as null, except the name, which is required. */
+export interface PersonDetailsInput {
+  readonly full_name: string;
+  readonly phone: string | null;
+  readonly ebird_username: string | null;
+  readonly travel_preference: TravelPreference | null;
+}
+
+export interface RosterStatusChange {
+  readonly status: RosterStatus;
+  readonly reason: string;
+  /** `YYYY-MM-DD`, or null when the date is not known */
+  readonly changed_on: string | null;
+}
+
 export interface PersonHistory {
   person: {
     id: number;
     full_name: string;
-    roster_status: string;
+    roster_status: RosterStatus;
     experience_level: string | null;
     phone: string | null;
+    ebird_username: string | null;
+    travel_preference: TravelPreference | null;
     first_year_participated: number | null;
     current_year: number | null;
   };
-  emails: Array<{ email: string; is_primary: boolean; on_current_list: boolean; in_audubon_list: boolean }>;
+  emails: Array<{
+    id: number;
+    email: string;
+    is_primary: boolean;
+    is_group_email: boolean;
+    /** True when the compiler chose the Google Group email; a list import never moves it */
+    is_group_email_chosen: boolean;
+    on_current_list: boolean;
+    in_audubon_list: boolean;
+  }>;
+  /** Newest change first */
+  status_history: Array<{ id: number; status: RosterStatus; changed_on: string | null; reason: string | null }>;
   seasons: Array<{
     count_year: number;
     rsvp_status: string;

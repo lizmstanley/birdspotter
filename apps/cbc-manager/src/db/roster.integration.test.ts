@@ -133,6 +133,62 @@ test('importing the current list moves everyone else off it', async () => {
   assert.deepEqual(onList.rows, [{ email: 'new@example.com' }]);
 });
 
+test('importing the current list marks a Google Group email only for people with none', async () => {
+  const { db, client } = await dbWithCircle();
+  await seed(db, [row('ada@example.com'), row('bea@example.com'), row('dan@example.com')]);
+  const ada = await scalar<number>(client, `SELECT person_id FROM public.person_emails WHERE email = 'ada@example.com'`);
+  await db.addEmail(ada, 'ada@home.example.com');
+  const home = await scalar<number>(client, `SELECT id FROM public.person_emails WHERE email = 'ada@home.example.com'`);
+  await db.setGroupEmail(ada, home);
+
+  await db.importParticipants(CIRCLE, [row('ada@example.com'), row('bea@example.com'), row('cy@example.com')], {
+    updateExisting: true,
+    isCurrentList: true,
+    defaultRsvp: 'no_response',
+  });
+
+  const groupEmails = await client.query<{ email: string }>(
+    'SELECT email::TEXT AS email FROM public.person_emails WHERE is_group_email ORDER BY email'
+  );
+  assert.deepEqual(
+    groupEmails.rows.map((r) => r.email),
+    ['ada@home.example.com', 'bea@example.com', 'cy@example.com']
+  );
+});
+
+test('a Google Group email an earlier list set moves to the email the new list carries', async () => {
+  const { db, client } = await dbWithCircle();
+  const currentList = { updateExisting: true, isCurrentList: true, defaultRsvp: 'no_response' };
+  await db.importParticipants(CIRCLE, [row('ada@old.example.com')], currentList);
+  const ada = await scalar<number>(client, 'SELECT person_id FROM public.person_emails');
+  await db.addEmail(ada, 'ada@new.example.com');
+  await db.addEmail(ada, 'ada@work.example.com');
+
+  await db.importParticipants(CIRCLE, [row('ada@work.example.com'), row('ada@new.example.com')], currentList);
+
+  assert.deepEqual(
+    (await db.getPossibleOutreach(CIRCLE)).map((o) => [o.email, o.old_emails]),
+    [['ada@new.example.com', 'ada@old.example.com']]
+  );
+});
+
+test('a Google Group email an earlier list set stays once the compiler keeps it', async () => {
+  const { db, client } = await dbWithCircle();
+  const currentList = { updateExisting: true, isCurrentList: true, defaultRsvp: 'no_response' };
+  await db.importParticipants(CIRCLE, [row('ada@old.example.com')], currentList);
+  const ada = await scalar<number>(client, 'SELECT person_id FROM public.person_emails');
+  await db.setGroupEmail(ada, await scalar<number>(client, 'SELECT id FROM public.person_emails'));
+  await db.addEmail(ada, 'ada@new.example.com');
+
+  await db.importParticipants(CIRCLE, [row('ada@new.example.com')], currentList);
+
+  const marks = (await db.getPersonHistory(ada))?.emails.map((e) => [e.email, e.is_group_email, e.is_group_email_chosen]);
+  assert.deepEqual(marks, [
+    ['ada@old.example.com', true, true],
+    ['ada@new.example.com', false, false],
+  ]);
+});
+
 test('an Audubon import adds people but never takes anyone off the current list', async () => {
   const { db, client } = await dbWithCircle();
   await db.importParticipants(CIRCLE, [row('ada@example.com')], {

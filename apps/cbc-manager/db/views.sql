@@ -166,7 +166,8 @@ DROP VIEW IF EXISTS public.v_outreach_candidates;
 
 -- One row per active or inactive person, for one of two reasons:
 --   not_on_list: on the Audubon list but not on the compiler's current list (a possible miss).
---   old_email:   on the current list, and also has an email that is not (probably old).
+--   old_email:   on the current list, and also has an email that is neither on it nor their Google Group email (probably old).
+-- The email shown for an old_email row is the Google Group email when the person has one.
 CREATE OR REPLACE VIEW public.v_possible_outreach AS
 WITH person_lists AS (
     SELECT
@@ -175,10 +176,12 @@ WITH person_lists AS (
         pe.full_name,
         pe.roster_status,
         BOOL_OR(e.on_current_list) AS is_on_list,
-        (ARRAY_AGG(e.email::TEXT ORDER BY e.is_primary DESC, e.id) FILTER (WHERE e.on_current_list))[1] AS list_email,
+        (ARRAY_AGG(e.email::TEXT ORDER BY e.is_group_email DESC, e.is_primary DESC, e.id)
+            FILTER (WHERE e.on_current_list OR e.is_group_email))[1] AS list_email,
         (ARRAY_AGG(e.email::TEXT ORDER BY e.is_primary DESC, e.id)
             FILTER (WHERE e.in_audubon_list AND NOT e.is_bouncing))[1] AS audubon_email,
-        STRING_AGG(e.email::TEXT, ', ' ORDER BY e.id) FILTER (WHERE NOT e.on_current_list) AS off_list_emails
+        STRING_AGG(e.email::TEXT, ', ' ORDER BY e.id)
+            FILTER (WHERE NOT e.on_current_list AND NOT e.is_group_email) AS off_list_emails
     FROM public.people pe
     JOIN public.person_emails e
         ON e.person_id = pe.id

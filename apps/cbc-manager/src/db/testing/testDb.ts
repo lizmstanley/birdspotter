@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { after } from 'node:test';
+import { afterEach } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { citext } from '@electric-sql/pglite/contrib/citext';
 import { startServer, type RunningServer } from '../../../../cbc-local-db/src/server.ts';
@@ -25,7 +25,8 @@ export const viewsSql = readFileSync(new URL('../../../db/views.sql', import.met
 const overLocalServer = process.env.CBC_TEST_DB === 'local-server';
 const servers: RunningServer[] = [];
 
-after(() => Promise.all(servers.map((server) => server.close())));
+// Each server holds a whole database in memory, so one left open per test until the file ends can exhaust the CI runner.
+afterEach(() => Promise.all(servers.splice(0).map((server) => server.close())));
 
 /** An empty database: in-memory PGlite, or a local database server holding one. */
 export async function openMemoryClient(): Promise<DbClient> {

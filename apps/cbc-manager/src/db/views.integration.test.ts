@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTestDb } from './testing/testDb.ts';
+import { openTestDb, scalar } from './testing/testDb.ts';
 import type { CbcDb } from './cbcDb.ts';
 import type { ImportedParticipantRow } from './types.ts';
 
@@ -112,5 +112,21 @@ test('a person on the current list with another email is flagged for an old emai
   assert.deepEqual(
     outreach.map((o) => [o.reason, o.email, o.old_emails]),
     [['old_email', 'ada@new.example.com', 'ada@old.example.com']]
+  );
+});
+
+test('outreach uses the Google Group email when one is set, and never calls it old', async () => {
+  const { db, client } = await dbWithCircle();
+  await load(db, [{ full_name: 'Ada', email: 'ada@list.example.com' }], true);
+  const ada = await scalar<number>(client, 'SELECT person_id FROM public.person_emails');
+  await db.addEmail(ada, 'ada@group.example.com');
+  await db.addEmail(ada, 'ada@old.example.com');
+  await db.setGroupEmail(ada, await scalar<number>(client, `SELECT id FROM public.person_emails WHERE email = 'ada@group.example.com'`));
+
+  const outreach = await db.getPossibleOutreach(CIRCLE);
+
+  assert.deepEqual(
+    outreach.map((o) => [o.reason, o.email, o.old_emails]),
+    [['old_email', 'ada@group.example.com', 'ada@old.example.com']]
   );
 });

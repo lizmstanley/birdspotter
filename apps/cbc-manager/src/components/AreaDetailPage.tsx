@@ -6,7 +6,7 @@ import { areaDisplayName } from './map/mapText';
 import { AreaSelect, LeaderToggle } from './AreaAssignmentControls';
 import { AreaPartiesCard } from './AreaPartiesCard';
 import { CounterNoteEditor } from './CounterNoteEditor';
-import { countingSince } from './PersonHistoryDialog';
+import { countingSince } from './PersonDialog';
 import { ShareAreaPanel } from './ShareAreaPanel';
 
 interface Props {
