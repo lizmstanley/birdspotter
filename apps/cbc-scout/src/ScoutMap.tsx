@@ -21,10 +21,11 @@ import type { SessionArea } from './countSession.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { locationLine } from './locationLine.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
-import { addRouteLayers, ROUTE_SOURCE, routeFeatures } from './routeLayers.ts';
+import { addRouteLayers, ROUTE_SOURCE, routeFeatures, setRouteShown } from './routeLayers.ts';
 import type { SavedArea } from './savedAreas.ts';
 import { SessionPanel, STOP_QUESTION } from './SessionPanel.tsx';
 import { sessionStretches } from './sessionStretches.ts';
+import { holdCamera } from './stillCamera.ts';
 import { useCountSession } from './useCountSession.ts';
 import { useSettledAreaStatus } from './useSettledAreaStatus.ts';
 
@@ -77,6 +78,9 @@ interface ScoutMapProps {
   readonly storage: KeyValueStorage | null;
   /** Buzzes or beeps when the counter's settled status changes. */
   readonly isEdgeCueOn: boolean;
+  readonly isRouteShown: boolean;
+  /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
+  readonly isLocationShown: boolean;
   readonly setError: (message: string | null) => void;
   readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
@@ -98,6 +102,8 @@ export function ScoutMap({
   onLocationControl,
   storage,
   isEdgeCueOn,
+  isRouteShown,
+  isLocationShown,
   setError,
   setNotice,
   distanceUnit,
@@ -169,8 +175,15 @@ export function ScoutMap({
   }, [readyMap, area, circle]);
 
   useEffect(() => {
-    if (readyMap) setSourceData(readyMap, ROUTE_SOURCE, routeFeatures(stretches));
-  }, [readyMap, stretches]);
+    if (!readyMap) return;
+    setRouteShown(readyMap, isRouteShown);
+    if (isRouteShown) setSourceData(readyMap, ROUTE_SOURCE, routeFeatures(stretches));
+  }, [readyMap, stretches, isRouteShown]);
+
+  useEffect(() => {
+    if (!locationControl || isLocationShown) return;
+    return holdCamera(locationControl);
+  }, [locationControl, isLocationShown]);
 
   return (
     <>
@@ -181,13 +194,15 @@ export function ScoutMap({
         </p>
       )}
       <MapFrame layout={layout} onLayoutChange={onLayoutChange} look={mapLook}>
-        <BirdingMap
-          addLayers={addScoutLayers}
-          onReady={setReady}
-          data={data}
-          origin={live.position}
-          distanceUnit={distanceUnit}
-        />
+        <div className="scout-map" data-location={isLocationShown ? 'shown' : 'hidden'}>
+          <BirdingMap
+            addLayers={addScoutLayers}
+            onReady={setReady}
+            data={data}
+            origin={live.position}
+            distanceUnit={distanceUnit}
+          />
+        </div>
       </MapFrame>
       <SessionPanel
         session={count.session}

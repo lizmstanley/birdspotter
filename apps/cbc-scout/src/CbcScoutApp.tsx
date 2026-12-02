@@ -24,6 +24,7 @@ import { AreaDetails, AreaPanel } from './AreaPanel.tsx';
 import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
 import type { AreaStartup } from './areaStartup.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
+import { MapShowSettings } from './MapShowSettings.tsx';
 import { activeSavedArea } from './savedAreas.ts';
 import { CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
@@ -219,6 +220,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         onLocationControl={setLocationControl}
         storage={storage}
         isEdgeCueOn={settings.isEdgeCueOn}
+        isRouteShown={settings.isRouteShown}
+        isLocationShown={settings.isLocationShown}
         setError={setError}
         setNotice={setNotice}
         distanceUnit={settings.distanceUnit}
@@ -261,6 +264,11 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               <EdgeCueSetting
                 isOn={settings.isEdgeCueOn}
                 onChange={(isEdgeCueOn) => changeSettings({ ...settings, isEdgeCueOn })}
+              />
+              <MapShowSettings
+                isRouteShown={settings.isRouteShown}
+                isLocationShown={settings.isLocationShown}
+                onChange={(shown) => changeSettings({ ...settings, ...shown })}
               />
             </SettingsForm>
           )}

@@ -463,3 +463,28 @@ body,
   min-height: 56px;
   font-size: var(--birding-font-size-heading);
 }
+
+/* Passes the map frame's flex layout through to the map. */
+.scout-map {
+  display: contents;
+}
+
+/* The pulse redraws the dot without end, which costs battery over a day outdoors. */
+.scout-map .maplibregl-user-location-dot::before {
+  content: none;
+}
+
+/*
+ * Location keeps running for the count; only what shows it goes. While location runs, the button only brings the
+ * map to the counter, which this setting holds still. While it is off or failed, the button is the way to start it.
+ */
+.scout-map[data-location='hidden'] .maplibregl-user-location-dot,
+.scout-map[data-location='hidden'] .maplibregl-user-location-accuracy-circle {
+  display: none;
+}
+
+/* Apart from the rule above, so a browser without :has() still hides the dot. */
+.scout-map[data-location='hidden']
+  .maplibregl-ctrl-group:has(.maplibregl-ctrl-geolocate-active, .maplibregl-ctrl-geolocate-background) {
+  display: none;
+}

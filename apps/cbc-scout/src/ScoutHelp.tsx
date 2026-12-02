@@ -64,6 +64,11 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         travel by vehicle or by foot, from your speed.
       </p>
       <p>
+        To save battery, open <strong>Settings</strong> and hide your route or your location on the map. The count
+        still records its hours and {DISTANCE_UNIT_NAMES[distanceUnit]}, the line above the map still says where you
+        are, and the edge buzz or beep still works.
+      </p>
+      <p>
         If you already track your route in eBird, tap <strong>Type in effort</strong> instead, so CBC Scout records
         nothing and saves battery. Enter the date, your start and stop times, the participants, and the hours and{' '}
         {DISTANCE_UNIT_NAMES[distanceUnit]} by vehicle and by foot. Take the numbers from your eBird checklists, and
