@@ -7,12 +7,14 @@ interface LayerToggle {
 }
 
 interface LayerLegendProps {
-  readonly isScouting: boolean;
-  readonly areaCount: number;
   readonly hotspotCount: number;
   readonly sightingCount: number;
-  readonly circle: LayerToggle;
-  readonly areas: LayerToggle;
+  /** The saved circle's own layers. Absent on a map that shows no saved circle. */
+  readonly savedCircle?: {
+    readonly areaCount: number;
+    readonly circle: LayerToggle;
+    readonly areas: LayerToggle;
+  };
   readonly hotspots: LayerToggle;
   readonly sightings: LayerToggle;
 }
@@ -22,38 +24,35 @@ function toggleClass({ isShown }: LayerToggle): string {
 }
 
 export function LayerLegend({
-  isScouting,
-  areaCount,
   hotspotCount,
   sightingCount,
-  circle,
-  areas,
+  savedCircle,
   hotspots,
   sightings,
 }: LayerLegendProps) {
   return (
     <div className="map-legend" role="group" aria-label="Show or hide map layers">
-      {!isScouting && (
-        <button
-          type="button"
-          className={toggleClass(circle)}
-          aria-pressed={circle.isShown}
-          title="Show or hide the 15-mile circle and its center pin. Drag the pin to move the circle's center."
-          onClick={circle.toggle}
-        >
-          <span className="legend-dot dot-center" /> Circle &amp; Center (draggable)
-        </button>
-      )}
-      {!isScouting && (
-        <button
-          type="button"
-          className={toggleClass(areas)}
-          aria-pressed={areas.isShown}
-          title="Show or hide your imported area outlines"
-          onClick={areas.toggle}
-        >
-          <span className="legend-dot dot-area" /> Imported Areas ({areaCount})
-        </button>
+      {savedCircle && (
+        <>
+          <button
+            type="button"
+            className={toggleClass(savedCircle.circle)}
+            aria-pressed={savedCircle.circle.isShown}
+            title="Show or hide the 15-mile circle and its center pin. Drag the pin to move the circle's center."
+            onClick={savedCircle.circle.toggle}
+          >
+            <span className="legend-dot dot-center" /> Circle &amp; Center (draggable)
+          </button>
+          <button
+            type="button"
+            className={toggleClass(savedCircle.areas)}
+            aria-pressed={savedCircle.areas.isShown}
+            title="Show or hide your imported area outlines"
+            onClick={savedCircle.areas.toggle}
+          >
+            <span className="legend-dot dot-area" /> Imported Areas ({savedCircle.areaCount})
+          </button>
+        </>
       )}
       <button
         type="button"

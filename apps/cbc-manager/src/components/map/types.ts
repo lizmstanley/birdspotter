@@ -12,8 +12,8 @@ export interface ScoutTarget {
   state?: string;
   lat: number;
   lng: number;
-  /** Set only on a circle drawn by hand; every other target uses the CBC radius. */
-  radiusMiles?: number;
+  /** A spot clicked on the map, not a real place, so it is never saved to My Circles. */
+  isClickedOnMap?: boolean;
   compilerName?: string;
   compilerEmail?: string;
   countDate?: string;

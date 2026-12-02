@@ -1,17 +1,15 @@
-import { MAX_DRAWN_RADIUS_MILES, MIN_DRAWN_RADIUS_MILES } from './drawnCircle.ts';
+import { CBC_CIRCLE_RADIUS_MILES } from '../../services/cbcCircle.ts';
 import type { useScouting } from './useScouting.ts';
 import type { ScoutedCircleDraft } from './types.ts';
 
 interface ScoutPanelProps {
   readonly scouting: ReturnType<typeof useScouting>;
-  readonly activeCode: string;
-  readonly radiusMiles: number;
   readonly onSaveScoutedCircle?: (circle: ScoutedCircleDraft) => Promise<boolean>;
 }
 
-export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCircle }: ScoutPanelProps) {
-  const { target, results, error, isSearching, isDrawing } = scouting;
-  const canSave = onSaveScoutedCircle !== undefined && target?.radiusMiles === undefined;
+export function ScoutPanel({ scouting, onSaveScoutedCircle }: ScoutPanelProps) {
+  const { target, results, error, isSearching } = scouting;
+  const canSave = onSaveScoutedCircle !== undefined && target !== null && !target.isClickedOnMap;
 
   function saveScoutedCircle() {
     if (!target || !onSaveScoutedCircle) return;
@@ -21,13 +19,11 @@ export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCir
       state_province: target.state ?? null,
       center_lat: target.lat,
       center_lng: target.lng,
-      radius_miles: radiusMiles,
+      radius_miles: CBC_CIRCLE_RADIUS_MILES,
       compiler_name: target.compilerName ?? null,
       compiler_email: target.compilerEmail ?? null,
       count_date: target.countDate ?? null,
       audubon_url: target.audubonUrl ?? null,
-    }).then((isAdded) => {
-      if (isAdded) scouting.clearTarget();
     });
   }
 
@@ -37,23 +33,18 @@ export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCir
         <div>
           <h2>Scout Any Circle or Potential New Location</h2>
           <p className="muted">
-            Preview a 15-mile circle, or draw a circle of any size, and check eBird hotspots &amp; sightings anywhere—without adding it to &ldquo;My Circles&rdquo;.
+            Click the map to place a 15-mile circle, or search for one, and check eBird hotspots &amp; sightings anywhere—without adding it to &ldquo;My Circles&rdquo;.
           </p>
         </div>
-        {target && (
+        {canSave && (
           <div className="row-actions">
-            {canSave && (
-              <button
-                type="button"
-                className="btn-primary"
-                title="Add this circle, at the pin's current spot, to My Circles"
-                onClick={saveScoutedCircle}
-              >
-                Save to My Circles
-              </button>
-            )}
-            <button type="button" onClick={scouting.exit}>
-              &larr; Back to {activeCode}
+            <button
+              type="button"
+              className="btn-primary"
+              title="Add this circle, at the pin's current spot, to My Circles"
+              onClick={saveScoutedCircle}
+            >
+              Save to My Circles
             </button>
           </div>
         )}
@@ -84,15 +75,6 @@ export function ScoutPanel({ scouting, activeCode, radiusMiles, onSaveScoutedCir
           onClick={scouting.scoutMyLocation}
         >
           Use My Location
-        </button>
-        <button
-          type="button"
-          className={isDrawing ? 'btn-primary' : undefined}
-          aria-pressed={isDrawing}
-          title={`Press on the map where the center goes and drag out to the edge. The radius can be ${MIN_DRAWN_RADIUS_MILES} to ${MAX_DRAWN_RADIUS_MILES} miles. Click again or press Esc to cancel.`}
-          onClick={scouting.toggleDrawing}
-        >
-          Draw Circle
         </button>
       </div>
 
