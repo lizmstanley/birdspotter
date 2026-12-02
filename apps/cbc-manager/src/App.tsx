@@ -194,6 +194,7 @@ export function App() {
         onRollOver={seasonActions.rollOver}
         historyPersonId={historyPersonId}
         onCloseHistory={() => setHistoryPersonId(null)}
+        onShowPerson={setHistoryPersonId}
         onPersonChanged={() => void reload()}
         confirmConfig={confirmConfig}
         onCloseConfirm={() => setConfirmConfig(null)}
@@ -210,6 +211,7 @@ interface AppDialogsProps {
   onRollOver: ReturnType<typeof useSeasonActions>['rollOver'];
   historyPersonId: number | null;
   onCloseHistory: () => void;
+  onShowPerson: (personId: number) => void;
   onPersonChanged: () => void;
   confirmConfig: ConfirmDialogConfig | null;
   onCloseConfirm: () => void;
@@ -223,6 +225,7 @@ function AppDialogs({
   onRollOver,
   historyPersonId,
   onCloseHistory,
+  onShowPerson,
   onPersonChanged,
   confirmConfig,
   onCloseConfirm,
@@ -247,6 +250,7 @@ function AppDialogs({
           personId={historyPersonId}
           onClose={onCloseHistory}
           onChanged={onPersonChanged}
+          onShowPerson={onShowPerson}
         />
       )}
 

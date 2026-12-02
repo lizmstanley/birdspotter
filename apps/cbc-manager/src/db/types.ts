@@ -90,6 +90,25 @@ export interface PersonDetailsInput {
   readonly travel_preference: TravelPreference | null;
 }
 
+/** Another person in the same circle, offered as the second record of a merge. */
+export interface MergeCandidate {
+  readonly person_id: number;
+  readonly full_name: string;
+  /** The primary email */
+  readonly email: string | null;
+}
+
+/** The person kept by a merge, or the one merged into them and deleted. */
+export type MergeSide = 'kept' | 'dropped';
+
+/** What the compiler decides before merging two records of one person. */
+export interface MergeChoices {
+  /** Seasons both people have where the dropped person's RSVP and season details win. Every other shared season keeps the kept person's. */
+  readonly dropped_rsvp_years: readonly number[];
+  /** Whose eBird username stays. Each side falls back to the other's when it has none. */
+  readonly ebird_username_from: MergeSide;
+}
+
 export interface RosterStatusChange {
   readonly status: RosterStatus;
   readonly reason: string;

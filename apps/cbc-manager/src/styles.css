@@ -1320,3 +1320,23 @@ code {
 .paste-party-values dd {
   margin: 0;
 }
+
+.merge-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.merge-choice legend {
+  flex-basis: 100%;
+  padding: 0;
+}
+
+.merge-plan {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.5;
+}

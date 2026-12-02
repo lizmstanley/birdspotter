@@ -409,3 +409,25 @@ export class CompanionNotInSeasonError extends Error {
     this.name = 'CompanionNotInSeasonError';
   }
 }
+
+export class MergeSamePersonError extends Error {
+  readonly personId: number;
+
+  constructor(personId: number) {
+    super('people: pick a second person to merge with.');
+    this.personId = personId;
+    this.name = 'MergeSamePersonError';
+  }
+}
+
+export class MergeAcrossCirclesError extends Error {
+  readonly keptPersonId: number;
+  readonly droppedPersonId: number;
+
+  constructor(keptPersonId: number, droppedPersonId: number) {
+    super('people: only two people in the same circle can be merged.');
+    this.keptPersonId = keptPersonId;
+    this.droppedPersonId = droppedPersonId;
+    this.name = 'MergeAcrossCirclesError';
+  }
+}

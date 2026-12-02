@@ -23,6 +23,8 @@ import type {
   CompanionChoice,
   ImportedParticipantRow,
   ImportOptions,
+  MergeCandidate,
+  MergeChoices,
   OpenAreaRow,
   Party,
   PersonDetailsInput,
@@ -133,6 +135,14 @@ export class CbcDb {
 
   setGroupEmail(personId: number, emailId: number): Promise<void> {
     return people.setGroupEmail(this.db, personId, emailId);
+  }
+
+  getMergeCandidates(personId: number): Promise<MergeCandidate[]> {
+    return people.getMergeCandidates(this.db, personId);
+  }
+
+  mergePeople(keptId: number, droppedId: number, choices: MergeChoices): Promise<void> {
+    return people.mergePeople(this.db, keptId, droppedId, choices);
   }
 
   addNote(personId: number, note: PersonNoteInput): Promise<void> {
