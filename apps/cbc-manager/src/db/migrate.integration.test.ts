@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { PGlite } from '@electric-sql/pglite';
+import type { DbClient } from './queryable.ts';
 import { LegacyMigrationError, PeopleWithoutEmailError, SchemaTooNewError } from './errors.ts';
 import { dbOver, initBefore, migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
 
-const versionsOf = (client: PGlite) =>
+const versionsOf = (client: DbClient) =>
   client
     .query<{ version: number }>('SELECT version FROM public.schema_version ORDER BY version')
     .then((res) => res.rows.map((row) => row.version));
 
-async function openUnversionedClient(): Promise<PGlite> {
+async function openUnversionedClient(): Promise<DbClient> {
   const client = await openMemoryClient();
   await client.exec(migrations[0].sql);
   await client.exec(`
@@ -125,7 +125,7 @@ test('a migration that fails leaves no trace of itself', async () => {
   assert.deepEqual(await versionsOf(client), migrations.map((m) => m.version));
 });
 
-async function openLegacyClient(rosterStatus: string): Promise<PGlite> {
+async function openLegacyClient(rosterStatus: string): Promise<DbClient> {
   const client = await openMemoryClient();
   await client.exec(`
     CREATE TYPE public.roster_status AS ENUM ('active', 'inactive');

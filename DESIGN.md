@@ -26,6 +26,19 @@ Rejected:
 
 Trade-off: data lives in one browser. Export Backup and Auto-Save cover that. Clearing site data loses the roster unless a backup exists.
 
+### Optional local database server
+
+A compiler on a computer can keep the data in a folder they own instead: `npx @lizmstanley/cbc-local-db` runs PGlite in Node with `citext`, on `127.0.0.1` only. It survives clearing browser data, works from any browser on that computer, and `psql` or a GUI tool can read and edit the same data. In-browser storage stays the default. The Help tab's **Where your data lives** picks one; the choice, address, and token sit in `localStorage` (`cbc_manager_data_store`), and `openCbcDb.ts` builds the client for it on page load. Switching checks the server, offers to copy the circles with the backup export and import, asks before replacing circles the target already has, then reloads the page.
+
+- **HTTP, one call per statement.** The app's `HttpDbClient` implements `DbClient`, so `CbcDb`, migrations, and every query module run unchanged; the server holds no schema. `transaction` runs app code between statements, so a transaction can't go as one batch: `/begin` opens PGlite's own `transaction()` and keeps it open by id until `/commit` or `/rollback`. One with no call for 30 seconds rolls back, so a closed tab never holds the database.
+- **One session, one gate.** PGlite is one Postgres session, and pglite-socket runs each `psql` message under PGlite's query lock only, so a `psql` statement could land inside an app transaction. The server hands pglite-socket a view whose `runExclusive` first takes the server's gate, and keeps it while the socket session is inside a transaction. An app transaction holds the same gate from begin to end, and each app call outside one takes it for that call. So neither side's statements land in the other's transaction. An app call that waits 10 seconds on a `psql` transaction gets a busy reply, and the app names the cause. Up to 8 socket connections, since GUI tools open several.
+- **Dates on the wire.** JSON keeps every value PGlite returns but `Date`. The server sends each `Date` as `{"$date": <epoch ms>}` and the client rebuilds it, so screens get what in-browser PGlite gives them. The integration suites run against both clients (`npm run test:local-db`).
+- **Access.** Every call needs the token the server makes on first start, saves in the data folder readable by its owner only, and prints. CORS answers only the hosted site (`https://lizstanley.com`, and GitHub Pages' `lizmstanley.github.io`) and the dev and preview origins, and agrees to Chrome's local network check. The `psql` port has no password, like a local Postgres with trust auth: any program of any user on the computer can reach it.
+- **Versions.** `/health` reports an API version; the app refuses one below `MIN_SERVER_API_VERSION` and names the one it needs. The server is its own npm package with its own release-please entry and `cbc-local-db-v*` tags, published by `release.yml` with npm trusted publishing. It imports nothing from the other workspaces.
+- **Browsers.** Chrome, Edge, and Firefox treat `http://127.0.0.1` as secure, so the Pages site may call it; Chrome and Edge ask the user first. Safari blocks it as mixed content (WebKit bug 171934).
+
+Rejected: a real Postgres install, which users must install and lacks PGlite's exact version and extensions; a root `npm run` script alone, which needs a clone of the monorepo; a WebSocket client, which adds a reconnect path; read-only `psql`; telling users to use `psql` only while the app is idle; saving a PGlite dump to a picked file, which gives other tools no live database.
+
 ### Rules live in the database
 
 - One active circle: partial unique index.
@@ -131,11 +144,19 @@ Circle manager (`apps/cbc-manager/`):
 - `src/db/cbcDb.ts`: `CbcDb` over a `DbClient`. Queries split by concern into `circles.ts`, `areas.ts`, `roster.ts`, `participationAreas.ts` (the areas each person covers in a season), `seasons.ts`, `parties.ts`, `readModels.ts`, `backup.ts`.
 - `src/db/personEmails.ts`: the email rules a backup restore and the legacy move share. Every person they copy needs an email (`PeopleWithoutEmailError` otherwise); a person with no primary gets their lowest-id email. The legacy move also marks a person's only current-list email as their Google Group email.
 - `src/db/personStatusHistory.ts`: `people.roster_status` is the current status; `person_status_history` keeps each status a person has had. Roster import, a backup restore, and the legacy move give each person they add with no history one row from their current status, date unknown.
-- `src/db/pgliteDb.ts`: `LocalCbcDb` on IndexedDB. `browserMigrations.ts` bundles the SQL with `import.meta.glob`; `testing/testDb.ts` reads the same files from disk.
+- `src/db/pgliteDb.ts`: `LocalCbcDb` on IndexedDB. `browserMigrations.ts` bundles the SQL with `import.meta.glob`; `testing/testDb.ts` reads the same files from disk, and with `CBC_TEST_DB=local-server` gives each test a local database server instead of PGlite.
+- `src/db/httpDbClient.ts`: `HttpDbClient` over the local database server. `src/db/openCbcDb.ts` picks the client for the saved `DataStore` (`src/services/dataStore.ts`). `src/components/DataStoreSettings.tsx` switches it.
 - `src/db/migrations.ts`: runner. Pending migrations, their `schema_version` rows, and `views.sql` run in one transaction. A database newer than the app throws `SchemaTooNewError`.
 - `src/db/legacySingleCircle.ts`: moves the pre-multi-circle format into a circle coded `LEGACY`.
 - `src/services/`: logic, network clients, browser storage helpers. Audubon circle search (`audubonCircles.ts`, ArcGIS), circle page scraping (`audubonCirclePage.ts`), KML/KMZ/GeoJSON parsing, roster import checks, seasons and count dates, the area link (`areaLink.ts`), the plain email rule both apps share (`plainEmail.ts`), share addresses (`shareApp.ts`), Auto-Save (`autoSave.ts`).
 - `src/hooks/`: state and actions. `src/components/TabContent.tsx` maps each `Tab` in `src/tabs.ts` to its component. The map is `CircleMap.tsx` with parts in `components/map/`; roster import is `SpreadsheetImporter.tsx` with parts in `components/import/`.
+
+Local database server (`apps/cbc-local-db/src/`):
+
+- `cli.ts`: the `npx` entry. Flags and env vars for the data folder and ports; prints the address, token, and `psql` string.
+- `server.ts`: claims the data folder (`dataDirLock.ts`, since PGlite lets a second server open it), opens PGlite in `<data folder>/pgdata` with the token beside it, then starts the HTTP API and pglite-socket.
+- `sharedDatabase.ts`: the gate, app transactions held open by id, and the view pglite-socket gets. `gate.ts` is the lock.
+- `httpApi.ts`: routes, token, CORS, and error replies the client maps to its errors. `wire.ts`: the `Date` tag.
 
 CBC Scout (`apps/cbc-scout/src/`):
 
@@ -167,3 +188,4 @@ Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screens
 ## Known gaps
 
 - Two browser tabs on the same data are not coordinated.
+- A JSONB value that is exactly `{"$date": <number>}` comes back from the local server as a `Date`.

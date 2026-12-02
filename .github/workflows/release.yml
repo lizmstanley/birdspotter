@@ -17,8 +17,34 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      cbc-local-db-released: ${{ steps.release.outputs['apps/cbc-local-db--release_created'] }}
+      cbc-local-db-tag: ${{ steps.release.outputs['apps/cbc-local-db--tag_name'] }}
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # npm trusted publishing: npm trusts this workflow by OIDC, so the repo holds no npm token.
+  publish-cbc-local-db:
+    needs: release-please
+    if: needs.release-please.outputs.cbc-local-db-released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.cbc-local-db-tag }}
+          persist-credentials: false
+      # Node 24 ships the npm 11 that trusted publishing needs; no cache, so a release never reads one a PR wrote.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm publish -w apps/cbc-local-db

@@ -10,6 +10,10 @@ app:cbc-manager:
   - changed-files:
       - any-glob-to-any-file: apps/cbc-manager/**
 
+app:cbc-local-db:
+  - changed-files:
+      - any-glob-to-any-file: apps/cbc-local-db/**
+
 pkg:birding-core:
   - changed-files:
       - any-glob-to-any-file: packages/birding-core/**

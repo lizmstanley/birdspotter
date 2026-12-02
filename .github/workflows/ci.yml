@@ -31,6 +31,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:local-db
       - run: npm run build
 
   dependency-review:
@@ -49,7 +50,8 @@ jobs:
             Unlicense, CC0-1.0, CC-BY-4.0, Python-2.0, MPL-2.0
           allow-dependencies-licenses: >-
             pkg:npm/@birdspotter/birding-core, pkg:npm/@birdspotter/birdspotter,
-            pkg:npm/@birdspotter/cbc-manager, pkg:npm/@birdspotter/cbc-scout
+            pkg:npm/@birdspotter/cbc-manager, pkg:npm/@birdspotter/cbc-scout,
+            pkg:npm/@lizmstanley/cbc-local-db
 
   # Runs on every PR rather than behind a path filter: it takes seconds, and ci-ok must always report.
   workflow-lint:

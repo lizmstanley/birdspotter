@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { LocalCbcDb } from './db/pgliteDb';
 import type { CbcDb } from './db/cbcDb';
+import { openCbcDb } from './db/openCbcDb';
+import { loadDataStore } from './services/dataStore';
 import { AddCirclePanel } from './components/AddCirclePanel';
 import { AppHeader } from './components/AppHeader';
 import { CircleOverview } from './components/CircleOverview';
@@ -29,7 +30,8 @@ import type { AreaReturnTab, SelectedArea, Tab } from './tabs';
 const AREA_LINK_COPIED = 'Area link copied. Paste it into a text or email.';
 
 export function App() {
-  const db = useMemo(() => new LocalCbcDb(), []);
+  const dataStore = useMemo(() => loadDataStore(localStorage), []);
+  const db = useMemo(() => openCbcDb(dataStore), [dataStore]);
   const [tab, setTab] = useState<Tab>('map');
   const [showAddCircle, setShowAddCircle] = useState(false);
   const [historyPersonId, setHistoryPersonId] = useState<number | null>(null);
@@ -134,7 +136,11 @@ export function App() {
       {error && <div className="error-box">{error}</div>}
 
       {loading ? (
-        <div className="card">Booting local PostgreSQL (PGlite)...</div>
+        <div className="card">
+          {dataStore.kind === 'browser'
+            ? 'Booting local PostgreSQL (PGlite)...'
+            : `Connecting to the local database server at ${dataStore.address}...`}
+        </div>
       ) : (
         <main>
           {!activeCircle && tab !== 'help' && !showAddCircle && (
@@ -163,7 +169,15 @@ export function App() {
               onSelectTab={setTab}
             />
           )}
-          {tab === 'help' && <HelpPage ebirdApiKey={ebirdApiKey} onSaveEbirdKey={saveEbirdKey} />}
+          {tab === 'help' && (
+            <HelpPage
+              ebirdApiKey={ebirdApiKey}
+              onSaveEbirdKey={saveEbirdKey}
+              dataStore={dataStore}
+              db={db}
+              confirm={setConfirmConfig}
+            />
+          )}
         </main>
       )}
 

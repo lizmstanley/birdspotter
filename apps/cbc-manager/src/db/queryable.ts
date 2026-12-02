@@ -10,4 +10,6 @@ export interface Queryable {
 export interface DbClient extends Queryable {
   /** Runs `fn` all or nothing: a throw from `fn` rolls back every statement it ran on `tx`. */
   transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
+  /** Finishes writing to storage and lets go of it. */
+  close(): Promise<void>;
 }

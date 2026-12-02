@@ -127,13 +127,14 @@ export async function migrate(
   migrations: readonly Migration[],
   viewsSql: string
 ): Promise<void> {
-  const shape = await detectShape(db);
-  if (shape === 'legacy_single_circle') {
+  if ((await detectShape(db)) === 'legacy_single_circle') {
     await moveLegacyDatabase(db, migrations, viewsSql);
     return;
   }
 
   await db.transaction(async (tx) => {
+    // Read again inside the transaction: on the local server another browser may have migrated since.
+    const shape = await detectShape(tx);
     if (shape === 'fresh') {
       await tx.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
     }

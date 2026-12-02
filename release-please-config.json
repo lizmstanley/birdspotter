@@ -19,7 +19,13 @@
   ],
   "packages": {
     ".": {
-      "release-type": "node"
+      "release-type": "node",
+      "exclude-paths": ["apps/cbc-local-db"]
+    },
+    "apps/cbc-local-db": {
+      "release-type": "node",
+      "component": "cbc-local-db",
+      "include-component-in-tag": true
     }
   }
 }

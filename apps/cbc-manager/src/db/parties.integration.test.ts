@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { PGlite } from '@electric-sql/pglite';
+import type { DbClient } from './queryable.ts';
 import type { MultiLineString } from 'geojson';
 import { NoCurrentSeasonError } from './errors.ts';
 import { openTestDb, scalar } from './testing/testDb.ts';
@@ -134,7 +134,7 @@ test('a circle with no current season cannot take a party, and no area is added'
   assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM public.areas WHERE code = '3C'`), 0);
 });
 
-async function currentSeason(client: PGlite): Promise<number> {
+async function currentSeason(client: DbClient): Promise<number> {
   return scalar<number>(client, `SELECT year FROM public.count_years WHERE circle_code = $1 AND is_current`, [CIRCLE]);
 }
 
@@ -146,7 +146,7 @@ test('a circle lists its seasons newest first', async () => {
   assert.deepEqual(await db.getSeasons(CIRCLE), [season + 1, season]);
 });
 
-function seasonOf(client: PGlite, partyId: string): Promise<unknown> {
+function seasonOf(client: DbClient, partyId: string): Promise<unknown> {
   return scalar(client, 'SELECT count_year FROM public.parties WHERE party_id = $1', [partyId]);
 }
 
@@ -185,14 +185,14 @@ const ROUTE: MultiLineString = {
   ],
 };
 
-async function setRoute(client: PGlite, partyId: string, route: unknown): Promise<void> {
+async function setRoute(client: DbClient, partyId: string, route: unknown): Promise<void> {
   await client.query('UPDATE public.parties SET route_geojson = $2::jsonb WHERE party_id = $1', [
     partyId,
     JSON.stringify(route),
   ]);
 }
 
-function routeOf(client: PGlite, partyId: string): Promise<unknown> {
+function routeOf(client: DbClient, partyId: string): Promise<unknown> {
   return scalar(client, 'SELECT route_geojson FROM public.parties WHERE party_id = $1', [partyId]);
 }
 

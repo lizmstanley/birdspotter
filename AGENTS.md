@@ -1,6 +1,6 @@
 # Birdspotter
 
-One npm workspace: three browser-only apps, a shared birding core, and static site pages. No server. Root `package.json` holds only shared dev tooling. One `vite.config.ts`, `tsconfig.json`, and `eslint.config.js` cover everything. README.md is for users. DESIGN.md has the reasons and the module map.
+One npm workspace: three browser-only apps, a shared birding core, static site pages, and an optional local database server the circle manager can use instead of in-browser storage. No hosted server. Root `package.json` holds only shared dev tooling. One `vite.config.ts`, `tsconfig.json`, and `eslint.config.js` cover everything. README.md is for users. DESIGN.md has the reasons and the module map.
 
 ## Commands
 
@@ -12,6 +12,8 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 | `npm run build` | Site pages and all three apps into `dist/` |
 | `npm run preview` | Serves `dist/` at `localhost:4173`: `/`, `/app/`, `/cbc/`, `/privacy/`, `/cbc/manager/`, `/cbc/scout/` |
 | `npm test` | `node --test` over `packages/*/src`, `apps/*/src`, `site`, `scripts`. `*.integration.test.ts` run real SQL in in-memory PGlite |
+| `npm run test:local-db` | The manager's `src/db/*.integration.test.ts` again, each test on its own local database server (`CBC_TEST_DB=local-server`) |
+| `npm run cbc-db` | Local database server from source. Flags after `--`: `--data-dir`, `--port`, `--pg-port` |
 | `npm run typecheck` | `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
 | `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts` |
 | `npm run screenshots` | Builds, then retakes install-sheet pictures in headless Chrome (`google-chrome` or `CHROME_PATH`). Needs network |
@@ -21,7 +23,8 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 
 | App | Path | Served at | Storage |
 | --- | --- | --- | --- |
-| Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pg19`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
+| Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pg19`, or the local database server; the choice in `localStorage` `cbc_manager_data_store`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
+| Local database server (Node, npm `@lizmstanley/cbc-local-db`) | `apps/cbc-local-db/` | `127.0.0.1:5480` HTTP, `:5481` Postgres | PGlite in `<data folder>/pgdata`, token in `<data folder>/token`; data folder `~/cbc-local-db` by default |
 | CBC Scout (field counters' phone app) | `apps/cbc-scout/` | `cbc/scout/` | `localStorage`: `cbc_scout_areas`, `cbc_scout_active_area`, `cbc_scout_tracking`, `cbc_scout_settings`, `cbc_scout_session` |
 | Birdspotter (any birder's phone app) | `apps/birdspotter/` | `app/` | `localStorage`: `lgb_settings`, `lgb_tracking` |
 | Birding core | `packages/birding-core/src/` | imported as `@birdspotter/birding-core/<file>` | keys passed in by each app |
@@ -60,7 +63,8 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
   - All apps (CBC Scout keeps this block as is): no `@electric-sql/pglite` or subpaths, no path through `src/db`.
   - Birdspotter: its block replaces the apps block. No PGlite, no relative import leaving `apps/birdspotter/`, no `@birdspotter/` package but the core.
-  - Circle manager: its block replaces the apps block. May import its own `src/db`. No PGlite outside `src/db/pgliteDb.ts`, `src/db/testing/`, and tests. No relative path into another app, no `@birdspotter/` package but the core.
+  - Circle manager: its block replaces the apps block. May import its own `src/db`. No PGlite outside `src/db/pgliteDb.ts`, `src/db/testing/`, and tests. No relative path into another app, no `@birdspotter/` package but the core. `src/db/testing/testDb.ts` imports the local database server's `server.ts` by relative path, for `test:local-db`.
+  - Local database server: its block replaces the apps block. May import PGlite. No relative import leaving its `src/`, no `@birdspotter/` package: it ships to npm alone.
 - Lint sees only static imports. It misses `import()` and transitive imports. CBC Scout must never pull in `src/db`, PGlite, or a web app component through a service.
 - `areaShare.ts`, `importPreview.ts`, `audubonImport.ts`, `rosterSummary.ts`, `pastedParty.ts` import `src/db` as `import type` only. A runtime import there puts PGlite into CBC Scout's build if Scout ever imports that service.
 
@@ -72,6 +76,15 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 - `pages.yml` on push to `main`: test, build with `GITHUB_PAGES=true` (base `/birdspotter/`), deploy `dist/`. Local dev and preview use `/`.
 - `/audubon-cbc` proxy in `vite.config.ts` exists only in dev and preview (no CORS on cbc.audubon.org). On Pages, circle details fall back to ArcGIS data.
 - PGlite stays in `optimizeDeps.exclude` in `vite.config.ts`. Pre-bundling breaks its WASM.
+- The local database server is not in `npm run build`. `npm run build -w apps/cbc-local-db` compiles it to `apps/cbc-local-db/dist/` with `tsconfig.build.json`; `prepack` runs it before publish.
+
+## Local database server
+
+- Pins the same `@electric-sql/pglite` as the manager, plus `@electric-sql/pglite-socket` at the version that peers on it. A PGlite bump changes both packages.
+- Wire contract with the manager's `src/db/httpDbClient.ts`: the routes in `httpApi.ts`, the error `kind`s, and the `Date` tag in `wire.ts`. A change that breaks an older app raises `API_VERSION` in `httpApi.ts`; a change the app needs raises `MIN_SERVER_API_VERSION` in `httpDbClient.ts`.
+- `APP_ORIGINS` in `httpApi.ts` lists the hosted origin (`https://lizstanley.com`, from `HOSTED_SITE_URL` in `shareApp.ts`), `https://lizmstanley.github.io`, and the dev and preview origins. A new address for the manager needs an entry.
+- Every app transaction and every socket transaction takes the gate in `sharedDatabase.ts`. Never call PGlite from a route without it.
+- The data folder layout (`pgdata/`, `token`, `server.pid`) and the default ports never change: users' folders and saved app settings name them.
 
 ## Invariants
 
@@ -109,7 +122,7 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
   - Add a new numbered file in `apps/cbc-manager/db/migrations/`. Never edit a shipped one. `parseMigrationFiles` throws on a numbering gap.
   - `views.sql` runs on every start. Every statement must be safe to rerun.
   - Rows are scoped by `circle_code` with composite foreign keys.
-- **Database access.** The UI calls only `CbcDb` (`src/db/cbcDb.ts`). `CbcDb`, the query modules, and the migration runner take `DbClient` and `Queryable` (`src/db/queryable.ts`), never PGlite types. Only `pgliteDb.ts` opens PGlite on IndexedDB.
+- **Database access.** The UI calls only `CbcDb` (`src/db/cbcDb.ts`). `CbcDb`, the query modules, and the migration runner take `DbClient` and `Queryable` (`src/db/queryable.ts`), never PGlite types. Only `pgliteDb.ts` opens PGlite on IndexedDB. `openCbcDb.ts` is the one place that picks the in-browser or local server client; with the server chosen and down, the app reports it and never falls back to the browser copy.
 - **Node type stripping.** `npm test` runs `.ts` directly in Node. In any module a test reaches:
   - Relative and core runtime imports need the `.ts` extension.
   - Type-only imports need `import type`.
@@ -125,7 +138,7 @@ One npm workspace: three browser-only apps, a shared birding core, and static si
 
 `ci.yml` on every PR:
 
-- `check`: `npm ci`, `npm audit signatures`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
+- `check`: `npm ci`, `npm audit signatures`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, `test:local-db`, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
 - `dependency-review`: fails on an added dependency with a `moderate` or worse advisory, or a license outside its allow-list. A new license needs a reviewed edit to that list. Workspace packages are exempt. A package with no license data passes; check it by hand.
 - `workflow-lint`: actionlint and zizmor over `.github/`, also on push to `main`. Fix a finding; an ignore goes in a zizmor config with its reason. Dependabot skips `docker://` refs, so the actionlint image digest is updated by hand.
 - `size`: builds, then `scripts/bundle-size.ts` measures the gzip JS and CSS each app's `index.html` loads and fails when an app is over its budget in `scripts/bundle-size-budget.json`. Its step summary shows each app's size, budget, and change from the report the latest green `main` run uploaded. Also runs on push to `main` to upload that report. Raising a budget is a reviewed edit to the budget file; set it to the new size plus about 10 percent.
@@ -147,6 +160,7 @@ Other workflows:
 ## Releases
 
 - `release.yml` runs release-please on push to `main` (`release-please-config.json`, `.release-please-manifest.json`). It keeps one open release PR that bumps the root version and writes `CHANGELOG.md` from squash titles on `main`. Merging it tags `v<version>` and publishes the GitHub release.
+- The local database server is a second release-please package (`apps/cbc-local-db`, tags `cbc-local-db-v<version>`, its own `CHANGELOG.md`). The root package excludes that folder. When release-please tags a server release, `release.yml`'s `publish-cbc-local-db` job publishes it to npm with trusted publishing (OIDC, no token), on Node 24 for npm 11.
 - Never edit `CHANGELOG.md` or the version by hand.
 - The release PR runs no CI (opened with `GITHUB_TOKEN`), so it merges with the ruleset bypass.
 - Needs two repo settings: "Allow GitHub Actions to create and approve pull requests" on, and squash merge title set to the PR title (`squash_merge_commit_title: PR_TITLE`), since `pr-title.yml` checks only the PR title.

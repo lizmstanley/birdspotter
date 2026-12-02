@@ -150,3 +150,74 @@ export class StaleAreaAssignmentError extends Error {
     this.name = 'StaleAreaAssignmentError';
   }
 }
+
+const START_SERVER = 'Start it with "npx @lizmstanley/cbc-local-db", then reload this page.';
+
+export class LocalServerUnreachableError extends Error {
+  readonly address: string;
+
+  constructor(address: string, cause?: unknown) {
+    super(
+      `local database server: nothing answers at ${address}. ${START_SERVER} To use the copy in this browser instead, choose "In this browser" under Where your data lives on the Help tab.`,
+      { cause }
+    );
+    this.address = address;
+    this.name = 'LocalServerUnreachableError';
+  }
+}
+
+export class LocalServerNotRecognizedError extends Error {
+  readonly address: string;
+  readonly status: number;
+
+  constructor(address: string, status: number) {
+    super(`local database server: something answers at ${address}, but it is not the CBC local database server. Check the address.`);
+    this.address = address;
+    this.status = status;
+    this.name = 'LocalServerNotRecognizedError';
+  }
+}
+
+export class LocalServerTokenError extends Error {
+  constructor() {
+    super('local database server: the server refused the token. Enter the token it printed when it started, under Where your data lives on the Help tab.');
+    this.name = 'LocalServerTokenError';
+  }
+}
+
+export class LocalServerTooOldError extends Error {
+  readonly serverApiVersion: number;
+  readonly neededApiVersion: number;
+
+  constructor(serverApiVersion: number, neededApiVersion: number) {
+    super(
+      `local database server: the server is too old for this app. It has API version ${serverApiVersion}, and the app needs version ${neededApiVersion} or later. Stop it and start it again with "npx @lizmstanley/cbc-local-db@latest".`
+    );
+    this.serverApiVersion = serverApiVersion;
+    this.neededApiVersion = neededApiVersion;
+    this.name = 'LocalServerTooOldError';
+  }
+}
+
+export class LocalServerBusyError extends Error {
+  constructor() {
+    super('local database server: another tool, such as psql, holds the database in a transaction. Finish it there with COMMIT or ROLLBACK, then try again.');
+    this.name = 'LocalServerBusyError';
+  }
+}
+
+/** The server answered with an error: one the database raised, or a call it refused. */
+export class LocalServerReplyError extends Error {
+  readonly status: number;
+  readonly kind: string;
+  /** The Postgres error code, when the database raised the error. */
+  readonly code: string | null;
+
+  constructor(status: number, kind: string, serverMessage: string, code: string | null) {
+    super(`local database server: ${serverMessage}`);
+    this.status = status;
+    this.kind = kind;
+    this.code = code;
+    this.name = 'LocalServerReplyError';
+  }
+}

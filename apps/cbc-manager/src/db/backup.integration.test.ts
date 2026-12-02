@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import type { PGlite } from '@electric-sql/pglite';
+import type { DbClient } from './queryable.ts';
 import assert from 'node:assert/strict';
 import { BackupFormatError, PeopleWithoutEmailError } from './errors.ts';
 import { openTestDb, scalar } from './testing/testDb.ts';
@@ -154,7 +154,7 @@ test('person ids in the backup are remapped so every email and season stays with
   ]);
 });
 
-async function addCounterDetails(client: PGlite): Promise<void> {
+async function addCounterDetails(client: DbClient): Promise<void> {
   await client.exec(`
     UPDATE public.people SET ebird_username = 'AdaL', travel_preference = 'walk' WHERE full_name = 'Ada Lovelace';
     UPDATE public.participations SET travel_preference = 'drive', availability = 'partial',
@@ -172,7 +172,7 @@ async function addCounterDetails(client: PGlite): Promise<void> {
   `);
 }
 
-async function counterDetails(client: PGlite) {
+async function counterDetails(client: DbClient) {
   const people = await client.query(
     `SELECT full_name, ebird_username::TEXT AS ebird_username, travel_preference::TEXT AS travel_preference
      FROM public.people ORDER BY full_name`
@@ -458,7 +458,7 @@ test('a restore replaces the circle parties with the backup parties', async () =
 
 const ROUTE = { type: 'MultiLineString', coordinates: [[[-86.5, 39.1], [-86.49, 39.11]]] };
 
-function routeOf(client: PGlite, partyId: string): Promise<unknown> {
+function routeOf(client: DbClient, partyId: string): Promise<unknown> {
   return scalar(client, 'SELECT route_geojson FROM public.parties WHERE party_id = $1', [partyId]);
 }
 
@@ -486,7 +486,7 @@ test('a backup from before routes restores its parties with no route', async () 
   assert.equal(await routeOf(target.client, PAPER_PARTY.party_id), null);
 });
 
-const emailFlags = (client: PGlite) =>
+const emailFlags = (client: DbClient) =>
   client
     .query<{ email: string; is_primary: boolean; is_group_email: boolean }>(
       'SELECT email, is_primary, is_group_email FROM public.person_emails ORDER BY email'
@@ -569,7 +569,7 @@ test('a backup with two people under one id is refused', async () => {
   assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.people'), 2);
 });
 
-const areasOf = (client: PGlite) =>
+const areasOf = (client: DbClient) =>
   client
     .query<{ full_name: string; area_code: string; is_area_leader: boolean }>(
       `SELECT pe.full_name, pa.area_code, pa.is_area_leader

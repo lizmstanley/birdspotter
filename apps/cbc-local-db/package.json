@@ -1,0 +1,32 @@
+{
+  "name": "@lizmstanley/cbc-local-db",
+  "version": "0.0.0",
+  "description": "Local database server for CBC Circle Manager: keeps your circles in a folder on your computer.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lizmstanley/birdspotter.git",
+    "directory": "apps/cbc-local-db"
+  },
+  "bin": {
+    "cbc-local-db": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1"
+  }
+}
