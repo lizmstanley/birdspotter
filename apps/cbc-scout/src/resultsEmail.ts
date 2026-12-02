@@ -1,7 +1,7 @@
 import { isPlainEmail } from '@birdspotter/cbc-manager/services/plainEmail.ts';
 import { areaName } from './areaName.ts';
 import type { CountSession } from './countSession.ts';
-import { savedAreaKey, type SavedArea } from './savedAreas.ts';
+import { savedAreaKey, type SavedEntry } from './savedAreas.ts';
 
 export interface ResultsEmail {
   readonly address: string;
@@ -16,12 +16,13 @@ export interface ResultsEmail {
  */
 export function resultsEmailFor(
   session: Pick<CountSession, 'circleCode' | 'areaCode'>,
-  areas: readonly SavedArea[]
+  areas: readonly SavedEntry[]
 ): ResultsEmail | null {
   const { circleCode, areaCode } = session;
   if (circleCode === null || areaCode === null) return null;
   const key = savedAreaKey({ circleCode, areaCode });
-  const area = areas.find((saved) => saved.key === key)?.data;
+  const saved = areas.find((entry) => entry.key === key);
+  const area = saved?.kind === 'area' ? saved.data : null;
   if (!area?.resultsEmail || !isPlainEmail(area.resultsEmail)) return null;
   return { address: area.resultsEmail, subject: `CBC party effort: ${areaName(area)}` };
 }

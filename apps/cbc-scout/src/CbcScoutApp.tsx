@@ -25,7 +25,7 @@ import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest
 import type { AreaStartup } from './areaStartup.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
-import { activeSavedArea } from './savedAreas.ts';
+import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
 import { CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
@@ -42,6 +42,9 @@ const AREA_PANELS: readonly Panel[] = [...MAP_PANELS, 'notes'];
 type ScoutScreen = Screen | 'areas';
 
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
+
+const CIRCLE_SEARCH_SENDS =
+  "Find circle sends what you type to ArcGIS, which holds Audubon's map of count circles.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -91,19 +94,20 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   const { ebirdApiKey, saveEbirdKey } = useEbirdKey(setError);
   // With no area yet, the counter's first job is loading one.
   const [screen, setScreen] = useState<ScoutScreen | null>(() => (activeSavedArea(areaStartup.saved) ? null : 'areas'));
-  const { areas, activeArea, loadAreaText, pickArea, removeArea } = useSavedAreas({
+  const { areas, activeArea, loadAreaText, pickArea, saveCircle, removeArea } = useSavedAreas({
     startup: areaStartup,
     storage,
     setError,
     setNotice,
     onLoad: () => setScreen(null),
   });
-  const offlineMap = useOfflineMap(activeArea);
+  const offlineMap = useOfflineMap(activeArea?.kind === 'area' ? activeArea : null);
   const [locationControl, setLocationControl] = useState<GeolocateControl | null>(null);
   const live = useLiveLocation(locationControl, storage, CBC_SCOUT);
   const [chosenPanel, setPanel] = useState<Panel>('sightings');
   const [layout, setLayout] = useState<MapLayout>('split');
-  const area = activeArea?.data ?? null;
+  const area = activeArea?.kind === 'area' ? activeArea.data : null;
+  const circleCenter = activeArea ? entryCircleCenter(activeArea) : null;
   // Notes belong to an area, so with none loaded the tab is gone and Sightings shows.
   const panel = chosenPanel === 'notes' && !area ? 'sightings' : chosenPanel;
   const panels = area ? AREA_PANELS : MAP_PANELS;
@@ -111,10 +115,10 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     readScoutSettings(storage, CBC_SCOUT.settingsStorageKey, localeDistanceUnit(navigator.language))
   );
   const [isSettingsSaved, setIsSettingsSaved] = useState(true);
-  const circleQuery = useMemo(() => (area ? countCircleQuery(area) : null), [area]);
-  const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area)) : null), [area]);
+  const circleQuery = useMemo(() => (circleCenter ? countCircleQuery(circleCenter) : null), [circleCenter]);
+  const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area.circleCenter)) : null), [area]);
   const closerLook = useMemo(() => (area && isInArea ? areaCloserLook(area, isInArea) : null), [area, isInArea]);
-  // Above the tabs, so Sightings and Hotspots share one load. With no area, the search is the size of a count circle.
+  // Above the tabs, so Sightings and Hotspots share one load. With nothing active, the search is the size of a count circle.
   const nearby = useNearbyData(
     ebirdApiKey,
     circleQuery,
@@ -213,7 +217,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       {/* The Your areas screen covers these, so it shows them itself. */}
       {screen !== 'areas' && <Messages error={error} notice={notice} />}
       <ScoutMap
-        area={area}
+        active={activeArea}
         savedAreas={areas}
         live={live}
         data={areaData}
@@ -245,6 +249,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
                 activeArea={activeArea}
                 offlineMap={offlineMap}
                 onLoadText={loadAreaText}
+                onSaveCircle={saveCircle}
                 onPick={pickActiveArea}
                 onRemove={removeArea}
               />
@@ -273,7 +278,12 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
             </SettingsForm>
           )}
           {screen === 'help' && (
-            <Help appName={CBC_SCOUT.name} privacyUrl={PRIVACY_URL} distanceUnit={settings.distanceUnit}>
+            <Help
+              appName={CBC_SCOUT.name}
+              privacyUrl={PRIVACY_URL}
+              distanceUnit={settings.distanceUnit}
+              appSends={CIRCLE_SEARCH_SENDS}
+            >
               <ScoutHelp distanceUnit={settings.distanceUnit} />
             </Help>
           )}

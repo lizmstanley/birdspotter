@@ -23,6 +23,15 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         <strong>Your areas</strong>. <strong>Remove area</strong> takes that area off the phone.
       </p>
       <p>
+        With no link, tap <strong>Find circle</strong> on <strong>Your areas</strong> and type the circle&apos;s code,
+        such as MNMI, or a word from its name. Searching needs a signal. Tap your circle to keep it on the phone. It
+        shows the compiler&apos;s name and email and the count date when Audubon lists them, and a link to the
+        circle&apos;s Audubon page, so you can ask the compiler for an area. The map shows the circle, and{' '}
+        <strong>Sightings</strong> and <strong>Hotspots</strong> cover the whole circle. A circle has no notes, edge
+        cue, or saved street map. When you later load an area link for the same circle, the area takes the
+        circle&apos;s place.
+      </p>
+      <p>
         With an area loaded, the map shows the count circle and the area&apos;s outline. <strong>Sightings</strong>{' '}
         and <strong>Hotspots</strong> list only what is in your area, and the map shows only those places. With a route
         line instead of a shape, both cover the whole circle.
@@ -109,8 +118,8 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         before you share.
       </p>
       <p>
-        The phone also keeps the saved areas and the count session with its route, or the effort you typed in. With an area loaded, the place
-        sent to eBird is the circle&apos;s center, not your location.
+        The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed
+        in. With an area or circle active, the place sent to eBird is the circle&apos;s center, not your location.
       </p>
     </>
   );

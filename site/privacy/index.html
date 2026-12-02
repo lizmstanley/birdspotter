@@ -67,10 +67,18 @@
         last place searched. After you tap <strong>Search here</strong>, the place is the middle of the map instead, until
         you tap <strong>Near me</strong>. The search then moves back to you once you are half the search radius from that
         place. Birdspotter does not open on that place again, but the saved eBird results below hold it, as they hold
-        every place searched. In CBC Scout with an area loaded, the place is the center of the count circle, not your
-        location. With no area loaded, it is where you are. With an area shape loaded, not a route line, CBC Scout
+        every place searched. In CBC Scout with an area or a found circle active, the place is the center of the count
+        circle, not your location. With neither, it is where you are. With an area shape loaded, not a route line, CBC Scout
         also sends the middle of the area with a distance that just covers it, and asks for each eBird hotspot inside
         the area with a report in the days back, by its location ID.
+      </p>
+
+      <h3>ArcGIS, at <code>www.arcgis.com</code></h3>
+      <p>
+        Audubon keeps its map of count circles on ArcGIS, run by Esri. When you tap <strong>Find circle</strong> in
+        CBC Scout and search, the app sends ArcGIS what you typed: a circle code or part of a circle's name. It first
+        asks <code>www.arcgis.com</code> where Audubon's circle map is, then sends the search to that map's own ArcGIS
+        server. Nothing else goes with it: not your location, not your eBird key.
       </p>
 
       <h3>OpenFreeMap, at <code>tiles.openfreemap.org</code></h3>
@@ -105,7 +113,11 @@
           (<code>maplibre.org</code>), OpenFreeMap (<code>openfreemap.org</code>), OpenMapTiles
           (<code>www.openmaptiles.org</code>), and OpenStreetMap (<code>www.openstreetmap.org</code>).
         </li>
-        <li>In CBC Scout, a leader's phone number or email opens your phone or mail app.</li>
+        <li>In CBC Scout, a leader's phone number or email, or a compiler's email, opens your phone or mail app.</li>
+        <li>
+          In CBC Scout, <strong>Circle page on Audubon</strong> on a found circle opens the circle's page on the
+          Christmas Bird Count site (<code>cbc.audubon.org</code>).
+        </li>
         <li>
           In CBC Scout, <strong>Share effort</strong> opens a new email in your mail app to the results email in the
           area link, when the link has one. Otherwise, and with <strong>Share another way</strong>, it hands your
@@ -130,7 +142,7 @@
           data. That removes yesterday's copies once they are 6 hours old, and every copy from earlier days.
         </li>
         <li>each app's settings, including how many days back its Sightings list goes, whether CBC Scout buzzes or beeps at your area's edge and shows your route and your location on the map, and whether location is on</li>
-        <li>in CBC Scout, the saved areas and which one is active</li>
+        <li>in CBC Scout, the saved areas and found circles, and which one is active</li>
         <li>
           in CBC Scout, the count session, with its route: the location points recorded while counting. Effort typed
           in instead holds the date, times, participants, hours, and distances, and no route.
@@ -144,11 +156,16 @@
         sends to a server. CBC Scout removes it from the address bar once it has read it.
       </p>
       <p>
+        A found circle holds the circle's code, name, and center, and the compiler's name, email, and count date when
+        Audubon lists them.
+      </p>
+      <p>
         CBC Scout's <strong>Scan QR code</strong> reads camera frames on the phone. No image leaves the phone.
         <strong>Paste from clipboard</strong> reads the clipboard only when you tap it.
       </p>
       <p>
-        <strong>Remove area</strong> takes an area and its street map off the phone, and
+        <strong>Remove area</strong> takes an area and its street map off the phone, <strong>Remove circle</strong>
+        takes a found circle off, and
         <strong>Remove street map</strong> takes only the map. Clearing this site's data in your browser's settings
         removes everything above from that browser. It also removes the circle manager's saved circles in that
         browser, so export a backup first if you use it there.
@@ -158,6 +175,7 @@
       <p>This page says only what the apps send. What each service does with it is in its own terms:</p>
       <ul>
         <li><a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/">eBird API Terms of Use</a></li>
+        <li><a href="https://www.esri.com/en-us/privacy/overview">Esri Privacy Statement</a>, for ArcGIS</li>
         <li><a href="https://openfreemap.org/privacy/">OpenFreeMap Privacy Policy</a></li>
         <li>
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"

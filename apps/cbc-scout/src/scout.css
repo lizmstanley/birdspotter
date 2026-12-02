@@ -179,8 +179,22 @@ body,
   font-weight: var(--birding-font-weight-strong);
 }
 
-.scout-paste textarea {
+.scout-paste textarea,
+.scout-paste input {
   width: 100%;
+}
+
+.scout-circle-results {
+  display: grid;
+  gap: var(--birding-space-2);
+  margin: var(--birding-space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scout-circle-results button {
+  width: 100%;
+  text-align: start;
 }
 
 .scout-scanner video {

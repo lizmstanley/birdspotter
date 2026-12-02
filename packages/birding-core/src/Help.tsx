@@ -7,6 +7,8 @@ interface HelpProps {
   /** The site's privacy page, which sits outside every app's folder. */
   readonly privacyUrl: string;
   readonly distanceUnit: DistanceUnit;
+  /** A sentence naming what only this app sends, and to whom, before the shared line on IP addresses. */
+  readonly appSends?: string;
   /** The app's own sections, after the shared ones. */
   readonly children?: ReactNode;
 }
@@ -17,7 +19,7 @@ const DIRECTION_MIN_TEXT: Readonly<Record<DistanceUnit, string>> = {
   km: '160 meters',
 };
 
-export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps) {
+export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: HelpProps) {
   return (
     <div className="birding-help">
       <h2>What the lists show</h2>
@@ -116,8 +118,8 @@ export function Help({ appName, privacyUrl, distanceUnit, children }: HelpProps)
         {appName} has no account and no server of its own. The phone keeps the eBird key, your settings and days
         back, whether location is on, {appName}&apos;s own files, and copies of recent eBird results. {appName} sends
         the key, the places to search, the days back, and any species whose places you open to eBird, and map views to
-        OpenFreeMap for the map. GitHub, which hosts the site, sends {appName}&apos;s files. Each of them sees your
-        phone&apos;s IP address. Nothing goes to any other server. The directions button and checklist links open
+        OpenFreeMap for the map. GitHub, which hosts the site, sends {appName}&apos;s files. {appSends && `${appSends} `}
+        Each of them sees your phone&apos;s IP address. Nothing goes to any other server. The directions button and checklist links open
         Apple Maps, Google Maps, or eBird only when tapped.
       </p>
       <p>

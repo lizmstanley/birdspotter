@@ -117,7 +117,7 @@ test('follows the location watch, settling on the first fix and cueing a later c
   const stop = followSettledStatus(
     control as unknown as GeolocateControl,
     area,
-    countCircle(area),
+    countCircle(area.circleCenter),
     (status, since) => settled.push([status, since]),
     (crossing) => crossings.push(crossing)
   );

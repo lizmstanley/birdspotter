@@ -6,7 +6,7 @@ import { areaData } from './testing/areaFixtures.ts';
 
 // The fixture circle is centered at -93.25, 44.95; its area spans -93.3 to -93.2 and 44.9 to 45.
 const area = areaData();
-const circle = countCircle(area);
+const circle = countCircle(area.circleCenter);
 
 function statusTextAt(lng: number, lat: number, data = area): string {
   return areaStatusText(areaStatusAt(data, circle, lng, lat));

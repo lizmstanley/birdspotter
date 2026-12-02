@@ -167,7 +167,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaLinkText.ts`: finds the payload in pasted text or a scanned QR code.
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
-- `savedAreas.ts`, `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `scoutIdentity.ts`.
+- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 

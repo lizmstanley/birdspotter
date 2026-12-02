@@ -1,21 +1,24 @@
 import { useState, type FormEvent } from 'react';
+import { audubonCirclePageUrl } from '@birdspotter/birding-core/audubonCirclePage.ts';
 import type { AreaLeader, AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
 import { AreaScanner } from './AreaScanner.tsx';
+import { CircleSearchForm } from './CircleSearchForm.tsx';
 import { emailHref, phoneHref } from './leaderContact.ts';
 import { OfflineMapControl } from './OfflineMapControl.tsx';
-import type { SavedArea } from './savedAreas.ts';
+import type { FoundCircle, SavedArea, SavedCircle, SavedEntry } from './savedAreas.ts';
 import type { OfflineMap } from './useOfflineMap.ts';
 import type { AreaLinkSource } from './useSavedAreas.ts';
 
-type Entry = 'none' | 'paste' | 'scan';
+type Entry = 'none' | 'paste' | 'scan' | 'search';
 
 interface AreaPanelProps {
-  readonly areas: readonly SavedArea[];
-  readonly activeArea: SavedArea | null;
+  readonly areas: readonly SavedEntry[];
+  readonly activeArea: SavedEntry | null;
   /** The active area's saved street map. */
   readonly offlineMap: OfflineMap;
   readonly onLoadText: (text: string, source: AreaLinkSource) => boolean;
+  readonly onSaveCircle: (circle: FoundCircle) => void;
   readonly onPick: (key: string) => void;
   readonly onRemove: (key: string) => void;
 }
@@ -138,31 +141,101 @@ function SavedAreaCard({ area, offlineMap, onPick, onRemove }: SavedAreaCardProp
   );
 }
 
+const NOT_LISTED = 'Audubon does not list one';
+
+/** What Audubon lists for a circle saved with no area, saying so for each field it lacks. */
+function CircleDetails({ circle }: { readonly circle: FoundCircle }) {
+  const emailLink = circle.compilerEmail ? emailHref(circle.compilerEmail) : null;
+  return (
+    <>
+      <h2>
+        {circle.name} ({circle.code})
+      </h2>
+      <p>Whole circle. No area loaded for it.</p>
+      <p>Compiler: {circle.compilerName ?? NOT_LISTED}</p>
+      <p>
+        Compiler email: {circle.compilerEmail ? <ContactLink href={emailLink} text={circle.compilerEmail} /> : NOT_LISTED}
+      </p>
+      <p>Count date: {circle.countDate ?? NOT_LISTED}</p>
+      <p>
+        <a href={audubonCirclePageUrl(circle.code)} target="_blank" rel="noreferrer">
+          Circle page on Audubon
+        </a>
+      </p>
+    </>
+  );
+}
+
+interface SavedCircleCardProps {
+  readonly entry: SavedCircle;
+  readonly isActive: boolean;
+  readonly onPick: (key: string) => void;
+  readonly onRemove: (key: string) => void;
+}
+
+function SavedCircleCard({ entry, isActive, onPick, onRemove }: SavedCircleCardProps) {
+  function handleRemove() {
+    const isConfirmed = window.confirm(`Remove ${entry.circle.name} from this phone? Search for it to add it again.`);
+    if (isConfirmed) onRemove(entry.key);
+  }
+
+  return (
+    <li className="scout-area-card">
+      <CircleDetails circle={entry.circle} />
+      <div className="scout-actions">
+        {isActive ? (
+          <span className="scout-area-active">Active circle</span>
+        ) : (
+          <button type="button" onClick={() => onPick(entry.key)}>
+            Make active
+          </button>
+        )}
+        <button type="button" className="birding-button-danger" onClick={handleRemove}>
+          Remove circle
+        </button>
+      </div>
+    </li>
+  );
+}
+
 /** @returns the active area first, then the rest, latest loaded first */
-function activeFirst(areas: readonly SavedArea[], activeKey: string | null): SavedArea[] {
+function activeFirst(areas: readonly SavedEntry[], activeKey: string | null): SavedEntry[] {
   const latestFirst = [...areas].reverse();
   return [...latestFirst.filter((area) => area.key === activeKey), ...latestFirst.filter((area) => area.key !== activeKey)];
 }
 
-export function AreaPanel({ areas, activeArea, offlineMap, onLoadText, onPick, onRemove }: AreaPanelProps) {
+export function AreaPanel({ areas, activeArea, offlineMap, onLoadText, onSaveCircle, onPick, onRemove }: AreaPanelProps) {
   const [entry, setEntry] = useState<Entry>('none');
   const closeEntry = () => setEntry('none');
 
   return (
     <div className="scout-areas">
       {areas.length === 0 ? (
-        <p>No area loaded. Open the link from your compiler, paste it, or scan its QR code.</p>
+        <p>
+          No area loaded. Open the link from your compiler, paste it, or scan its QR code. With no link, search for
+          your circle by its code or name.
+        </p>
       ) : (
         <ul className="scout-area-list">
-          {activeFirst(areas, activeArea?.key ?? null).map((area) => (
-            <SavedAreaCard
-              key={area.key}
-              area={area}
-              offlineMap={area.key === activeArea?.key ? offlineMap : null}
-              onPick={onPick}
-              onRemove={onRemove}
-            />
-          ))}
+          {activeFirst(areas, activeArea?.key ?? null).map((entry) =>
+            entry.kind === 'area' ? (
+              <SavedAreaCard
+                key={entry.key}
+                area={entry}
+                offlineMap={entry.key === activeArea?.key ? offlineMap : null}
+                onPick={onPick}
+                onRemove={onRemove}
+              />
+            ) : (
+              <SavedCircleCard
+                key={entry.key}
+                entry={entry}
+                isActive={entry.key === activeArea?.key}
+                onPick={onPick}
+                onRemove={onRemove}
+              />
+            )
+          )}
         </ul>
       )}
       {entry === 'none' && (
@@ -173,7 +246,19 @@ export function AreaPanel({ areas, activeArea, offlineMap, onLoadText, onPick, o
           <button type="button" onClick={() => setEntry('scan')}>
             Scan QR code
           </button>
+          <button type="button" onClick={() => setEntry('search')}>
+            Find circle
+          </button>
         </div>
+      )}
+      {entry === 'search' && (
+        <CircleSearchForm
+          onSave={(circle) => {
+            onSaveCircle(circle);
+            closeEntry();
+          }}
+          onClose={closeEntry}
+        />
       )}
       {entry === 'paste' && <PasteForm onLoad={(text) => onLoadText(text, 'paste')} onClose={closeEntry} />}
       {entry === 'scan' && (
