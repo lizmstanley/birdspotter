@@ -1,7 +1,7 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { ensureArea } from './areas.ts';
 import { NoCurrentSeasonError } from './errors.ts';
-import type { AreaPartyTotals, Party, PartyRoute } from './types.ts';
+import type { AreaPartyTotals, Party } from './types.ts';
 
 const PARTY_COLUMNS = `pt.party_id, pt.area_code,
        (EXTRACT(EPOCH FROM pt.start_time) * 1000)::FLOAT8 AS start_time,
@@ -20,23 +20,6 @@ export async function getCurrentParties(db: PGlite, circleCode: string): Promise
        JOIN public.count_years cy
          ON cy.circle_code = pt.circle_code AND cy.year = pt.count_year AND cy.is_current
        WHERE pt.circle_code = $1
-       ORDER BY pt.area_code, pt.start_time, pt.party_id`,
-      [circleCode]
-    )
-  ).rows;
-}
-
-/** @returns the current season's parties that have a route, by area and then by start time */
-export async function getCurrentPartyRoutes(db: PGlite, circleCode: string): Promise<PartyRoute[]> {
-  return (
-    await db.query<PartyRoute>(
-      `SELECT pt.party_id, pt.area_code,
-              (EXTRACT(EPOCH FROM pt.start_time) * 1000)::FLOAT8 AS start_time,
-              pt.route_geojson
-       FROM public.parties pt
-       JOIN public.count_years cy
-         ON cy.circle_code = pt.circle_code AND cy.year = pt.count_year AND cy.is_current
-       WHERE pt.circle_code = $1 AND pt.route_geojson IS NOT NULL
        ORDER BY pt.area_code, pt.start_time, pt.party_id`,
       [circleCode]
     )

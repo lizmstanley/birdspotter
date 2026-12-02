@@ -234,18 +234,3 @@ test('a route that is not a MultiLineString is refused', async () => {
   }
   assert.equal(await routeOf(client, 'a'), null);
 });
-
-test('the season routes list parties with a route in the current season only', async () => {
-  const { db, client } = await dbWithCircle();
-  const season = await currentSeason(client);
-  await db.saveParty(CIRCLE, party('old', '1A', '2025-12-20T07:00:00Z'));
-  await setRoute(client, 'old', ROUTE);
-  await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: false });
-  await db.savePartyInSeason(CIRCLE, season + 1, party('routed', '2B', '2026-12-19T07:00:00Z'));
-  await setRoute(client, 'routed', ROUTE);
-  await db.savePartyInSeason(CIRCLE, season + 1, party('by-hand', '1A', '2026-12-19T07:00:00Z'));
-
-  assert.deepEqual(await db.getCurrentPartyRoutes(CIRCLE), [
-    { party_id: 'routed', area_code: '2B', start_time: Date.parse('2026-12-19T07:00:00Z'), route_geojson: ROUTE },
-  ]);
-});
