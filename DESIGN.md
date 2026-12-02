@@ -128,7 +128,7 @@ Circle manager (`apps/cbc-manager/`):
 
 - `db/migrations/NNN_name.sql`: schema. `db/views.sql`: business rules as views (`v_open_areas`, `v_needs_reminder`, `v_possible_outreach`, `v_current_assignments`, `v_area_party_totals`).
 - `src/db/queryable.ts`: `DbClient` (`query`, `exec`, `transaction`) and `Queryable` (`query`, `exec`: a client or a transaction). PGlite satisfies both as is.
-- `src/db/cbcDb.ts`: `CbcDb` over a `DbClient`. Queries split by concern into `circles.ts`, `areas.ts`, `roster.ts`, `seasons.ts`, `parties.ts`, `readModels.ts`, `backup.ts`.
+- `src/db/cbcDb.ts`: `CbcDb` over a `DbClient`. Queries split by concern into `circles.ts`, `areas.ts`, `roster.ts`, `participationAreas.ts` (the areas each person covers in a season), `seasons.ts`, `parties.ts`, `readModels.ts`, `backup.ts`.
 - `src/db/personEmails.ts`: the email rules a backup restore and the legacy move share. Every person they copy needs an email (`PeopleWithoutEmailError` otherwise); a person with no primary gets their lowest-id email. The legacy move also marks a person's only current-list email as their Google Group email.
 - `src/db/personStatusHistory.ts`: `people.roster_status` is the current status; `person_status_history` keeps each status a person has had. Roster import, a backup restore, and the legacy move give each person they add with no history one row from their current status, date unknown.
 - `src/db/pgliteDb.ts`: `LocalCbcDb` on IndexedDB. `browserMigrations.ts` bundles the SQL with `import.meta.glob`; `testing/testDb.ts` reads the same files from disk.

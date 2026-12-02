@@ -138,3 +138,15 @@ export class PeopleWithoutEmailError extends Error {
     this.name = 'PeopleWithoutEmailError';
   }
 }
+
+export class StaleAreaAssignmentError extends Error {
+  readonly participationId: number;
+  readonly areaCode: string;
+
+  constructor(participationId: number, areaCode: string) {
+    super('roster: that area changed before the new one was saved. Check the assignment and try again.');
+    this.participationId = participationId;
+    this.areaCode = areaCode;
+    this.name = 'StaleAreaAssignmentError';
+  }
+}

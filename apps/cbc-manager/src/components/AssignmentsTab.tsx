@@ -1,15 +1,28 @@
 import type { AreaOption, AssignmentRow } from '../db/pgliteDb';
+import { areasByParticipation } from '../services/rosterSummary';
+import { AddAreaSelect, AreaSelect, LeaderToggle } from './AreaAssignmentControls';
 import { countingSince } from './PersonHistoryDialog';
 
 interface Props {
   circleCode: string;
   assignments: readonly AssignmentRow[];
   countedAreas: readonly AreaOption[];
-  onReassign: (participationId: number, newArea: string) => void;
+  onReassign: (participationId: number, fromArea: string | null, toArea: string) => void;
+  onAddArea: (participationId: number, areaCode: string) => void;
+  onSetLeader: (participationId: number, areaCode: string, isLeader: boolean) => void;
   onOpenPerson: (personId: number) => void;
 }
 
-export function AssignmentsTab({ circleCode, assignments, countedAreas, onReassign, onOpenPerson }: Props) {
+export function AssignmentsTab({
+  circleCode,
+  assignments,
+  countedAreas,
+  onReassign,
+  onAddArea,
+  onSetLeader,
+  onOpenPerson,
+}: Props) {
+  const personAreas = areasByParticipation(assignments);
   return (
     <div className="card">
       <h2>{circleCode} — Current Season Assignments</h2>
@@ -33,25 +46,28 @@ export function AssignmentsTab({ circleCode, assignments, countedAreas, onReassi
             </tr>
           ) : (
             assignments.map((row) => (
-              <tr key={row.participation_id}>
+              <tr key={`${row.participation_id}:${row.area ?? ''}`}>
                 <td>
-                  <select
-                    value={row.area ?? ''}
-                    onChange={(e) => onReassign(row.participation_id, e.target.value)}
-                  >
-                    <option value="">Unassigned</option>
-                    {countedAreas.map((a) => (
-                      <option key={a.code} value={a.code}>
-                        {a.code} {a.cities ? `(${a.cities})` : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <AreaSelect
+                    row={row}
+                    areas={countedAreas}
+                    personAreas={personAreas.get(row.participation_id) ?? []}
+                    onReassign={onReassign}
+                  />
+                  {row.area && (
+                    <AddAreaSelect
+                      row={row}
+                      areas={countedAreas}
+                      personAreas={personAreas.get(row.participation_id) ?? []}
+                      onAddArea={onAddArea}
+                    />
+                  )}
                 </td>
                 <td>
                   <button type="button" className="link-btn" onClick={() => onOpenPerson(row.person_id)}>
                     <strong>{row.full_name}</strong>
                   </button>
-                  {row.is_area_leader && <span className="badge">Leader</span>}
+                  <LeaderToggle row={row} onSetLeader={onSetLeader} />
                   <span className="muted person-since">
                     {countingSince(row.first_year_participated, row.seasons_counted)}
                   </span>

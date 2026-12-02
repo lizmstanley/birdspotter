@@ -50,7 +50,11 @@ export function TabContent(props: Props) {
           circleCode={circle.code}
           assignments={assignments}
           countedAreas={countedAreas}
-          onReassign={(participationId, newArea) => void areaActions.reassign(participationId, newArea)}
+          onReassign={(participationId, fromArea, toArea) => void areaActions.reassign(participationId, fromArea, toArea)}
+          onAddArea={(participationId, areaCode) => void areaActions.addArea(participationId, areaCode)}
+          onSetLeader={(participationId, areaCode, isLeader) =>
+            void areaActions.setAreaLeader(participationId, areaCode, isLeader)
+          }
           onOpenPerson={onOpenPerson}
         />
       );
@@ -188,6 +192,7 @@ function AreaDetail({
       onBack={() => onSelectTab(selectedArea.from)}
       onOpenPerson={onOpenPerson}
       onReassign={areaActions.reassign}
+      onSetLeader={areaActions.setAreaLeader}
       onCopyBcc={onCopyBcc}
       onShareLink={onShareLink}
       onCopyLink={onCopyLink}

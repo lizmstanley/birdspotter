@@ -568,3 +568,50 @@ test('a backup with two people under one id is refused', async () => {
 
   assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.people'), 2);
 });
+
+const areasOf = (client: PGlite) =>
+  client
+    .query<{ full_name: string; area_code: string; is_area_leader: boolean }>(
+      `SELECT pe.full_name, pa.area_code, pa.is_area_leader
+       FROM public.participation_areas pa
+       JOIN public.participations p ON p.id = pa.participation_id
+       JOIN public.people pe ON pe.id = p.person_id
+       ORDER BY pe.full_name, pa.area_code`
+    )
+    .then((res) => res.rows);
+
+test('every area a person covers and its leader mark survive a backup and restore', async () => {
+  const source = await seededDb();
+  const [ada] = await source.db.getAssignments(CIRCLE);
+  await source.db.addArea(ada.participation_id, '2B');
+  await source.db.setAreaLeader(ada.participation_id, '2B', true);
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(await source.db.exportJsonBackup());
+
+  assert.deepEqual(await areasOf(target.client), [
+    { full_name: 'Ada Lovelace', area_code: '1A', is_area_leader: false },
+    { full_name: 'Ada Lovelace', area_code: '2B', is_area_leader: true },
+    { full_name: 'Grace Hopper', area_code: '2B', is_area_leader: false },
+  ]);
+});
+
+test('a backup from before several areas per season restores each season record with its one area', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  const adaId = backup.people.find((p: { full_name: string }) => p.full_name === 'Ada Lovelace').id;
+  delete backup.participation_areas;
+  for (const season of backup.participations) {
+    season.assigned_area_code = season.person_id === adaId ? '1A' : '2B';
+    season.is_area_leader = season.person_id === adaId;
+    delete season.id;
+  }
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  assert.deepEqual(await areasOf(target.client), [
+    { full_name: 'Ada Lovelace', area_code: '1A', is_area_leader: true },
+    { full_name: 'Grace Hopper', area_code: '2B', is_area_leader: false },
+  ]);
+});

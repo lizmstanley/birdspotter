@@ -11,6 +11,23 @@ export function countCountersByArea(assignments: readonly Pick<AssignmentRow, 'a
   return counts;
 }
 
+/** @returns how many people the rows cover; a person with several areas has a row for each */
+export function countPeople(assignments: readonly Pick<AssignmentRow, 'person_id'>[]): number {
+  return new Set(assignments.map((row) => row.person_id)).size;
+}
+
+/** @returns each participation's areas this season */
+export function areasByParticipation(
+  assignments: readonly Pick<AssignmentRow, 'participation_id' | 'area'>[]
+): Map<number, string[]> {
+  const areas = new Map<number, string[]>();
+  for (const row of assignments) {
+    if (!row.area) continue;
+    areas.set(row.participation_id, [...(areas.get(row.participation_id) ?? []), row.area]);
+  }
+  return areas;
+}
+
 export function emailsOf(rows: readonly { email: string | null }[]): string[] {
   return rows.map((row) => row.email).filter((email): email is string => Boolean(email));
 }

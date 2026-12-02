@@ -1,9 +1,10 @@
+-- One row per person per area they cover this season; a person with no area has one row with area NULL.
 CREATE OR REPLACE VIEW public.v_current_assignments AS
 SELECT
     p.circle_code,
     p.id AS participation_id,
     pe.id AS person_id,
-    p.assigned_area_code AS area,
+    pa.area_code AS area,
     a.sort_order AS area_sort_order,
     a.cities,
     pe.full_name,
@@ -16,7 +17,7 @@ SELECT
     ) AS email,
     p.rsvp_status,
     p.counter_type,
-    p.is_area_leader,
+    COALESCE(pa.is_area_leader, FALSE) AS is_area_leader,
     p.companions,
     -- A pinned note from an earlier season still applies; label it with its season.
     COALESCE(
@@ -37,7 +38,7 @@ SELECT
         WHERE past.person_id = pe.id
           AND past.count_year < cy.year
           AND past.rsvp_status = 'confirmed'
-          AND past.assigned_area_code IS NOT NULL
+          AND EXISTS (SELECT 1 FROM public.participation_areas pa_past WHERE pa_past.participation_id = past.id)
     ) AS seasons_counted,
     -- CREATE OR REPLACE VIEW can only add columns at the end.
     pe.phone
@@ -48,15 +49,17 @@ JOIN public.count_years cy
    AND cy.is_current = TRUE
 JOIN public.people pe
     ON pe.id = p.person_id
+LEFT JOIN public.participation_areas pa
+    ON pa.participation_id = p.id
 LEFT JOIN public.areas a
-    ON a.circle_code = p.circle_code
-   AND a.code = p.assigned_area_code
+    ON a.circle_code = pa.circle_code
+   AND a.code = pa.area_code
 -- A person's notes stay on their own row; only notes with no person apply to everyone in the area.
 LEFT JOIN public.notes n
     ON n.circle_code = p.circle_code
    AND (
         n.person_id = pe.id
-        OR (n.person_id IS NULL AND n.area_code = p.assigned_area_code)
+        OR (n.person_id IS NULL AND n.area_code = pa.area_code)
    )
 WHERE p.rsvp_status IN ('confirmed', 'undecided')
 GROUP BY
@@ -65,19 +68,19 @@ GROUP BY
     pe.id,
     pe.first_year_participated,
     cy.year,
-    p.assigned_area_code,
+    pa.area_code,
+    pa.is_area_leader,
     a.sort_order,
     a.cities,
     pe.full_name,
     p.rsvp_status,
     p.counter_type,
-    p.is_area_leader,
     p.companions,
     pe.phone
 ORDER BY
     a.sort_order NULLS LAST,
-    p.assigned_area_code NULLS LAST,
-    p.is_area_leader DESC,
+    pa.area_code NULLS LAST,
+    pa.is_area_leader DESC NULLS LAST,
     pe.full_name;
 
 CREATE OR REPLACE VIEW public.v_open_areas AS
@@ -99,10 +102,12 @@ FROM public.areas a
 JOIN public.count_years cy
     ON cy.circle_code = a.circle_code
    AND cy.is_current = TRUE
+LEFT JOIN public.participation_areas pa
+    ON pa.circle_code = a.circle_code
+   AND pa.area_code = a.code
+   AND pa.count_year = cy.year
 LEFT JOIN public.participations p
-    ON p.circle_code = a.circle_code
-   AND p.assigned_area_code = a.code
-   AND p.count_year = cy.year
+    ON p.id = pa.participation_id
 WHERE a.is_counted = TRUE
 GROUP BY
     a.circle_code,

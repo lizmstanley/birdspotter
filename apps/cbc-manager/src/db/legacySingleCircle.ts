@@ -41,17 +41,21 @@ export async function moveLegacyRoster(tx: Queryable): Promise<void> {
   FROM legacy_single_circle.person_emails;
 
   INSERT INTO public.participations (
-      id, circle_code, count_year, person_id, rsvp_status, counter_type, assigned_area_code,
-      preferred_area_codes, willing_to_switch, is_area_leader, is_new_participant, companions,
+      id, circle_code, count_year, person_id, rsvp_status, counter_type,
+      preferred_area_codes, willing_to_switch, is_new_participant, companions,
       submission_method, results_submitted, results_submitted_at, form_submitted_at,
       raw_form_response, created_at, updated_at
   )
   SELECT id, 'LEGACY', count_year, person_id,
          rsvp_status::text::public.rsvp_status, counter_type::text::public.counter_type,
-         assigned_area_code, preferred_area_codes, willing_to_switch, is_area_leader,
-         is_new_participant, companions, submission_method, results_submitted,
+         preferred_area_codes, willing_to_switch, is_new_participant, companions, submission_method, results_submitted,
          results_submitted_at, form_submitted_at, raw_form_response, created_at, updated_at
   FROM legacy_single_circle.participations;
+
+  INSERT INTO public.participation_areas (circle_code, count_year, participation_id, area_code, is_area_leader)
+  SELECT 'LEGACY', count_year, id, assigned_area_code, COALESCE(is_area_leader, FALSE)
+  FROM legacy_single_circle.participations
+  WHERE assigned_area_code IS NOT NULL;
 
   INSERT INTO public.notes (
       id, circle_code, person_id, area_code, count_year, category, body, is_pinned, created_at

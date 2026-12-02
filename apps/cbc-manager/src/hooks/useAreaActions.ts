@@ -9,11 +9,27 @@ export function useAreaActions(
 ) {
   const attempt = failuresToError(setError);
 
-  async function reassign(participationId: number, newArea: string) {
+  async function reassign(participationId: number, fromArea: string | null, toArea: string) {
     await attempt(async () => {
-      await db.reassignArea(participationId, newArea || null);
+      await db.reassignArea(participationId, fromArea, toArea || null);
       await reload();
       flash('Area assignment updated.');
+    });
+  }
+
+  async function addArea(participationId: number, areaCode: string) {
+    await attempt(async () => {
+      await db.addArea(participationId, areaCode);
+      await reload();
+      flash(`Added area ${areaCode}.`);
+    });
+  }
+
+  async function setAreaLeader(participationId: number, areaCode: string, isLeader: boolean) {
+    await attempt(async () => {
+      await db.setAreaLeader(participationId, areaCode, isLeader);
+      await reload();
+      flash(isLeader ? `Marked leader of area ${areaCode}.` : `No longer leader of area ${areaCode}.`);
     });
   }
 
@@ -148,6 +164,8 @@ export function useAreaActions(
 
   return {
     reassign,
+    addArea,
+    setAreaLeader,
     changeCenter,
     importBoundaries,
     clearBoundaries,

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
 import { LegacyMigrationError, PeopleWithoutEmailError, SchemaTooNewError } from './errors.ts';
-import { dbOver, migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
+import { dbOver, initBefore, migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
 
 const versionsOf = (client: PGlite) =>
   client
@@ -91,10 +91,8 @@ test('after the upgrade, deleting an area clears only the assignment', async () 
 
   await db.deleteArea('INBL', '1A');
 
-  const row = await client.query<{ circle_code: string; assigned_area_code: string | null }>(
-    'SELECT circle_code, assigned_area_code FROM public.participations'
-  );
-  assert.deepEqual(row.rows, [{ circle_code: 'INBL', assigned_area_code: null }]);
+  assert.equal(await scalar(client, 'SELECT circle_code FROM public.participations'), 'INBL');
+  assert.equal(await scalar(client, 'SELECT COUNT(*)::INT FROM public.participation_areas'), 0);
 });
 
 test('a database upgraded by a newer app is refused and left alone', async () => {
@@ -244,8 +242,7 @@ test('a single-circle database with a person who has no email is not moved and n
 
 test('the group email migration marks only-listed emails and gives every person a primary', async () => {
   const client = await openMemoryClient();
-  const groupEmailMigration = migrations.findIndex((m) => m.name === 'person_group_email');
-  await dbOver(client, migrations.slice(0, groupEmailMigration)).init();
+  await initBefore(client, 'person_group_email');
   await client.exec(`
     INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES ('INBL', 'Bloomington', 39.1, -86.5);
     INSERT INTO public.people (id, circle_code, full_name) VALUES (1, 'INBL', 'One Listed'), (2, 'INBL', 'Two Listed'), (3, 'INBL', 'No Primary');
@@ -290,8 +287,7 @@ test('moving a single-circle database gives each person a status history row fro
 
 test('the counter records migration starts each status history and marks existing notes as the compiler\'s', async () => {
   const client = await openMemoryClient();
-  const counterRecordsMigration = migrations.findIndex((m) => m.name === 'counter_records');
-  await dbOver(client, migrations.slice(0, counterRecordsMigration)).init();
+  await initBefore(client, 'counter_records');
   await client.exec(`
     INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES ('INBL', 'Bloomington', 39.1, -86.5);
     INSERT INTO public.people (id, circle_code, full_name, roster_status) VALUES
@@ -309,6 +305,36 @@ test('the counter records migration starts each status history and marks existin
     { person_id: 2, status: 'moved_away', changed_on: null },
   ]);
   assert.equal(await scalar(client, 'SELECT author::TEXT FROM public.notes'), 'compiler');
+});
+
+test('the participation areas migration keeps each area and leader mark and drops the old columns', async () => {
+  const client = await openMemoryClient();
+  await initBefore(client, 'participation_areas');
+  await client.exec(`
+    CREATE VIEW public.v_current_assignments AS SELECT assigned_area_code, is_area_leader FROM public.participations;
+    INSERT INTO public.saved_circles (code, name, center_lat, center_lng) VALUES ('INBL', 'Bloomington', 39.1, -86.5);
+    INSERT INTO public.count_years (circle_code, year, is_current) VALUES ('INBL', 2026, TRUE);
+    INSERT INTO public.areas (circle_code, code, sort_order) VALUES ('INBL', '1A', 10);
+    INSERT INTO public.people (id, circle_code, full_name) VALUES (1, 'INBL', 'Ada'), (2, 'INBL', 'Grace');
+    INSERT INTO public.participations (circle_code, count_year, person_id, rsvp_status, assigned_area_code, is_area_leader)
+      VALUES ('INBL', 2026, 1, 'confirmed', '1A', TRUE), ('INBL', 2026, 2, 'confirmed', NULL, FALSE);
+  `);
+
+  await dbOver(client).init();
+
+  const areas = await client.query<{ person_id: number; area_code: string; is_area_leader: boolean }>(
+    `SELECT p.person_id, pa.area_code, pa.is_area_leader
+     FROM public.participation_areas pa JOIN public.participations p ON p.id = pa.participation_id`
+  );
+  assert.deepEqual(areas.rows, [{ person_id: 1, area_code: '1A', is_area_leader: true }]);
+  assert.equal(
+    await scalar(
+      client,
+      `SELECT COUNT(*)::INT FROM information_schema.columns
+       WHERE table_name = 'participations' AND column_name IN ('assigned_area_code', 'is_area_leader')`
+    ),
+    0
+  );
 });
 
 test('views alone can be re-applied to a current database', async () => {

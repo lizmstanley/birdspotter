@@ -41,25 +41,39 @@ test('a rollover makes the new year current and keeps the old year', async () =>
   assert.equal((await db.getSavedCircles())[0].current_year, season + 1);
 });
 
-test('carrying assignments keeps the area and resets the RSVP for confirmed and undecided people', async () => {
+test('carrying assignments keeps every area and leader mark and resets the RSVP for confirmed and undecided people', async () => {
   const { db, client, season } = await dbWithSeason();
   await load(db, [
     { full_name: 'Ada', email: 'ada@example.com', rsvp_status: 'confirmed', counter_type: 'both', area_code: '1A' },
+    { full_name: 'Ada', email: 'ada@example.com', area_code: '4D' },
     { full_name: 'Grace', email: 'grace@example.com', rsvp_status: 'undecided', area_code: '2B' },
     { full_name: 'Linus', email: 'linus@example.com', rsvp_status: 'declined_keep', area_code: '3C' },
     { full_name: 'Margaret', email: 'margaret@example.com', rsvp_status: 'confirmed' },
   ]);
+  const ada = (await db.getAssignments(CIRCLE)).find((row) => row.area === '4D');
+  await db.setAreaLeader(ada?.participation_id ?? 0, '4D', true);
+
   await db.rolloverSeason(CIRCLE, season + 1, { carryAssignments: true });
 
-  const carried = await client.query<{ full_name: string; rsvp_status: string; assigned_area_code: string; counter_type: string }>(
-    `SELECT pe.full_name, p.rsvp_status::TEXT AS rsvp_status, p.assigned_area_code, p.counter_type::TEXT AS counter_type
-     FROM public.participations p JOIN public.people pe ON pe.id = p.person_id
-     WHERE p.count_year = $1 ORDER BY pe.full_name`,
+  const carried = await client.query<{
+    full_name: string;
+    rsvp_status: string;
+    area_code: string;
+    is_area_leader: boolean;
+    counter_type: string;
+  }>(
+    `SELECT pe.full_name, p.rsvp_status::TEXT AS rsvp_status, pa.area_code, pa.is_area_leader,
+            p.counter_type::TEXT AS counter_type
+     FROM public.participations p
+     JOIN public.people pe ON pe.id = p.person_id
+     JOIN public.participation_areas pa ON pa.participation_id = p.id AND pa.count_year = p.count_year
+     WHERE p.count_year = $1 ORDER BY pe.full_name, pa.area_code`,
     [season + 1]
   );
   assert.deepEqual(carried.rows, [
-    { full_name: 'Ada', rsvp_status: 'no_response', assigned_area_code: '1A', counter_type: 'both' },
-    { full_name: 'Grace', rsvp_status: 'no_response', assigned_area_code: '2B', counter_type: 'field' },
+    { full_name: 'Ada', rsvp_status: 'no_response', area_code: '1A', is_area_leader: false, counter_type: 'both' },
+    { full_name: 'Ada', rsvp_status: 'no_response', area_code: '4D', is_area_leader: true, counter_type: 'both' },
+    { full_name: 'Grace', rsvp_status: 'no_response', area_code: '2B', is_area_leader: false, counter_type: 'field' },
   ]);
 });
 
@@ -179,7 +193,7 @@ test('imports after a rollover land in the new season', async () => {
 
   await load(db, [{ full_name: 'Ada', email: 'ada@example.com', rsvp_status: 'confirmed', area_code: '1A' }]);
 
-  assert.equal((await participationsFor(db, season + 1))?.assigned_area_code, '1A');
+  assert.deepEqual((await participationsFor(db, season + 1))?.areas, [{ area_code: '1A', is_area_leader: false }]);
   assert.equal(await participationsFor(db, season), undefined);
 });
 

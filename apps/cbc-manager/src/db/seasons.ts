@@ -68,17 +68,24 @@ export async function rolloverSeason(
 
     if (!options.carryAssignments) return;
     await tx.query(
-      `INSERT INTO public.participations (
-          circle_code, count_year, person_id, rsvp_status, counter_type, assigned_area_code, is_area_leader
+      `WITH carried AS (
+         INSERT INTO public.participations (circle_code, count_year, person_id, rsvp_status, counter_type)
+         SELECT p.circle_code, $3, p.person_id, 'no_response', p.counter_type
+         FROM public.participations p
+         JOIN public.people pe ON pe.id = p.person_id
+         WHERE p.circle_code = $1 AND p.count_year = $2
+           AND EXISTS (SELECT 1 FROM public.participation_areas pa WHERE pa.participation_id = p.id)
+           AND p.rsvp_status IN ('confirmed', 'undecided')
+           AND pe.roster_status = 'active'
+         ON CONFLICT (circle_code, count_year, person_id) DO NOTHING
+         RETURNING id, person_id
        )
-       SELECT p.circle_code, $3, p.person_id, 'no_response', p.counter_type, p.assigned_area_code, p.is_area_leader
-       FROM public.participations p
-       JOIN public.people pe ON pe.id = p.person_id
-       WHERE p.circle_code = $1 AND p.count_year = $2
-         AND p.assigned_area_code IS NOT NULL
-         AND p.rsvp_status IN ('confirmed', 'undecided')
-         AND pe.roster_status = 'active'
-       ON CONFLICT (circle_code, count_year, person_id) DO NOTHING`,
+       INSERT INTO public.participation_areas (circle_code, count_year, participation_id, area_code, is_area_leader)
+       SELECT pa.circle_code, $3, carried.id, pa.area_code, pa.is_area_leader
+       FROM carried
+       JOIN public.participations old
+         ON old.circle_code = $1 AND old.count_year = $2 AND old.person_id = carried.person_id
+       JOIN public.participation_areas pa ON pa.participation_id = old.id`,
       [circleCode, oldYear, newYear]
     );
   });
