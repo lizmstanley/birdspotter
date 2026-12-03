@@ -26,10 +26,10 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       <p>
         With no link, tap <strong>Find circle</strong> on <strong>Your areas</strong> and type the circle&apos;s code,
         such as MNMI, or a word from its name. Or tap <strong>Circles near me</strong> to list the circles within {NEAR_ME_MILES}{' '}
-        miles ({NEAR_ME_KM} km) of you, nearest first; it needs location on. Searching needs a signal. Tap your circle to keep it
+        miles ({NEAR_ME_KM} km) of you, nearest first; it needs location on. The first search downloads Audubon&apos;s circle list, which needs a signal; after that the phone keeps it, and searching works with no signal. Tap your circle to keep it
         on the phone. It
-        shows the compiler&apos;s name and email and the count date when Audubon lists them, and a link to the
-        circle&apos;s Audubon page, so you can ask the compiler for an area. The map shows the circle, and{' '}
+        shows the count date when Audubon lists it, and a link to the circle&apos;s Audubon page, which names the
+        compiler, so you can ask them for an area. The map shows the circle, and{' '}
         <strong>Sightings</strong> and <strong>Hotspots</strong> cover the whole circle. A circle has no notes, edge
         cue, or saved street map. When you later load an area link for the same circle, the area takes the
         circle&apos;s place.
@@ -122,9 +122,7 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       </p>
       <p>
         A count on a circle you found by search, with no area link, shares the line{' '}
-        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it. When Audubon
-        lists one email address for the circle&apos;s compiler, <strong>Share effort</strong> opens a new email to
-        that address, with the circle in the subject.
+        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it.
       </p>
       <p>
         The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed

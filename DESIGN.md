@@ -88,7 +88,7 @@ Data is organized by season where it differs each year:
 - Participations (RSVP, area, counter type, availability, a travel choice that overrides the person's usual one, and companion links) and notes with a year. A companion link joins two participations of one season, stored once with the lower id first.
 - Results received: `area_results`, one row per area and season. A new season starts empty and old seasons keep their record.
 - Parties: `parties`, one row per party (a phone or a paper report) and season, keyed by party ID. The area effort is a view over them, so fixing or removing one party fixes the area effort. Participants are summed over parties, so a person in two parties counts twice. A new season starts empty. A party can hold its route, a GeoJSON MultiLineString with one line per track, in `route_geojson`, as area outlines are held. Editing the party's effort keeps the route. Routes came only from the party code older CBC Scout versions shared; a party pasted now comes from the text lines with a new party ID and no route, so each paste adds a party and the compiler removes a duplicate by hand.
-- Count date: kept on the circle for the current season, saved onto the season when it ends. It must be a real day in the season's window, Dec 14 to Jan 5. A date from Audubon or ArcGIS outside the window is not used.
+- Count date: kept on the circle for the current season, saved onto the season when it ends. It must be a real day in the season's window, Dec 14 to Jan 5. A date from Audubon outside the window is not used.
 
 Data that carries over: people, areas, pinned notes. At rollover the compiler chooses whether last season's assignments carry over. Confirmed and undecided people who had an area keep it, with RSVP reset to no response, and with no availability, travel choice, or companion links. Everyone else has no record yet and shows up for a reminder.
 
@@ -96,7 +96,7 @@ Awaiting Results starts tracking on count day. If no count date is set yet, it s
 
 ### Static hosting
 
-The site is static files on GitHub Pages. The home page at the site root leads with Birdspotter at `app/`; the CBC page at `cbc/` links to the circle manager at `cbc/manager/` and CBC Scout at `cbc/scout/`. An installed app's scope covers every path under it, so no app sits at the root or at `cbc/`: Birdspotter installed at the root would cover CBC Scout, and an area link could open in Birdspotter's window on Android. The two pages are plain HTML with no manifest, so neither installs. Each app builds into its own folder with its own base, so `import.meta.env.BASE_URL` is the app's address and each service worker's scope is that folder. Audubon's circle page sends no CORS headers, so circle details need the dev or preview proxy and fall back to ArcGIS search on a static host.
+The site is static files on GitHub Pages. The home page at the site root leads with Birdspotter at `app/`; the CBC page at `cbc/` links to the circle manager at `cbc/manager/` and CBC Scout at `cbc/scout/`. An installed app's scope covers every path under it, so no app sits at the root or at `cbc/`: Birdspotter installed at the root would cover CBC Scout, and an area link could open in Birdspotter's window on Android. The two pages are plain HTML with no manifest, so neither installs. Each app builds into its own folder with its own base, so `import.meta.env.BASE_URL` is the app's address and each service worker's scope is that folder. Audubon's site sends no CORS headers, so both CBC apps read circles from the CBC circles worker on Cloudflare, which reads Audubon's site.
 
 ### CBC Scout opens with no signal
 
@@ -180,7 +180,8 @@ Birding core (`packages/birding-core/src/`):
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
-- `audubonCircles.ts`: Audubon circle search on its ArcGIS layer, by code or name or within a distance of a point (nearest first), and the circle page details from `audubonCirclePage.ts`. Circles only, never places.
+- `audubonCircleList.ts`: Audubon's circle list from the CBC circles worker, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag at most once a day. A failed check keeps the saved copy. It holds no leader names or emails.
+- `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the worker through `audubonCirclePage.ts`. Circles only, never places.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.
 
@@ -188,7 +189,6 @@ Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screens
 
 - Replace the browser client with a Postgres connection. The migrations and views carry over.
 - Add auth and per-compiler row ownership, and encrypt volunteer contact data.
-- Move the Audubon proxy server side.
 - Replace file backup with database backup.
 
 ## Known gaps

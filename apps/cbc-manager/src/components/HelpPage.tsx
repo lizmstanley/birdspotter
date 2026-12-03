@@ -136,10 +136,11 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             is not offered, because Esri&apos;s World Imagery terms require Esri software or an ArcGIS subscription.
           </li>
           <li>
-            <strong>Audubon Circle Lookup:</strong> Searches Audubon&apos;s public ArcGIS CBC layer by
-            circle code (e.g., <code>MNBL</code>) or name (e.g., <code>Bloomington</code>). The count
-            date and compiler come from the circle&apos;s Audubon page. That needs the app&apos;s own
-            server (<code>npm run dev</code> or <code>npm run preview</code>). For official compiler
+            <strong>Audubon Circle Lookup:</strong> Searches Audubon&apos;s list of count circles by
+            circle code (e.g., <code>MNBL</code>) or name (e.g., <code>Bloomington</code>). The list
+            and each circle&apos;s count date and compiler come from the CBC circles service, which reads
+            Audubon&apos;s Christmas Bird Count site. The browser keeps the list and checks for a new one
+            once a day. For official compiler
             registration details, visit{' '}
             <a href="https://cbc.audubon.org/en/join" target="_blank" rel="noreferrer">
               cbc.audubon.org/en/join

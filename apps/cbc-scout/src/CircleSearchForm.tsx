@@ -5,16 +5,15 @@ import {
   searchAudubonCircles,
   type AudubonCircleResult,
 } from '@birdspotter/birding-core/audubonCircles.ts';
-import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import {
   circleResultLabel,
+  circleSearchFailedMessage,
   FINDING_LOCATION_NEAR_MESSAGE,
   NEAR_ME_MILES,
+  NO_CIRCLES_MESSAGE,
+  NO_CIRCLES_NEAR_MESSAGE,
   NO_LOCATION_NEAR_MESSAGE,
-  NO_SIGNAL_SEARCH_MESSAGE,
-  noCirclesMessage,
-  noCirclesNearMessage,
 } from './circleSearch.ts';
 import { foundCircleFrom, type FoundCircle } from './savedAreas.ts';
 
@@ -38,14 +37,14 @@ interface CircleSearchFormProps {
   readonly onClose: () => void;
 }
 
-/** Finds a count circle by its code or name, or near the phone, on Audubon's circle map, with no area link. */
+/** Finds a count circle by its code or name, or near the phone, in Audubon's circle list, with no area link. */
 export function CircleSearchForm({ position, isTracking, onSave, onClose }: CircleSearchFormProps) {
   const [draft, setDraft] = useState('');
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   // Only the latest search may change what shows.
   const requestRef = useRef(0);
 
-  async function search(find: () => Promise<AudubonCircleResult[]>, emptyMessage: (isOnline: boolean) => string): Promise<void> {
+  async function search(find: () => Promise<AudubonCircleResult[]>, emptyMessage: string): Promise<void> {
     const request = requestRef.current + 1;
     requestRef.current = request;
     setState({ status: 'busy' });
@@ -57,10 +56,10 @@ export function CircleSearchForm({ position, isTracking, onSave, onClose }: Circ
         return circle ? [{ label: circleResultLabel(result), circle }] : [];
       });
       setState(
-        choices.length > 0 ? { status: 'found', choices } : { status: 'failed', message: emptyMessage(navigator.onLine) }
+        choices.length > 0 ? { status: 'found', choices } : { status: 'failed', message: emptyMessage }
       );
     } catch (error) {
-      if (requestRef.current === request) setState({ status: 'failed', message: describeError(error) });
+      if (requestRef.current === request) setState({ status: 'failed', message: circleSearchFailedMessage(error, navigator.onLine) });
     }
   }
 
@@ -70,14 +69,12 @@ export function CircleSearchForm({ position, isTracking, onSave, onClose }: Circ
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (navigator.onLine) void search(() => searchAudubonCircles(draft), noCirclesMessage);
-    else failNow(NO_SIGNAL_SEARCH_MESSAGE);
+    void search(() => searchAudubonCircles(draft), NO_CIRCLES_MESSAGE);
   }
 
   function findNearMe(): void {
     if (!position) failNow(isTracking ? FINDING_LOCATION_NEAR_MESSAGE : NO_LOCATION_NEAR_MESSAGE);
-    else if (!navigator.onLine) failNow(NO_SIGNAL_SEARCH_MESSAGE);
-    else void search(() => findAudubonCirclesNear(position, NEAR_ME_MILES), noCirclesNearMessage);
+    else void search(() => findAudubonCirclesNear(position, NEAR_ME_MILES), NO_CIRCLES_NEAR_MESSAGE);
   }
 
   return (
@@ -105,7 +102,7 @@ export function CircleSearchForm({ position, isTracking, onSave, onClose }: Circ
           Cancel
         </button>
       </div>
-      {state.status === 'busy' && <p role="status">Searching Audubon&apos;s circles…</p>}
+      {state.status === 'busy' && <p role="status">Searching circles…</p>}
       {state.status === 'failed' && <p role="alert">{state.message}</p>}
       {state.status === 'found' && (
         <ul className="scout-circle-results" aria-label="Circles found">

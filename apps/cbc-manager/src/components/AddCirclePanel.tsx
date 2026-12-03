@@ -73,7 +73,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
         onStatus('No matching circles or places found. Try adding a state (e.g. "Isabella, MN"), import a KML/KMZ, or enter coordinates below.');
       }
     } catch (err) {
-      onStatus(err instanceof Error ? err.message : String(err));
+      onStatus(describeError(err));
     } finally {
       setIsSearching(false);
     }
@@ -107,7 +107,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
     <div className="add-section">
       <h3>1. Search by Circle Code or Place Name</h3>
       <p className="muted">
-        Searches Audubon&apos;s ArcGIS CBC layer, then OpenStreetMap places. Adding an Audubon circle
+        Searches Audubon&apos;s list of count circles, then OpenStreetMap places. Adding an Audubon circle
         pulls its count date and compiler from its Audubon circle page. Reference:{' '}
         <a href="https://cbc.audubon.org/en/join" target="_blank" rel="noreferrer">
           cbc.audubon.org/en/join

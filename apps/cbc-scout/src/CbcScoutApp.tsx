@@ -44,7 +44,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle sends what you type to ArcGIS, which holds Audubon's map of count circles, and Circles near me sends your location.";
+  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, at most once a day; searching it and Circles near me run on the phone.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;

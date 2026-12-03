@@ -127,7 +127,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               type="button"
               className="btn-subtle"
               disabled={isRefreshing}
-              title="Pull the count date and compiler from the circle's Audubon page. Works only when you run the app on your own computer."
+              title="Pull the count date and compiler from the circle's Audubon page."
               onClick={onRefreshFromAudubon}
             >
               {isRefreshing ? 'Refreshing...' : 'Refresh from Audubon'}

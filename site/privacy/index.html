@@ -34,7 +34,7 @@
   <body>
     <main>
       <h1>Privacy: Birdspotter and CBC Scout</h1>
-      <p>Last changed December 1, 2026.</p>
+      <p>Last changed December 2, 2026.</p>
       <p>
         This page covers the two phone apps on this site, <a href="../app/">Birdspotter</a> and
         <a href="../cbc/scout/">CBC Scout</a>. It does not cover the CBC Circle Manager, the compiler's tool; its Help
@@ -73,16 +73,17 @@
         the area with a report in the days back, by its location ID.
       </p>
 
-      <h3>ArcGIS, at <code>www.arcgis.com</code></h3>
+      <h3>The CBC circles service, at <code>nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev</code></h3>
       <p>
-        Audubon keeps its map of count circles on ArcGIS, run by Esri. When you tap <strong>Find circle</strong> in
-        CBC Scout and search, the app sends ArcGIS what you typed: a circle code or part of a circle's name. It first
-        asks <code>www.arcgis.com</code> where Audubon's circle map is, then sends the search to that map's own ArcGIS
-        server. Nothing else goes with it: not your location, not your eBird key.
+        A small service on Cloudflare, run by this site's author, reads Audubon's list of count circles from the
+        Christmas Bird Count site (<code>cbc.audubon.org</code>) once a day. The first time you tap
+        <strong>Search</strong> or <strong>Circles near me</strong> under <strong>Find circle</strong> in CBC Scout, the
+        app downloads that list: each circle's code, name, region, country, state or province, center, count date, and whether it is open for sign-up. The request
+        carries nothing about you. The phone keeps the list and asks for a new copy at most once a day.
       </p>
       <p>
-        When you tap <strong>Circles near me</strong> under <strong>Find circle</strong>, the app sends ArcGIS your
-        location, not rounded, and a distance of 50 miles, to list the circles around you. Nothing else goes with it.
+        Searching by code or name, and <strong>Circles near me</strong>, run on the phone against that list. What you
+        type and your location never leave the phone.
       </p>
 
       <h3>OpenFreeMap, at <code>tiles.openfreemap.org</code></h3>
@@ -124,8 +125,7 @@
         </li>
         <li>
           In CBC Scout, <strong>Share effort</strong> opens a new email in your mail app to the results email in the
-          area link, when the link has one, or to the compiler email Audubon lists for a circle you found by search and
-          counted with no area link. Otherwise, and with <strong>Share another way</strong>, it hands your
+          area link, when the link has one. Otherwise, and with <strong>Share another way</strong>, it hands your
           party's effort to the phone's share sheet, or copies it. It goes only where you send it. It holds the area,
           the date, the start and stop times, participants, hours, and distances. Your route stays on the phone.
         </li>
@@ -148,6 +148,7 @@
         </li>
         <li>each app's settings, including how many days back its Sightings list goes, whether CBC Scout buzzes or beeps at your area's edge and shows your route and your location on the map, and whether location is on</li>
         <li>in CBC Scout, the saved areas and found circles, and which one is active</li>
+        <li>Audubon's list of count circles, once CBC Scout has downloaded it. It holds no names or emails.</li>
         <li>
           in CBC Scout, the count session, with its route: the location points recorded while counting. Effort typed
           in instead holds the date, times, participants, hours, and distances, and no route.
@@ -161,8 +162,7 @@
         sends to a server. CBC Scout removes it from the address bar once it has read it.
       </p>
       <p>
-        A found circle holds the circle's code, name, and center, and the compiler's name, email, and count date when
-        Audubon lists them.
+        A found circle holds the circle's code, name, and center, and its count date when Audubon lists it.
       </p>
       <p>
         CBC Scout's <strong>Scan QR code</strong> reads camera frames on the phone. No image leaves the phone.
@@ -180,7 +180,7 @@
       <p>This page says only what the apps send. What each service does with it is in its own terms:</p>
       <ul>
         <li><a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/">eBird API Terms of Use</a></li>
-        <li><a href="https://www.esri.com/en-us/privacy/overview">Esri Privacy Statement</a>, for ArcGIS</li>
+        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>, for the CBC circles service</li>
         <li><a href="https://openfreemap.org/privacy/">OpenFreeMap Privacy Policy</a></li>
         <li>
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"

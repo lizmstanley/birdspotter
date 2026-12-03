@@ -53,7 +53,7 @@ export async function upsertFavoriteCircle(db: DbClient, circle: CircleInput): P
         Boolean(circle.setActive),
         circle.compiler_name ?? null,
         circle.compiler_email ?? null,
-        // A date from a past season on the Audubon page or ArcGIS is not this season's count day.
+        // A date from a past season on the Audubon page is not this season's count day.
         countDateInSeason(circle.count_date, season),
         circle.audubon_url ?? null,
       ]

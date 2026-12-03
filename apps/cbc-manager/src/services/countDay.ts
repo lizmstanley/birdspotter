@@ -1,7 +1,7 @@
 import { countWindowEnd, countWindowStart } from './season.ts';
 
 /**
- * Parses a circle's count date. Accepts `YYYY-MM-DD` (Audubon page) and `M/D/YYYY` (older ArcGIS data).
+ * Parses a circle's count date. Accepts `YYYY-MM-DD` (Audubon) and `M/D/YYYY` (dates saved from Audubon's older ArcGIS data).
  * @returns the local calendar date, or null when the text is empty or not a date
  */
 export function parseCountDate(text: string | null | undefined): Date | null {
