@@ -100,11 +100,22 @@ interface AreaScannerProps {
   readonly onClose: () => void;
 }
 
-/** Runs the rear camera while mounted and hands the first QR code it reads to `onRead`. */
+/**
+ * Runs the rear camera full screen while mounted and hands the first QR code it reads to `onRead`. Escape or the
+ * back gesture closes it through `onClose`.
+ */
 export function AreaScanner({ onRead, onClose }: AreaScannerProps) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const onReadRef = useLatest(onRead);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    // A modal dialog sits in the browser's top layer, above the area list, the app bar, and the map.
+    // Not closed on cleanup: its close event would end the scan when React reruns this effect in development.
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -113,12 +124,23 @@ export function AreaScanner({ onRead, onClose }: AreaScannerProps) {
   }, [onReadRef]);
 
   return (
-    <div className="scout-scanner">
+    <dialog
+      ref={dialogRef}
+      className="scout-scanner"
+      aria-label="Scan QR code"
+      onClose={onClose}
+      onKeyDown={(event) => {
+        // Escape closes only the scanner; Your areas also closes on an Escape that reaches the document.
+        if (event.key === 'Escape') event.stopPropagation();
+      }}
+    >
       <video ref={videoRef} muted playsInline hidden={problem !== null} />
-      <p role="status">{problem ?? 'Point the camera at the area code.'}</p>
-      <button type="button" onClick={onClose}>
-        {problem ? 'Close' : 'Stop scanning'}
-      </button>
-    </div>
+      <div className="scout-scanner-controls">
+        <p role="status">{problem ?? 'Point the camera at the area code.'}</p>
+        <button type="button" onClick={onClose}>
+          {problem ? 'Close' : 'Stop scanning'}
+        </button>
+      </div>
+    </dialog>
   );
 }
