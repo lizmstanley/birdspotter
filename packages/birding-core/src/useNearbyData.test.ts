@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EbirdKeyRejectedError } from './errors.ts';
-import { fetchCloserLook } from './useNearbyData.ts';
+import { MemoryLocalStorage } from './testing/memoryLocalStorage.ts';
+import { fetchCloserLook, fetchSightings } from './useNearbyData.ts';
 
 const SIGHTING = {
   speciesCode: 'whtspa',
@@ -42,4 +43,26 @@ test('with no closer look, nothing is fetched', async (t) => {
 
   assert.deepEqual(await fetchCloserLook('key', null, ['L1'], 7, 60_000), []);
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test('a refresh asks eBird again for every sightings list even when each saved copy is fresh', async (t) => {
+  const realStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: new MemoryLocalStorage(), configurable: true });
+  t.after(() => {
+    if (realStorage) Object.defineProperty(globalThis, 'localStorage', realStorage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json([SIGHTING]));
+  const askedUrls = (): string[] => fetchMock.mock.calls.map((call) => String(call.arguments[0])).sort();
+  const hourMs = 60 * 60 * 1000;
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs);
+  const firstUrls = askedUrls();
+  fetchMock.mock.resetCalls();
+
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs);
+  assert.equal(fetchMock.mock.callCount(), 0);
+
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], 0);
+  assert.equal(firstUrls.length, 4);
+  assert.deepEqual(askedUrls(), firstUrls);
 });

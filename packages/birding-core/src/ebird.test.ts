@@ -24,36 +24,15 @@ import {
   UnexpectedResponseError,
 } from './errors.ts';
 import { FETCH_TIMEOUT_MS } from './http.ts';
+import { MemoryLocalStorage } from './testing/memoryLocalStorage.ts';
 
 const RADIUS_MILES = 7.5;
 
-class MemoryStorage implements Storage {
-  readonly #items = new Map<string, string>();
-  get length() {
-    return this.#items.size;
-  }
-  clear() {
-    this.#items.clear();
-  }
-  getItem(key: string) {
-    return this.#items.get(key) ?? null;
-  }
-  key(index: number) {
-    return [...this.#items.keys()][index] ?? null;
-  }
-  removeItem(key: string) {
-    this.#items.delete(key);
-  }
-  setItem(key: string, value: string) {
-    this.#items.set(key, value);
-  }
-}
-
-let storage: MemoryStorage;
+let storage: MemoryLocalStorage;
 const realStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
 beforeEach(() => {
-  storage = new MemoryStorage();
+  storage = new MemoryLocalStorage();
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
 });
 
