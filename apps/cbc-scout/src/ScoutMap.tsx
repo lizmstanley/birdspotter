@@ -18,6 +18,7 @@ import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
 import { isInsideStatus } from './areaStatus.ts';
+import { isRecording } from './countSession.ts';
 import { locationLine } from './locationLine.ts';
 import { resultsEmailFor } from './resultsEmail.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures, setRouteShown } from './routeLayers.ts';
@@ -77,6 +78,8 @@ interface ScoutMapProps {
   readonly storage: KeyValueStorage | null;
   /** Buzzes or beeps when the counter's settled status changes. */
   readonly isEdgeCueOn: boolean;
+  /** Off hides the count bar and pauses a running count, so nothing records out of sight. */
+  readonly isEffortTrackingOn: boolean;
   readonly isRouteShown: boolean;
   /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
   readonly isLocationShown: boolean;
@@ -101,6 +104,7 @@ export function ScoutMap({
   onLocationControl,
   storage,
   isEdgeCueOn,
+  isEffortTrackingOn,
   isRouteShown,
   isLocationShown,
   setError,
@@ -130,12 +134,12 @@ export function ScoutMap({
     isTracking: live.isTracking,
     isCueOn: isEdgeCueOn,
     onOutside: (since, arrival) => {
-      if (isInCountArea && shouldPauseOnOutside(session, arrival)) pauseOnLeave(since);
+      if (isEffortTrackingOn && isInCountArea && shouldPauseOnOutside(session, arrival)) pauseOnLeave(since);
     },
   });
   const countAreaStatus = isInCountArea ? settled : null;
   const [dismissed, setDismissed] = useState<PromptDismissal | null>(null);
-  const prompt = areaPausePrompt(count.session, countAreaStatus, dismissed);
+  const prompt = isEffortTrackingOn ? areaPausePrompt(count.session, countAreaStatus, dismissed) : null;
   const line = locationLine(live, area, circle, settled);
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
   const sessionArea = active ? sessionAreaFor(active) : null;
@@ -155,6 +159,12 @@ export function ScoutMap({
     if (!isOutside) count.resume();
     else if (window.confirm(question)) count.resumeOutside();
   }
+
+  const isCountRecording = isRecording(count.session);
+  const { pause } = count;
+  useEffect(() => {
+    if (!isEffortTrackingOn && isCountRecording) pause();
+  }, [isEffortTrackingOn, isCountRecording, pause]);
 
   const isBackInCountArea = countAreaStatus !== null && isInsideStatus(countAreaStatus);
   const isCountingOutside = count.session?.isCountingOutside ?? false;
@@ -209,6 +219,7 @@ export function ScoutMap({
         </div>
       </MapFrame>
       <SessionPanel
+        isEffortTrackingOn={isEffortTrackingOn}
         session={count.session}
         stretches={stretches}
         isScreenLockable={count.isScreenLockable}

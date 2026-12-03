@@ -255,6 +255,16 @@ body,
   margin: 0 0 var(--birding-space-2);
 }
 
+.scout-experimental {
+  padding: 0 var(--birding-space-1);
+  border-radius: 3px;
+  background: var(--scout-notice-bg);
+  color: var(--scout-notice-text);
+  font-size: var(--birding-font-size-small);
+  font-weight: var(--birding-font-weight-strong);
+  text-transform: uppercase;
+}
+
 .scout-session .scout-area-list {
   margin: 0 0 var(--birding-space-4);
   padding: 0;

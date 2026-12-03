@@ -78,6 +78,12 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
 
       <h2>The count session</h2>
       <p>
+        Effort tracking is experimental. Please use it, and also keep a backup of your hours and distance, such as an
+        eBird checklist with tracking on or notes on paper. To hide the count bar, open <strong>Settings</strong> and
+        set <strong>Effort tracking</strong> to Off. That pauses a running count; turn it back on to resume or share
+        it.
+      </p>
+      <p>
         Tap <strong>Start count</strong> to record your party&apos;s hours and {DISTANCE_UNIT_NAMES[distanceUnit]}.
         While CBC Scout stays open on screen, it keeps the screen on, draws your route, and sorts each stretch into
         travel by vehicle or by foot, from your speed.

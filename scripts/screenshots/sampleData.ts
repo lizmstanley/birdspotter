@@ -10,6 +10,7 @@ import {
   type CountSession,
 } from '../../apps/cbc-scout/src/countSession.ts';
 import { NO_SAVED_AREAS, withArea, writeSavedAreas } from '../../apps/cbc-scout/src/savedAreas.ts';
+import { CBC_SCOUT } from '../../apps/cbc-scout/src/scoutIdentity.ts';
 
 // Every place, person, circle, and area here is made up. The pictures are committed, and no real data goes in git.
 
@@ -163,5 +164,7 @@ export function scoutStorageItems(now: number, isCountRunning: boolean): Readonl
   const storage = new MemoryStorage();
   writeSavedAreas(storage, withArea(NO_SAVED_AREAS, encodeAreaLink(SAMPLE_AREA), SAMPLE_AREA));
   if (isCountRunning) writeCountSession(storage, runningCount(now));
+  // The experimental notice would cover the screen.
+  storage.setItem(CBC_SCOUT.settingsStorageKey, JSON.stringify({ isEffortIntroSeen: true }));
   return storage.items;
 }
