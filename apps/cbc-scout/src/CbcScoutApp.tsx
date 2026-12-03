@@ -23,6 +23,7 @@ import { CBC_CIRCLE_RADIUS_MILES } from '@birdspotter/cbc-manager/services/cbcCi
 import { AreaDetails, AreaPanel } from './AreaPanel.tsx';
 import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
 import type { AreaStartup } from './areaStartup.ts';
+import { COUNT_DAY_COPY_BACK_DAYS } from './countDayCopy.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
 import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
@@ -31,6 +32,7 @@ import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
 import { ScoutMark } from './ScoutMark.tsx';
+import { useCountDayCopy } from './useCountDayCopy.ts';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
@@ -44,7 +46,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same service to read its leaders, which are never kept.";
+  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same service to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same service for its count day eBird copy.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -128,16 +130,23 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     settings.refreshMinutes * 60 * 1000,
     closerLook
   );
+  // Only an area link gets the copy, and only while there is no key.
+  const countDayCopy = useCountDayCopy(!ebirdApiKey && area ? area.circleCode : null);
+  const ebirdData = ebirdApiKey ? nearby : countDayCopy;
+  const shownData = ebirdData ?? nearby;
+  const isCountDayCopy = !ebirdApiKey && countDayCopy !== null;
+  const backDays = isCountDayCopy ? COUNT_DAY_COPY_BACK_DAYS : settings.backDays;
+  const refreshMinutes = isCountDayCopy ? null : settings.refreshMinutes;
   // A route has no inside, so its places are grouped against the circle instead of kept to the area.
   const isRoute = area?.outline.type === 'LineString';
   const areaShapeTest = isRoute ? null : isInArea;
-  const { regular, notable, hotspots, fetchSpeciesPlaces } = nearby;
-  // Keyed on the lists, not on nearby, which is new on every location fix, so the map regroups only when they change.
+  const { regular, notable, hotspots, fetchSpeciesPlaces } = shownData;
+  // Keyed on the lists, not on the data object, which is new on every location fix, so the map regroups only when they change.
   const areaLists = useMemo(
     () => (areaShapeTest ? inAreaOnly({ regular, notable, hotspots, fetchSpeciesPlaces }, areaShapeTest) : null),
     [regular, notable, hotspots, fetchSpeciesPlaces, areaShapeTest]
   );
-  const areaData = areaLists ? { ...nearby, ...areaLists } : nearby;
+  const areaData = areaLists ? { ...shownData, ...areaLists } : shownData;
 
   function changeSettings(next: ScoutSettings): void {
     setSettings(next);
@@ -174,8 +183,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         </div>
       }
     >
-      {panel !== 'notes' && !ebirdApiKey && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
-      {panel === 'sightings' && ebirdApiKey && (
+      {panel !== 'notes' && !ebirdData && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
+      {panel === 'sightings' && ebirdData && (
         <NearbyPanel
           isInRegion={isInArea}
           groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
@@ -183,21 +192,21 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
           live={live}
           origin={live.position}
           distanceUnit={settings.distanceUnit}
-          backDays={settings.backDays}
-          onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
-          refreshMinutes={settings.refreshMinutes}
+          backDays={backDays}
+          onBackDaysChange={(days) => changeSettings({ ...settings, backDays: days })}
+          refreshMinutes={refreshMinutes}
           onFixKey={() => setScreen('ebird-key')}
         />
       )}
-      {panel === 'hotspots' && ebirdApiKey && (
+      {panel === 'hotspots' && ebirdData && (
         <SuggestionsPanel
           isInRegion={isInArea}
           data={areaData}
           live={live}
           origin={live.position}
           distanceUnit={settings.distanceUnit}
-          backDays={settings.backDays}
-          refreshMinutes={settings.refreshMinutes}
+          backDays={backDays}
+          refreshMinutes={refreshMinutes}
           onFixKey={() => setScreen('ebird-key')}
         />
       )}

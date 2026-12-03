@@ -58,7 +58,7 @@ function isOptional(value: unknown, type: 'boolean' | 'number' | 'string'): bool
   return value === undefined || typeof value === type;
 }
 
-function isHotspot(value: unknown): value is EbirdHotspot {
+export function isHotspot(value: unknown): value is EbirdHotspot {
   return (
     isRecord(value) &&
     hasStrings(value, ['locId', 'locName']) &&
@@ -69,7 +69,7 @@ function isHotspot(value: unknown): value is EbirdHotspot {
   );
 }
 
-function isObservation(value: unknown): value is EbirdObservation {
+export function isObservation(value: unknown): value is EbirdObservation {
   return (
     isRecord(value) &&
     hasStrings(value, ['speciesCode', 'comName', 'sciName', 'locId', 'locName', 'obsDt', 'subId']) &&

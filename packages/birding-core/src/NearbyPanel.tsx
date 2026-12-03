@@ -42,7 +42,8 @@ interface NearbyPanelProps {
   readonly distanceUnit: DistanceUnit;
   readonly backDays: number;
   readonly onBackDaysChange: (backDays: number) => void;
-  readonly refreshMinutes: RefreshMinutes;
+  /** Null when the lists are one copy that is never refreshed, whose days back cannot change. */
+  readonly refreshMinutes: RefreshMinutes | null;
   readonly onFixKey: () => void;
   /** The app's next steps for an empty Recent sightings list, after the core's. */
   readonly emptyActions?: ReactNode;
@@ -129,26 +130,29 @@ export function NearbyPanel({
   const shown = useMemo(() => findSpecies(sightings, searchKey), [sightings, searchKey]);
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
+  const isOneCopy = refreshMinutes === null;
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Sightings">
       <div className="birding-nearby-head">
-        <fieldset className="birding-day-chips">
-          <legend>Days back</legend>
-          <div>
-            {BACK_DAY_CHOICES.map((days) => (
-              <label key={days}>
-                <input
-                  type="radio"
-                  name={backDaysName}
-                  checked={days === backDays}
-                  onChange={() => onBackDaysChange(days)}
-                />
-                <span>{days}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {!isOneCopy && (
+          <fieldset className="birding-day-chips">
+            <legend>Days back</legend>
+            <div>
+              {BACK_DAY_CHOICES.map((days) => (
+                <label key={days}>
+                  <input
+                    type="radio"
+                    name={backDaysName}
+                    checked={days === backDays}
+                    onChange={() => onBackDaysChange(days)}
+                  />
+                  <span>{days}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {origin && (
           <ListSearch
             label="Find a species"
@@ -184,7 +188,7 @@ export function NearbyPanel({
               <h2>Recent sightings</h2>
               {shown.regular.length === 0 && !data.isLoading && data.sightingsFetchedAt !== null && (
                 <EmptyState text={noRecentSightingsText(shown, search)}>
-                  {backDays < MAX_BACK_DAYS && (
+                  {!isOneCopy && backDays < MAX_BACK_DAYS && (
                     <button type="button" onClick={() => onBackDaysChange(MAX_BACK_DAYS)}>
                       Show last {MAX_BACK_DAYS} days
                     </button>
@@ -207,7 +211,11 @@ export function NearbyPanel({
           )}
         </>
       )}
-      <EbirdCredit refreshMinutes={refreshMinutes} hasNoSignal={data.hasNoSignal} />
+      <EbirdCredit
+        refreshMinutes={refreshMinutes}
+        hasNoSignal={data.hasNoSignal}
+        sightingsFetchedAt={data.sightingsFetchedAt}
+      />
     </section>
   );
 }
