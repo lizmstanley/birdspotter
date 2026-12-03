@@ -1,6 +1,6 @@
 {
   "name": "@lizmstanley/cbc-local-db",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Local database server for CBC Circle Manager: keeps your circles in a folder on your computer.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
