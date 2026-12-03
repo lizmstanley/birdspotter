@@ -44,7 +44,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, at most once a day; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same service to read its leaders, which are never kept.";
+  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same service to read its leaders, which are never kept.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
