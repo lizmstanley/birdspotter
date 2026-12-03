@@ -1,11 +1,17 @@
 /**
- * Reads one circle's details (count date, visible compiler, center) from the CBC circles worker,
+ * Reads one circle's details (count date, visible leaders, center) from the CBC circles worker,
  * which reads the circle's Audubon page live. The worker sends only leaders Audubon shows publicly.
+ * Leaders are for display only: never save them.
  */
 import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonRequestError, AudubonUnreachableError } from './errors.ts';
 import { CIRCLES_WORKER_URL } from './audubonCircleList.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
+
+export interface CircleLeader {
+  readonly name: string;
+  readonly email: string | null;
+}
 
 export interface AudubonCircleDetails {
   readonly code: string;
@@ -14,8 +20,8 @@ export interface AudubonCircleDetails {
   readonly lat: number;
   readonly lng: number;
   readonly countDate: string | null;
-  readonly compilerName: string | null;
-  readonly compilerEmail: string | null;
+  /** In Audubon's order; the first is usually the compiler. */
+  readonly leaders: readonly CircleLeader[];
   readonly pageUrl: string;
 }
 
@@ -53,7 +59,7 @@ function readCircle(value: unknown, code: string): AudubonCircleDetails | null {
   if (!isRecord(value) || value.code !== code || !isRecord(value.position)) return null;
   const { latitude, longitude } = value.position;
   if (!isLatitude(latitude) || !isLongitude(longitude)) return null;
-  const leader = Array.isArray(value.leaders) ? value.leaders.find(isRecord) : undefined;
+  const leaders = Array.isArray(value.leaders) ? value.leaders.flatMap((item) => leaderOrNull(item) ?? []) : [];
   return {
     code,
     name: stringOrNull(value.name) ?? code,
@@ -61,10 +67,15 @@ function readCircle(value: unknown, code: string): AudubonCircleDetails | null {
     lat: latitude,
     lng: longitude,
     countDate: stringOrNull(value.countDate),
-    compilerName: stringOrNull(leader?.fullName),
-    compilerEmail: stringOrNull(leader?.email),
+    leaders,
     pageUrl: audubonCirclePageUrl(code),
   };
+}
+
+function leaderOrNull(value: unknown): CircleLeader | null {
+  if (!isRecord(value)) return null;
+  const name = stringOrNull(value.fullName);
+  return name ? { name, email: stringOrNull(value.email) } : null;
 }
 
 function stringOrNull(value: unknown): string | null {

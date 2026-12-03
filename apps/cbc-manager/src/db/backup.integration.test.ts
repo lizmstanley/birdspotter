@@ -16,7 +16,6 @@ async function seededDb() {
     name: 'Bloomington',
     center_lat: 39.1,
     center_lng: -86.5,
-    compiler_name: 'Pat Compiler',
     setActive: true,
   });
   await db.importParticipants(
@@ -73,12 +72,25 @@ test('an area note survives a backup and restore', async () => {
 
 test('a results email survives a backup and restore', async () => {
   const source = await seededDb();
-  await source.db.updateCircleInfo(CIRCLE, { compiler_name: 'Pat Compiler', results_email: 'results@example.com' });
+  await source.db.updateCircleInfo(CIRCLE, { results_email: 'results@example.com' });
   const target = await openTestDb();
 
   await target.db.importJsonBackup(await source.db.exportJsonBackup());
 
   assert.equal((await target.db.getSavedCircles())[0].results_email, 'results@example.com');
+});
+
+test('a backup made with compiler fields restores without them', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  backup.saved_circles[0] = { ...backup.saved_circles[0], compiler_name: 'Pat Compiler', compiler_email: 'pat@example.com' };
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  const [restored] = await target.db.getSavedCircles();
+  assert.equal(restored.code, CIRCLE);
+  assert.ok(!(await target.db.exportJsonBackup()).includes('pat@example.com'));
 });
 
 test('a restored results email that is not one plain address is left empty', async () => {

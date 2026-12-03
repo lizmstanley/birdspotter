@@ -1,3 +1,4 @@
+import type { CircleLeader } from '@birdspotter/birding-core/audubonCirclePage.ts';
 import { isPlainEmail } from '@birdspotter/cbc-manager/services/plainEmail.ts';
 import { areaName } from './areaName.ts';
 import type { CountSession } from './countSession.ts';
@@ -13,26 +14,30 @@ function emailOrNull(address: string | null, subjectName: string): ResultsEmail 
   return { address, subject: `CBC party effort: ${subjectName}` };
 }
 
-/** A count on a circle with no area goes to the compiler email Audubon lists for the circle. */
-function circleEmail(circleCode: string, entries: readonly SavedEntry[]): ResultsEmail | null {
+/** A count on a circle with no area goes to the first leader Audubon lists now with a plain email. */
+function circleEmail(circleCode: string, entries: readonly SavedEntry[], leaders: readonly CircleLeader[]): ResultsEmail | null {
   const key = savedCircleKey(circleCode);
   const saved = entries.find((entry) => entry.key === key);
   const circle = saved?.kind === 'circle' ? saved.circle : null;
-  return circle && emailOrNull(circle.compilerEmail, circle.name);
+  const leader = leaders.find((candidate) => candidate.email !== null && isPlainEmail(candidate.email));
+  return circle && leader ? emailOrNull(leader.email, circle.name) : null;
 }
 
 /**
- * Read at share time from the saved copy of the area or circle the count started in, so a counter who loads the
- * compiler's newer link before sharing sends to the newer address.
- * @returns null when the count had no circle, its area or circle is no longer saved, or it carries no plain email
+ * Read at share time from the saved copy of the area the count started in, so a counter who loads the compiler's
+ * newer link before sharing sends to the newer address. A count on a circle with no area uses the leaders read
+ * live from Audubon, which are never saved.
+ * @param circleLeaders the circle's leaders as read live; empty while unread or unreadable
+ * @returns null when the count had no circle, its area or circle is no longer saved, or no plain email is found
  */
 export function resultsEmailFor(
   session: Pick<CountSession, 'circleCode' | 'areaCode'>,
-  entries: readonly SavedEntry[]
+  entries: readonly SavedEntry[],
+  circleLeaders: readonly CircleLeader[]
 ): ResultsEmail | null {
   const { circleCode, areaCode } = session;
   if (circleCode === null) return null;
-  if (areaCode === null) return circleEmail(circleCode, entries);
+  if (areaCode === null) return circleEmail(circleCode, entries, circleLeaders);
   const key = savedAreaKey({ circleCode, areaCode });
   const saved = entries.find((entry) => entry.key === key);
   const area = saved?.kind === 'area' ? saved.data : null;

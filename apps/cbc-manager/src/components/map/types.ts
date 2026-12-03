@@ -14,8 +14,6 @@ export interface ScoutTarget {
   lng: number;
   /** A spot clicked on the map, not a real place, so it is never saved to My Circles. */
   isClickedOnMap?: boolean;
-  compilerName?: string;
-  compilerEmail?: string;
   countDate?: string;
   audubonUrl?: string;
 }
@@ -27,8 +25,6 @@ export interface ScoutedCircleDraft {
   center_lat: number;
   center_lng: number;
   radius_miles?: number;
-  compiler_name?: string | null;
-  compiler_email?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;
 }

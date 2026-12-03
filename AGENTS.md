@@ -106,9 +106,10 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
   - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 and 2 readers stay.
   - Circles found by search sit in the same `cbc_scout_areas` list as `{ circle }` objects, checked by `storedCircleOrNull`. A shape change keeps a reader for the old shape.
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
-  - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
+  - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`). Nothing else about people. Nothing from Audubon's leader list.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
-  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to a compiler email saved on that circle, only when plain. Circles found by search save none.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the first circle leader read live from the circles worker with a plain email.
+- **Audubon circle leaders** (names and emails from the circles worker) are display only. They live in component state (`useCircleLeaders.ts`) and never reach the database, backups, area links, `localStorage`, or any cache.
 - **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
   - Plain text lines in the count sheet's order. No party code, route, or party ID.
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.

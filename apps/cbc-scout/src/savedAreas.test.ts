@@ -105,7 +105,7 @@ test('unreadable stored areas are dropped and counted', () => {
 test('a stored list that is not JSON counts as one unreadable entry', () => {
   const storage = new MemoryStorage();
   storage.setItem(AREAS_STORAGE_KEY, '{oops');
-  assert.deepEqual(readSavedAreas(storage), { saved: NO_SAVED_AREAS, unreadableCount: 1 });
+  assert.deepEqual(readSavedAreas(storage), { saved: NO_SAVED_AREAS, unreadableCount: 1, legacyCircleCount: 0 });
 });
 
 test('writing reports a blocked browser', () => {
@@ -126,8 +126,6 @@ const CIRCLE: FoundCircle = {
   code: 'MNMI',
   name: 'Minneapolis North',
   center: [-93.25, 44.95],
-  compilerName: 'Sam Compiler',
-  compilerEmail: 'sam@example.test',
   countDate: '2026-12-19',
 };
 
@@ -172,6 +170,19 @@ test('saved areas and circles come back from storage in load order', () => {
   assert.equal(saved.activeKey, 'MNMI');
 });
 
+test('a circle stored with compiler fields loads without them, and the next save leaves them out', () => {
+  const storage = new MemoryStorage();
+  const old = { ...CIRCLE, compilerName: 'Sam Compiler', compilerEmail: 'sam@example.test' };
+  storage.setItem(AREAS_STORAGE_KEY, JSON.stringify([{ circle: old }]));
+
+  const { saved, unreadableCount } = readSavedAreas(storage);
+  writeSavedAreas(storage, saved);
+
+  assert.equal(unreadableCount, 0);
+  assert.deepEqual(saved.areas[0], { kind: 'circle', key: 'MNMI', circle: CIRCLE });
+  assert.ok(!storage.getItem(AREAS_STORAGE_KEY)?.includes('sam@example.test'));
+});
+
 test('a stored circle with a missing or malformed field is dropped and counted', () => {
   const storage = new MemoryStorage();
   const broken = [
@@ -179,7 +190,7 @@ test('a stored circle with a missing or malformed field is dropped and counted',
     { circle: { ...CIRCLE, center: [-93.25, 95] } },
     { circle: { ...CIRCLE, name: ' ' } },
     { circle: { ...CIRCLE, countDate: 20261219 } },
-    { circle: { ...CIRCLE, compilerEmail: undefined } },
+    { circle: { ...CIRCLE, countDate: undefined } },
     { other: CIRCLE },
   ];
   storage.setItem(AREAS_STORAGE_KEY, JSON.stringify([...broken, { circle: CIRCLE }]));
@@ -196,8 +207,7 @@ const RESULT: AudubonCircleResult = {
   lng: -93.25,
   source: 'audubon',
   joinUrl: 'https://cbc.audubon.org/en/join',
-  compilerName: ' Sam Compiler ',
-  compilerEmail: '',
+  countDate: ' ',
 };
 
 test('an Audubon result the store would refuse is not a found circle', () => {
@@ -211,8 +221,6 @@ test('an Audubon result becomes a found circle with missing fields as null', () 
     code: 'MNMI',
     name: 'Minneapolis North',
     center: [-93.25, 44.95],
-    compilerName: 'Sam Compiler',
-    compilerEmail: null,
     countDate: null,
   });
 });

@@ -68,16 +68,16 @@ test('a results email is saved trimmed, and a blank one is saved as none', async
 test('a results email that is not one plain address is refused and changes nothing', async () => {
   const { db } = await openTestDb();
   await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
-  await db.updateCircleInfo('AAAA', { compiler_name: 'Chris', results_email: 'results@example.test' });
+  await db.updateCircleInfo('AAAA', { results_email: 'results@example.test' });
 
   for (const typed of ['results@example.test, sam@example.test', 'results@example.test?cc=x@example.test', 'results', 'x%40evil.test%2Cresults@example.test']) {
     await assert.rejects(
-      db.updateCircleInfo('AAAA', { compiler_name: 'Changed', results_email: typed }),
+      db.updateCircleInfo('AAAA', { results_email: typed }),
       (err) => err instanceof CircleResultsEmailNotPlainError && err.email === typed && err.circleCode === 'AAAA'
     );
   }
   const [saved] = await db.getSavedCircles();
-  assert.deepEqual([saved.compiler_name, saved.results_email], ['Chris', 'results@example.test']);
+  assert.equal(saved.results_email, 'results@example.test');
 });
 
 test('clearing the count date is allowed', async () => {
@@ -122,14 +122,14 @@ test('activating an unknown circle is refused and the active circle stays', asyn
   assert.deepEqual(active, ['AAAA']);
 });
 
-test('saving a circle again keeps compiler details the new data does not carry', async () => {
+test('saving a circle again keeps Audubon details the new data does not carry', async () => {
   const { db } = await openTestDb();
-  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha', { compiler_name: 'Pat', audubon_url: 'https://example.org/a' }));
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha', { audubon_url: 'https://example.org/a' }));
 
   await db.upsertFavoriteCircle(circle('AAAA', 'Alpha Renamed'));
 
   const [saved] = await db.getSavedCircles();
-  assert.deepEqual([saved.name, saved.compiler_name, saved.audubon_url], ['Alpha Renamed', 'Pat', 'https://example.org/a']);
+  assert.deepEqual([saved.name, saved.audubon_url], ['Alpha Renamed', 'https://example.org/a']);
 });
 
 test('removing the active circle activates another one', async () => {

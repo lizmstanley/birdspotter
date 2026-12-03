@@ -111,13 +111,13 @@ const AUDUBON_RESULT: AudubonCircleResult = {
   joinUrl: 'https://cbc.audubon.org/en/join/circles/MNBL',
 };
 
-test('page details add the visible compiler and count date', async (t) => {
+test('page details add the count date and center, and no leaders', async (t) => {
   mockWorker(t, [], () =>
     Response.json({
       code: 'MNBL',
       name: 'Bloomington',
       stateProvinceId: 'MN',
-      position: { latitude: 44.8151, longitude: -93.2212 },
+      position: { latitude: 44.83, longitude: -93.3 },
       countDate: '2026-12-19',
       leaders: [{ fullName: 'Pat Compiler', email: 'pat@example.com' }],
     })
@@ -125,10 +125,7 @@ test('page details add the visible compiler and count date', async (t) => {
 
   const result = await withAudubonPageDetails(AUDUBON_RESULT);
 
-  assert.equal(result.compilerName, 'Pat Compiler');
-  assert.equal(result.compilerEmail, 'pat@example.com');
-  assert.equal(result.countDate, '2026-12-19');
-  assert.equal(result.hasAudubonPageDetails, true);
+  assert.deepEqual(result, { ...AUDUBON_RESULT, lat: 44.83, lng: -93.3, countDate: '2026-12-19' });
 });
 
 for (const [why, details] of [

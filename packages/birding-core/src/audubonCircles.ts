@@ -16,11 +16,7 @@ export interface AudubonCircleResult {
   lng: number;
   source: 'audubon';
   joinUrl: string;
-  compilerName?: string;
-  compilerEmail?: string;
   countDate?: string;
-  /** True when the compiler came from the circle's details */
-  hasAudubonPageDetails?: boolean;
 }
 
 function toResult(circle: ListedCircle): AudubonCircleResult {
@@ -76,7 +72,7 @@ export async function findAudubonCirclesNear(at: LngLat, radiusMiles: number): P
 }
 
 /**
- * Fills count date, compiler, and center from the circle's details.
+ * Fills count date and center from the circle's details.
  * Returns the result unchanged when the details cannot be read or lack the circle.
  */
 export async function withAudubonPageDetails(result: AudubonCircleResult): Promise<AudubonCircleResult> {
@@ -96,9 +92,6 @@ export async function withAudubonPageDetails(result: AudubonCircleResult): Promi
     lat: details.lat,
     lng: details.lng,
     joinUrl: details.pageUrl,
-    compilerName: details.compilerName ?? result.compilerName,
-    compilerEmail: details.compilerEmail ?? result.compilerEmail,
     countDate: details.countDate ?? result.countDate,
-    hasAudubonPageDetails: true,
   };
 }

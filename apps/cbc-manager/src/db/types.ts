@@ -7,9 +7,7 @@ export interface SavedCircle {
   radius_miles: number;
   is_favorite: boolean;
   is_active: boolean;
-  compiler_name: string | null;
-  compiler_email: string | null;
-  /** Null means counters email the compiler email. */
+  /** Where counters send effort. Null means the area link carries none. */
   results_email: string | null;
   count_date: string | null;
   audubon_url: string | null;
@@ -277,16 +275,12 @@ export interface CircleInput {
   center_lat: number;
   center_lng: number;
   radius_miles?: number;
-  compiler_name?: string | null;
-  compiler_email?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;
   setActive?: boolean;
 }
 
 export interface CircleInfoInput {
-  compiler_name?: string | null;
-  compiler_email?: string | null;
   results_email?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;

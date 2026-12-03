@@ -19,8 +19,6 @@ export interface FoundCircle {
   readonly code: string;
   readonly name: string;
   readonly center: LngLat;
-  readonly compilerName: string | null;
-  readonly compilerEmail: string | null;
   readonly countDate: string | null;
 }
 
@@ -42,6 +40,8 @@ export interface SavedAreas {
 export interface StoredAreasRead {
   readonly saved: SavedAreas;
   readonly unreadableCount: number;
+  /** Circles stored with Audubon compiler fields, which must be written again without them. */
+  readonly legacyCircleCount: number;
 }
 
 export const AREAS_STORAGE_KEY = 'cbc_scout_areas';
@@ -131,8 +131,6 @@ export function foundCircleFrom(result: AudubonCircleResult): FoundCircle | null
       code: result.code,
       name: result.name,
       center: [result.lng, result.lat],
-      compilerName: textOrNull(result.compilerName),
-      compilerEmail: textOrNull(result.compilerEmail),
       countDate: textOrNull(result.countDate),
     },
   });
@@ -146,14 +144,17 @@ function isCenter(value: unknown): value is LngLat {
   return Array.isArray(value) && value.length === 2 && isLongitude(value[0]) && isLatitude(value[1]);
 }
 
-/** @returns the stored circle, or null when any field is missing or malformed */
+/**
+ * Circles saved before leaders were shown live also hold `compilerName` and `compilerEmail`; they are dropped.
+ * @returns the stored circle, or null when any field is missing or malformed
+ */
 export function storedCircleOrNull(value: unknown): FoundCircle | null {
   if (!isRecord(value) || !isRecord(value.circle)) return null;
-  const { code, name, center, compilerName, compilerEmail, countDate } = value.circle;
+  const { code, name, center, countDate } = value.circle;
   if (typeof code !== 'string' || !CIRCLE_CODE.test(code)) return null;
   if (typeof name !== 'string' || !name.trim() || !isCenter(center)) return null;
-  if (!isTextOrNull(compilerName) || !isTextOrNull(compilerEmail) || !isTextOrNull(countDate)) return null;
-  return { code, name, center: [center[0], center[1]], compilerName, compilerEmail, countDate };
+  if (!isTextOrNull(countDate)) return null;
+  return { code, name, center: [center[0], center[1]], countDate };
 }
 
 function storedEntry(entry: SavedEntry): string | { readonly circle: FoundCircle } {
@@ -188,6 +189,10 @@ function withStoredEntry(saved: SavedAreas, stored: unknown): SavedAreas | null 
   return circle && withCircle(saved, circle);
 }
 
+function hasCompilerFields(stored: unknown): boolean {
+  return isRecord(stored) && isRecord(stored.circle) && ('compilerName' in stored.circle || 'compilerEmail' in stored.circle);
+}
+
 /**
  * Areas are stored as link payloads and circles as objects, in one list in load order. Saved payloads are decoded
  * again so a stored area passes the same checks as a fresh link.
@@ -196,16 +201,18 @@ export function readSavedAreas(storage: KeyValueStorage): StoredAreasRead {
   const { stored, isCorrupt } = readStoredList(storage);
   let saved = NO_SAVED_AREAS;
   let unreadableCount = isCorrupt ? 1 : 0;
+  let legacyCircleCount = 0;
   for (const value of stored) {
     const next = withStoredEntry(saved, value);
     if (next) saved = next;
     else unreadableCount += 1;
+    if (hasCompilerFields(value)) legacyCircleCount += 1;
   }
   const storedActiveKey = storage.getItem(ACTIVE_AREA_STORAGE_KEY);
   const activeKey = saved.areas.some((area) => area.key === storedActiveKey)
     ? storedActiveKey
     : (saved.areas.at(-1)?.key ?? null);
-  return { saved: { ...saved, activeKey }, unreadableCount };
+  return { saved: { ...saved, activeKey }, unreadableCount, legacyCircleCount };
 }
 
 /** @returns false when the browser blocks or fills storage */

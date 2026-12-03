@@ -1,12 +1,11 @@
 import { useState } from 'react';
+import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import type { SavedCircle } from '../db/pgliteDb';
 import { countDateInSeason, isoDay } from '../services/countDay';
-import { isPlainEmail } from '../services/plainEmail';
+import { circleLeadersText } from '../services/circleLeaders';
 import { countWindowEnd, countWindowStart } from '../services/season';
 
 export interface CircleInfoInput {
-  compiler_name: string;
-  compiler_email: string;
   results_email: string;
   count_date: string;
 }
@@ -21,16 +20,13 @@ interface Props {
 
 export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSave }: Props) {
   const [isEditing, setIsEditing] = useState(false);
-  const [compilerName, setCompilerName] = useState('');
-  const [compilerEmail, setCompilerEmail] = useState('');
+  const leaders = useCircleLeaders(circle.code);
   const [resultsEmail, setResultsEmail] = useState('');
   const [countDate, setCountDate] = useState('');
 
   const season = circle.current_year;
 
   function startEditing() {
-    setCompilerName(circle.compiler_name ?? '');
-    setCompilerEmail(circle.compiler_email ?? '');
     setResultsEmail(circle.results_email ?? '');
     setCountDate(season === null ? '' : (countDateInSeason(circle.count_date, season) ?? ''));
     setIsEditing(true);
@@ -38,8 +34,6 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
 
   async function save() {
     const isSaved = await onSave({
-      compiler_name: compilerName,
-      compiler_email: compilerEmail,
       results_email: resultsEmail,
       count_date: countDate,
     });
@@ -60,29 +54,11 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               onChange={(e) => setCountDate(e.target.value)}
             />
           </label>
-          <label>
-            <span>Compiler Name</span>
-            <input
-              type="text"
-              placeholder="Compiler name"
-              value={compilerName}
-              onChange={(e) => setCompilerName(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>Compiler Email</span>
-            <input
-              type="text"
-              placeholder="compiler@example.com"
-              value={compilerEmail}
-              onChange={(e) => setCompilerEmail(e.target.value)}
-            />
-          </label>
-          <label title="CBC Scout emails each party's effort here. Leave it empty to use the compiler email.">
+          <label title="CBC Scout emails each party's effort here. Area links carry it.">
             <span>Results Email</span>
             <input
               type="email"
-              placeholder={isPlainEmail(compilerEmail) ? compilerEmail.trim() : 'results@example.com'}
+              placeholder="results@example.com"
               value={resultsEmail}
               onChange={(e) => setResultsEmail(e.target.value)}
             />
@@ -108,8 +84,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               <strong>Count Date:</strong> {circle.count_date || 'Not set'}
             </span>
             <span>
-              <strong>Compiler:</strong> {circle.compiler_name || 'Not set'}
-              {circle.compiler_email ? ` (${circle.compiler_email})` : ''}
+              <strong>Audubon leaders:</strong> {leaders && circleLeadersText(leaders)}
             </span>
             {circle.results_email && (
               <span>
@@ -127,7 +102,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
               type="button"
               className="btn-subtle"
               disabled={isRefreshing}
-              title="Pull the count date and compiler from the circle's Audubon page."
+              title="Pull the count date and page link from the circle's Audubon page."
               onClick={onRefreshFromAudubon}
             >
               {isRefreshing ? 'Refreshing...' : 'Refresh from Audubon'}
@@ -135,7 +110,7 @@ export function CircleInfoBar({ circle, isRefreshing, onRefreshFromAudubon, onSa
             <button
               type="button"
               className="btn-subtle"
-              title="Set the count date and compiler by hand. Awaiting Results starts on the count date."
+              title="Set the count date and results email by hand. Awaiting Results starts on the count date."
               onClick={startEditing}
             >
               Edit Circle Info

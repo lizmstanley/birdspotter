@@ -12,8 +12,6 @@ const CIRCLE: SavedCircle = {
   radius_miles: 7.5,
   is_favorite: false,
   is_active: true,
-  compiler_name: 'Chris Compiler',
-  compiler_email: 'chris@example.test',
   results_email: null,
   count_date: null,
   audubon_url: null,
@@ -68,7 +66,8 @@ test('the link data holds the circle, the area outline, and only area leaders of
     assignment({ full_name: 'Not A Leader' }),
     assignment({ full_name: 'Other Area Leader', is_area_leader: true, area: '13' }),
   ];
-  assert.deepEqual(buildAreaLinkData(CIRCLE, BOUNDARIES, assignments, '12', 'Meet at the\nnature center lot. '), {
+  const circle = { ...CIRCLE, results_email: 'results@example.test' };
+  assert.deepEqual(buildAreaLinkData(circle, BOUNDARIES, assignments, '12', 'Meet at the\nnature center lot. '), {
     circleCode: 'MNMI',
     circleName: 'Minneapolis North',
     circleCenter: [-93.25, 44.95],
@@ -77,24 +76,23 @@ test('the link data holds the circle, the area outline, and only area leaders of
     outline: { type: 'Polygon', coordinates: [RING] },
     leaders: [{ name: 'Pat Leader', phone: '612-555-0100', email: 'pat@example.test' }, { name: 'Sam Second' }],
     note: 'Meet at the\nnature center lot.',
-    resultsEmail: 'chris@example.test',
+    resultsEmail: 'results@example.test',
   });
 });
 
-test('the results email wins over the compiler email', () => {
+test('the results email is trimmed', () => {
   const circle = { ...CIRCLE, results_email: ' results@example.test ' };
   assert.equal(buildAreaLinkData(circle, BOUNDARIES, [], '12', null)?.resultsEmail, 'results@example.test');
 });
 
-test('a blank results email falls back to the compiler email', () => {
-  assert.equal(circleResultsEmail({ results_email: '  ', compiler_email: ' chris@example.test ' }), 'chris@example.test');
+test('a blank or missing results email leaves the link with none', () => {
+  assert.equal(circleResultsEmail({ results_email: '  ' }), undefined);
+  const data = buildAreaLinkData(CIRCLE, BOUNDARIES, [], '12', null);
+  assert.equal(data && 'resultsEmail' in data, false);
 });
 
-test('a fallback compiler email that is not one plain address is left out of the link data', () => {
-  const circle = { ...CIRCLE, compiler_email: 'chris@example.test; sam@example.test' };
-  const data = buildAreaLinkData(circle, BOUNDARIES, [], '12', null);
-  assert.equal(data && 'resultsEmail' in data, false);
-  assert.equal(circleResultsEmail({ results_email: null, compiler_email: null }), undefined);
+test('a results email that is not one plain address is left out of the link data', () => {
+  assert.equal(circleResultsEmail({ results_email: 'chris@example.test; sam@example.test' }), undefined);
 });
 
 test('a blank note is left out of the link data', () => {
