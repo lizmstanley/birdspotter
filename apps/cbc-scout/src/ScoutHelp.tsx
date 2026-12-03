@@ -28,8 +28,9 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         such as MNMI, or a word from its name. Or tap <strong>Circles near me</strong> to list the circles within {NEAR_ME_MILES}{' '}
         miles ({NEAR_ME_KM} km) of you, nearest first; it needs location on. The first search downloads Audubon&apos;s circle list, which needs a signal; after that the phone keeps it, and searching works with no signal. Tap your circle to keep it
         on the phone. It
-        shows the count date when Audubon lists it, and a link to the circle&apos;s Audubon page, which names the
-        compiler, so you can ask them for an area. The map shows the circle, and{' '}
+        shows the circle&apos;s leaders and the count date when Audubon lists them, and a link to the circle&apos;s
+        Audubon page, so you can ask the compiler for an area. The leaders are read each time and never kept on the
+        phone. The map shows the circle, and{' '}
         <strong>Sightings</strong> and <strong>Hotspots</strong> cover the whole circle. A circle has no notes, edge
         cue, or saved street map. When you later load an area link for the same circle, the area takes the
         circle&apos;s place.
@@ -122,7 +123,9 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       </p>
       <p>
         A count on a circle you found by search, with no area link, shares the line{' '}
-        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it.
+        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it. When Audubon
+        lists an email for one of the circle&apos;s leaders, <strong>Share effort</strong> opens a new email to the
+        first one, with the circle in the subject.
       </p>
       <p>
         The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed

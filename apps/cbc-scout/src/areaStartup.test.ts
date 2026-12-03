@@ -83,3 +83,14 @@ test('an address with no area data is left alone', () => {
     assert.deepEqual(replacedUrls, []);
   }
 });
+
+test('circles stored with Audubon compiler fields are written again without them', () => {
+  const storage = new MemoryStorage();
+  const circle = { code: 'MNMI', name: 'Minneapolis North', center: [-93.25, 44.95], countDate: null };
+  storage.setItem(AREAS_STORAGE_KEY, JSON.stringify([{ circle: { ...circle, compilerName: 'Sam', compilerEmail: 'sam@example.test' } }]));
+
+  const startup = startSavedAreas(storage, null, true);
+
+  assert.equal(startup.error, null);
+  assert.deepEqual(JSON.parse(storage.getItem(AREAS_STORAGE_KEY) ?? ''), [{ circle }]);
+});

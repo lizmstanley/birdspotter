@@ -98,8 +98,6 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
           state: r.state,
           lat: r.lat,
           lng: r.lng,
-          compilerName: circle?.compilerName,
-          compilerEmail: circle?.compilerEmail,
           countDate: circle?.countDate,
           audubonUrl: circle?.joinUrl,
         },

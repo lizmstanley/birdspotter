@@ -47,8 +47,6 @@ export function useCircleActions(
         center_lat: payload.center_lat,
         center_lng: payload.center_lng,
         radius_miles: payload.radius_miles ?? CBC_CIRCLE_RADIUS_MILES,
-        compiler_name: payload.compiler_name ?? null,
-        compiler_email: payload.compiler_email ?? null,
         count_date: payload.count_date ?? null,
         audubon_url: payload.audubon_url ?? null,
         setActive: true,
@@ -126,8 +124,6 @@ export function useCircleActions(
       const audubonDate = season === null ? null : countDateInSeason(details.countDate, season);
       const savedDate = season === null ? null : countDateInSeason(circle.count_date, season);
       await db.updateCircleInfo(circle.code, {
-        compiler_name: details.compilerName ?? circle.compiler_name,
-        compiler_email: details.compilerEmail ?? circle.compiler_email,
         results_email: circle.results_email,
         count_date: audubonDate ?? savedDate,
         audubon_url: details.pageUrl,
@@ -135,8 +131,8 @@ export function useCircleActions(
       await reload();
       flash(
         audubonDate || !details.countDate
-          ? `Updated ${circle.code} count date and compiler from Audubon.`
-          : `Updated ${circle.code} compiler from Audubon. Its count date, ${details.countDate}, is not in the ${season} season, so it was not used.`
+          ? `Updated ${circle.code} count date from Audubon.`
+          : `Updated ${circle.code} from Audubon. Its count date, ${details.countDate}, is not in the ${season} season, so it was not used.`
       );
     } catch (err) {
       setError(`Audubon refresh failed: ${describeError(err)}`);

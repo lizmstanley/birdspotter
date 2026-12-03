@@ -30,7 +30,7 @@ function mockWorker(t: TestContext, answer: () => Response | Promise<Response>):
   return urls;
 }
 
-test('reads count date, center, and the first visible leader from the worker', async (t) => {
+test('reads count date, center, and the visible leaders from the worker', async (t) => {
   const urls = mockWorker(t, () => Response.json(TESTVILLE));
 
   const details = await fetchAudubonCircleDetails(' test ');
@@ -43,19 +43,22 @@ test('reads count date, center, and the first visible leader from the worker', a
     lat: 44.5,
     lng: -93.25,
     countDate: '2026-12-19',
-    compilerName: 'Pat Compiler',
-    compilerEmail: 'pat@example.com',
+    leaders: [
+      { name: 'Pat Compiler', email: 'pat@example.com' },
+      { name: 'Second Leader', email: 'second@example.com' },
+    ],
     pageUrl: 'https://cbc.audubon.org/en/join/circles/TEST',
   });
 });
 
-test('a circle with no visible leader has no compiler', async (t) => {
-  mockWorker(t, () => Response.json({ ...TESTVILLE, leaders: [] }));
+test('a leader with no name is left out, and one with no email keeps the name', async (t) => {
+  mockWorker(t, () =>
+    Response.json({ ...TESTVILLE, leaders: [{ fullName: ' ', email: 'x@example.com' }, { fullName: 'Pat Compiler', email: '' }, 'junk'] })
+  );
 
   const details = await fetchAudubonCircleDetails('TEST');
 
-  assert.equal(details?.compilerName, null);
-  assert.equal(details?.compilerEmail, null);
+  assert.deepEqual(details?.leaders, [{ name: 'Pat Compiler', email: null }]);
 });
 
 test('a malformed code sends no request', async (t) => {

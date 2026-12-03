@@ -18,12 +18,9 @@ function toLeader(row: AssignmentRow): AreaLeader {
   return { name: row.full_name.trim(), ...(phone ? { phone } : {}), ...(email ? { email } : {}) };
 }
 
-/**
- * @returns the results email when set, else the compiler email, trimmed; undefined when that one is not a plain
- * address, such as a compiler email from Audubon that lists two people
- */
-export function circleResultsEmail(circle: Pick<SavedCircle, 'results_email' | 'compiler_email'>): string | undefined {
-  const email = presentText(circle.results_email) ?? presentText(circle.compiler_email);
+/** @returns the results email, trimmed; undefined when unset or not a plain address */
+export function circleResultsEmail(circle: Pick<SavedCircle, 'results_email'>): string | undefined {
+  const email = presentText(circle.results_email);
   return email && isPlainEmail(email) ? email : undefined;
 }
 

@@ -40,14 +40,15 @@ interface StoredStart {
   readonly saved: SavedAreas;
   readonly isStorageBlocked: boolean;
   readonly unreadableCount: number;
+  readonly legacyCircleCount: number;
 }
 
 function readStoredAreas(storage: KeyValueStorage | null): StoredStart {
-  if (!storage) return { saved: NO_SAVED_AREAS, isStorageBlocked: true, unreadableCount: 0 };
+  if (!storage) return { saved: NO_SAVED_AREAS, isStorageBlocked: true, unreadableCount: 0, legacyCircleCount: 0 };
   try {
     return { ...readSavedAreas(storage), isStorageBlocked: false };
   } catch {
-    return { saved: NO_SAVED_AREAS, isStorageBlocked: true, unreadableCount: 0 };
+    return { saved: NO_SAVED_AREAS, isStorageBlocked: true, unreadableCount: 0, legacyCircleCount: 0 };
   }
 }
 
@@ -59,7 +60,7 @@ export function startSavedAreas(storage: KeyValueStorage | null, startLink: stri
   const stored = readStoredAreas(storage);
   const read = startLink === null ? null : readAreaLinkText(startLink);
   const saved = read?.status === 'read' ? withArea(stored.saved, read.payload, read.data) : stored.saved;
-  const isChanged = read?.status === 'read' || stored.unreadableCount > 0;
+  const isChanged = read?.status === 'read' || stored.unreadableCount > 0 || stored.legacyCircleCount > 0;
   const isBlocked = isChanged && (storage === null || stored.isStorageBlocked || !writeSavedAreas(storage, saved));
 
   const errors = [

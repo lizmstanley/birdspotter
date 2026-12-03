@@ -85,6 +85,11 @@
         Searching by code or name, and <strong>Circles near me</strong>, run on the phone against that list. What you
         type and your location never leave the phone.
       </p>
+      <p>
+        When <strong>Your areas</strong> shows a circle you found, or a count on one stops, the app
+        sends the service that circle's code to read its leaders' names and emails from Audubon. Nothing else goes
+        with it.
+      </p>
 
       <h3>OpenFreeMap, at <code>tiles.openfreemap.org</code></h3>
       <p>
@@ -118,14 +123,15 @@
           (<code>maplibre.org</code>), OpenFreeMap (<code>openfreemap.org</code>), OpenMapTiles
           (<code>www.openmaptiles.org</code>), and OpenStreetMap (<code>www.openstreetmap.org</code>).
         </li>
-        <li>In CBC Scout, a leader's phone number or email, or a compiler's email, opens your phone or mail app.</li>
+        <li>In CBC Scout, a leader's phone number or email opens your phone or mail app.</li>
         <li>
           In CBC Scout, <strong>Circle page on Audubon</strong> on a found circle opens the circle's page on the
           Christmas Bird Count site (<code>cbc.audubon.org</code>).
         </li>
         <li>
           In CBC Scout, <strong>Share effort</strong> opens a new email in your mail app to the results email in the
-          area link, when the link has one. Otherwise, and with <strong>Share another way</strong>, it hands your
+          area link, when the link has one, or, for a circle you found by search and counted with no area link, to the
+          first leader email Audubon lists for the circle, read once the count stops. Otherwise, and with <strong>Share another way</strong>, it hands your
           party's effort to the phone's share sheet, or copies it. It goes only where you send it. It holds the area,
           the date, the start and stop times, participants, hours, and distances. Your route stays on the phone.
         </li>
@@ -162,7 +168,9 @@
         sends to a server. CBC Scout removes it from the address bar once it has read it.
       </p>
       <p>
-        A found circle holds the circle's code, name, and center, and its count date when Audubon lists it.
+        A found circle holds the circle's code, name, and center, and its count date when Audubon lists it. The
+        circle's leaders are read from the CBC circles service each time the circle is shown, with only the circle
+        code in the request, and are never kept.
       </p>
       <p>
         CBC Scout's <strong>Scan QR code</strong> reads camera frames on the phone. No image leaves the phone.

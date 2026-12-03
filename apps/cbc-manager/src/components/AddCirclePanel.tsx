@@ -11,8 +11,6 @@ export interface NewCirclePayload {
   center_lat: number;
   center_lng: number;
   radius_miles?: number;
-  compiler_name?: string | null;
-  compiler_email?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;
   initialBoundaries?: ParsedAreaBoundary[];
@@ -91,8 +89,6 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
         state_province: c.state || null,
         center_lat: c.lat,
         center_lng: c.lng,
-        compiler_name: circle?.compilerName ?? null,
-        compiler_email: circle?.compilerEmail ?? null,
         count_date: circle?.countDate ?? null,
         audubon_url: circle?.joinUrl ?? null,
       });
@@ -108,7 +104,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
       <h3>1. Search by Circle Code or Place Name</h3>
       <p className="muted">
         Searches Audubon&apos;s list of count circles, then OpenStreetMap places. Adding an Audubon circle
-        pulls its count date and compiler from its Audubon circle page. Reference:{' '}
+        pulls its count date from its Audubon circle page. Reference:{' '}
         <a href="https://cbc.audubon.org/en/join" target="_blank" rel="noreferrer">
           cbc.audubon.org/en/join
         </a>

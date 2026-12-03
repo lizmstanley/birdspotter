@@ -138,7 +138,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           <li>
             <strong>Audubon Circle Lookup:</strong> Searches Audubon&apos;s list of count circles by
             circle code (e.g., <code>MNBL</code>) or name (e.g., <code>Bloomington</code>). The list
-            and each circle&apos;s count date and compiler come from the CBC circles service, which reads
+            and each circle&apos;s count date and leaders come from the CBC circles service, which reads
             Audubon&apos;s Christmas Bird Count site. The browser keeps the list and checks for a new one
             once a day. For official compiler
             registration details, visit{' '}
@@ -253,10 +253,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           </li>
           <li>
             <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
-            <strong>Results Email</strong> to the inbox where you want party effort. Leave it empty to use the
-            compiler email. Area links and QR codes carry this address, so share an area again after you change
-            it. It must be one plain address, like <code>results@example.com</code>. A compiler email that lists
-            two people is left out of the link.
+            <strong>Results Email</strong> to the inbox where you want party effort. Area links and QR codes carry
+            this address, so share an area again after you change it. Leave it empty and the links carry none. It
+            must be one plain address, like <code>results@example.com</code>.
           </li>
           <li>
             <strong>Map:</strong> the circle and the area&apos;s outline. Tap the location button to show

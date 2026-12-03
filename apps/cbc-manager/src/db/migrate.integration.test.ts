@@ -41,6 +41,13 @@ test('a new database applies every migration and the views', async () => {
   assert.equal(await scalar(client, `SELECT COUNT(*)::INT FROM information_schema.views WHERE table_schema = 'public'`), 5);
 });
 
+test('the circle table keeps no Audubon compiler columns', async () => {
+  const { client } = await openTestDb();
+  const columns = `SELECT COUNT(*)::INT FROM information_schema.columns
+    WHERE table_name = 'saved_circles' AND column_name IN ('compiler_name', 'compiler_email')`;
+  assert.equal(await scalar(client, columns), 0);
+});
+
 test('opening an up-to-date database again keeps its data and versions', async () => {
   const { db, client } = await openTestDb();
   await db.upsertFavoriteCircle({ code: 'inbl', name: 'Bloomington', center_lat: 39.1, center_lng: -86.5 });

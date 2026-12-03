@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { audubonCirclePageUrl } from '@birdspotter/birding-core/audubonCirclePage.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
+import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import type { AreaLeader, AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
 import { AreaScanner } from './AreaScanner.tsx';
@@ -148,26 +149,32 @@ function SavedAreaCard({ area, offlineMap, onPick, onRemove }: SavedAreaCardProp
 
 const NOT_LISTED = 'Audubon does not list one';
 
-/** What Audubon lists for a circle saved with no area, saying so for each field it lacks. */
+function CircleLeaderList({ code }: { readonly code: string }) {
+  const leaders = useCircleLeaders(code);
+  if (leaders === null || leaders.status === 'loading') return <p>Leaders: loading…</p>;
+  if (leaders.status === 'failed') return <p>Leaders could not be loaded. The circle&apos;s Audubon page lists them.</p>;
+  if (leaders.leaders.length === 0) return <p>Leaders: {NOT_LISTED}</p>;
+  return (
+    <ul className="scout-leaders">
+      {leaders.leaders.map((leader, index) => (
+        <li key={index}>
+          <strong>{leader.name}</strong>, circle leader
+          {leader.email && <ContactLink href={emailHref(leader.email)} text={leader.email} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What Audubon lists for a circle saved with no area. Leaders are read live and never saved. */
 function CircleDetails({ circle }: { readonly circle: FoundCircle }) {
-  const emailLink = circle.compilerEmail ? emailHref(circle.compilerEmail) : null;
   return (
     <>
       <h2>
         {circle.name} ({circle.code})
       </h2>
       <p>Whole circle. No area loaded for it.</p>
-      {circle.compilerName || circle.compilerEmail ? (
-        <>
-          <p>Compiler: {circle.compilerName ?? NOT_LISTED}</p>
-          <p>
-            Compiler email:{' '}
-            {circle.compilerEmail ? <ContactLink href={emailLink} text={circle.compilerEmail} /> : NOT_LISTED}
-          </p>
-        </>
-      ) : (
-        <p>The compiler is listed on the circle&apos;s Audubon page.</p>
-      )}
+      <CircleLeaderList code={circle.code} />
       <p>Count date: {circle.countDate ?? NOT_LISTED}</p>
       <p>
         <a href={audubonCirclePageUrl(circle.code)} target="_blank" rel="noreferrer">

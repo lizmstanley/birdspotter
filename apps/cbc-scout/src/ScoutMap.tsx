@@ -9,6 +9,7 @@ import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
+import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
 import type { AreaOutlineGeometry } from '@birdspotter/cbc-manager/services/areaLink.ts';
@@ -116,6 +117,10 @@ export function ScoutMap({
   const circle = useMemo(() => (circleCenter ? countCircle(circleCenter) : null), [circleCenter]);
   const locationControl = ready?.locationControl ?? null;
   const count = useCountSession({ control: locationControl, storage, setError });
+  // A stopped count on a circle with no area mails Audubon's live leader, read once the effort can be shared.
+  const leaderCircle = count.session?.areaCode === null && count.session.stopTime !== null ? count.session.circleCode : null;
+  const circleLeaders = useCircleLeaders(leaderCircle);
+  const liveLeaders = circleLeaders?.status === 'loaded' ? circleLeaders.leaders : [];
   const isInCountArea = isCountArea(count.session, area);
   const { session, pauseOnLeave } = count;
   const settled = useSettledAreaStatus({
@@ -221,7 +226,7 @@ export function ScoutMap({
         setNotice={setNotice}
         distanceUnit={distanceUnit}
         mapLook={mapLook}
-        resultsEmail={count.session ? resultsEmailFor(count.session, savedAreas) : null}
+        resultsEmail={count.session ? resultsEmailFor(count.session, savedAreas, liveLeaders) : null}
         layout={layout}
         lists={lists}
       />

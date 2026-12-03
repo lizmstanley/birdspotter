@@ -1,4 +1,6 @@
+import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import { CBC_CIRCLE_RADIUS_MILES } from '../../services/cbcCircle.ts';
+import { circleLeadersText } from '../../services/circleLeaders.ts';
 import type { useScouting } from './useScouting.ts';
 import type { ScoutedCircleDraft } from './types.ts';
 
@@ -10,6 +12,8 @@ interface ScoutPanelProps {
 export function ScoutPanel({ scouting, onSaveScoutedCircle }: ScoutPanelProps) {
   const { target, results, error, isSearching } = scouting;
   const canSave = onSaveScoutedCircle !== undefined && target !== null && !target.isClickedOnMap;
+  // Only an Audubon circle has an Audubon page, and so leaders to read.
+  const leaders = useCircleLeaders(target?.audubonUrl ? target.code : null);
 
   function saveScoutedCircle() {
     if (!target || !onSaveScoutedCircle) return;
@@ -20,8 +24,6 @@ export function ScoutPanel({ scouting, onSaveScoutedCircle }: ScoutPanelProps) {
       center_lat: target.lat,
       center_lng: target.lng,
       radius_miles: CBC_CIRCLE_RADIUS_MILES,
-      compiler_name: target.compilerName ?? null,
-      compiler_email: target.compilerEmail ?? null,
       count_date: target.countDate ?? null,
       audubon_url: target.audubonUrl ?? null,
     });
@@ -79,6 +81,11 @@ export function ScoutPanel({ scouting, onSaveScoutedCircle }: ScoutPanelProps) {
       </div>
 
       {error && <p className="status-banner">{error}</p>}
+      {target && leaders && (
+        <p className="muted">
+          <strong>{target.code} Audubon leaders:</strong> {circleLeadersText(leaders)}
+        </p>
+      )}
 
       {results.length > 0 && (
         <table style={{ marginTop: 10 }}>

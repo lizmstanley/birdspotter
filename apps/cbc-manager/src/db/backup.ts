@@ -142,13 +142,11 @@ async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Pro
     await tx.query(
       `INSERT INTO public.saved_circles (
           code, name, state_province, center_lat, center_lng, radius_miles, is_favorite, is_active,
-          compiler_name, compiler_email, results_email, count_date, audubon_url
-       ) VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9, $10, $11, $12)
+          results_email, count_date, audubon_url
+       ) VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9, $10)
        ON CONFLICT (code) DO UPDATE SET
           name = EXCLUDED.name,
           state_province = COALESCE(EXCLUDED.state_province, public.saved_circles.state_province),
-          compiler_name = COALESCE(EXCLUDED.compiler_name, public.saved_circles.compiler_name),
-          compiler_email = COALESCE(EXCLUDED.compiler_email, public.saved_circles.compiler_email),
           results_email = COALESCE(EXCLUDED.results_email, public.saved_circles.results_email),
           count_date = COALESCE(EXCLUDED.count_date, public.saved_circles.count_date),
           audubon_url = COALESCE(EXCLUDED.audubon_url, public.saved_circles.audubon_url),
@@ -161,9 +159,8 @@ async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Pro
         Number(c.center_lng ?? -93.298),
         Number(c.radius_miles ?? CBC_CIRCLE_RADIUS_MILES),
         Boolean(c.is_active),
-        c.compiler_name ? String(c.compiler_name) : null,
-        c.compiler_email ? String(c.compiler_email) : null,
-        // An address the app would refuse to save would block Refresh from Audubon and drop the link's fallback.
+        // A backup made before compiler fields were dropped still carries them; they are ignored.
+        // An address the app would refuse to save would block Refresh from Audubon.
         c.results_email && isPlainEmail(String(c.results_email)) ? String(c.results_email).trim() : null,
         c.count_date ? String(c.count_date) : null,
         c.audubon_url ? String(c.audubon_url) : null,
