@@ -27,12 +27,13 @@ const LIST_URL = `${CIRCLES_WORKER_URL}/circles`;
 // Cache names never change once shipped. CBC Scout's service worker deletes only `cbc-scout-*` caches.
 const CACHE_NAME = 'cbc-circle-list';
 const SAVED_AT_HEADER = 'X-Saved-At';
-const REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000;
+// The worker's list is refreshed by hand about once a year, before count season.
+const REVALIDATE_AFTER_MS = 365 * 24 * 60 * 60 * 1000;
 
 let pendingRefresh: Promise<void> | null = null;
 
 /**
- * Reads the circle list from the device copy. A copy a day old is still returned at once, and a new one is
+ * Reads the circle list from the device copy. A copy a year old is still returned at once, and a new one is
  * asked for in the background, so a weak signal never holds up a search.
  * @throws AudubonCircleListError when there is no device copy and the worker cannot supply the list
  */

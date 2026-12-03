@@ -180,7 +180,7 @@ Birding core (`packages/birding-core/src/`):
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
-- `audubonCircleList.ts`: Audubon's circle list from the CBC circles worker, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag at most once a day. A failed check keeps the saved copy. It holds no leader names or emails.
+- `audubonCircleList.ts`: Audubon's circle list from the CBC circles worker, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
 - `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the worker through `audubonCirclePage.ts`. Circles only, never places.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.

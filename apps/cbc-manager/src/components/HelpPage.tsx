@@ -140,7 +140,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             circle code (e.g., <code>MNBL</code>) or name (e.g., <code>Bloomington</code>). The list
             and each circle&apos;s count date and leaders come from the CBC circles service, which reads
             Audubon&apos;s Christmas Bird Count site. The browser keeps the list and checks for a new one
-            once a day. For official compiler
+            once a year. For official compiler
             registration details, visit{' '}
             <a href="https://cbc.audubon.org/en/join" target="_blank" rel="noreferrer">
               cbc.audubon.org/en/join

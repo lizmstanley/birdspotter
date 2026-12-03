@@ -6,7 +6,7 @@ import { AudubonCircleListError } from './errors.ts';
 import { FETCH_TIMEOUT_MS } from './http.ts';
 
 const LIST_URL = `${CIRCLES_WORKER_URL}/circles`;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 
 const BLOOMINGTON = {
@@ -61,8 +61,8 @@ function mockWorker(t: TestContext, answer: () => Response | Promise<Response>):
   return sent;
 }
 
-test('a copy saved less than a day ago is used without asking the worker', async (t) => {
-  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW - DAY_MS + 1000));
+test('a copy saved less than a year ago is used without asking the worker', async (t) => {
+  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW - YEAR_MS + 1000));
   const sent = mockWorker(t, () => Response.json([BLOOMINGTON]));
 
   const circles = await loadCircleList(NOW);
@@ -76,9 +76,9 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 5; turn++) await nextTurn();
 }
 
-test('a day-old copy is returned at once and checked with its ETag; a 304 keeps it for another day', async (t) => {
+test('a year-old copy is returned at once and checked with its ETag; a 304 keeps it for another year', async (t) => {
   const entries = installCaches(t);
-  entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - DAY_MS));
+  entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - YEAR_MS));
   const sent = mockWorker(t, () => new Response(null, { status: 304 }));
 
   const circles = await loadCircleList(NOW);
@@ -90,7 +90,7 @@ test('a day-old copy is returned at once and checked with its ETag; a 304 keeps 
 });
 
 test('a copy saved in the future is checked, since the clock was wrong when it was saved', async (t) => {
-  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW + DAY_MS));
+  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW + YEAR_MS));
   const sent = mockWorker(t, () => new Response(null, { status: 304 }));
 
   await loadCircleList(NOW);
@@ -101,7 +101,7 @@ test('a copy saved in the future is checked, since the clock was wrong when it w
 
 test('a new list replaces a stale copy for the next search', async (t) => {
   const entries = installCaches(t);
-  entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * DAY_MS));
+  entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * YEAR_MS));
   mockWorker(t, () => Response.json([BLOOMINGTON], { headers: { ETag: '"new"' } }));
 
   assert.equal((await loadCircleList(NOW))[0].name, 'Old name');
@@ -114,7 +114,7 @@ test('a new list replaces a stale copy for the next search', async (t) => {
 });
 
 test('searches during one slow check share its request', async (t) => {
-  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * DAY_MS));
+  installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * YEAR_MS));
   let answer: (res: Response) => void = () => undefined;
   const answered = new Promise<Response>((resolve) => {
     answer = resolve;
@@ -136,7 +136,7 @@ for (const [why, answer] of [
 ] as const) {
   test(`a stale copy stays, to be checked again, when the worker ${why}`, async (t) => {
     const entries = installCaches(t);
-    entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * DAY_MS));
+    entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * YEAR_MS));
     const sent = mockWorker(t, answer);
 
     assert.equal((await loadCircleList(NOW))[0].name, 'Old name');
@@ -144,7 +144,7 @@ for (const [why, answer] of [
     assert.equal((await loadCircleList(NOW))[0].name, 'Old name');
     await settle();
 
-    assert.equal(entries.get(LIST_URL)?.headers.get('X-Saved-At'), String(NOW - 2 * DAY_MS));
+    assert.equal(entries.get(LIST_URL)?.headers.get('X-Saved-At'), String(NOW - 2 * YEAR_MS));
     assert.equal(sent.length, 2);
   });
 }
