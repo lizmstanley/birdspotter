@@ -1,4 +1,4 @@
-import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
+import { notableReportLabel, type EbirdHotspot, type EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
 import { EbirdCredit } from './EbirdCredit.tsx';
 import { areaLabel } from './mapText.ts';
 
@@ -10,16 +10,24 @@ interface TableProps<T> {
   readonly hasAreas: boolean;
 }
 
-export function SightingsTable({ circleCode, rows, hasAreas }: TableProps<EbirdObservation>) {
+interface SightingsTableProps extends TableProps<EbirdObservation> {
+  /** Rows are eBird's notable reports, each marked confirmed or waiting for review. */
+  readonly isNotable: boolean;
+}
+
+export function SightingsTable({ circleCode, rows, hasAreas, isNotable }: SightingsTableProps) {
   return (
     <details className="card collapsible-card">
       <summary>
-        <h2>Recent eBird Sightings Inside {circleCode} ({rows.length} species)</h2>
+        <h2>
+          {isNotable ? 'Notable' : 'Recent'} eBird Sightings Inside {circleCode} ({rows.length} species)
+        </h2>
       </summary>
       <table>
         <thead>
           <tr>
             <th>Species</th>
+            {isNotable && <th>Review</th>}
             <th>Count</th>
             {hasAreas && <th>Area</th>}
             <th>Location</th>
@@ -30,6 +38,7 @@ export function SightingsTable({ circleCode, rows, hasAreas }: TableProps<EbirdO
           {rows.map((s) => (
             <tr key={`${s.subId}-${s.speciesCode}`}>
               <td><strong>{s.comName}</strong></td>
+              {isNotable && <td>{notableReportLabel(s)}</td>}
               <td>{s.howMany ?? 'X'}</td>
               {hasAreas && <td>{areaLabel(s.area)}</td>}
               <td>{s.locName}</td>

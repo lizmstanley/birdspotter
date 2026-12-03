@@ -10,6 +10,7 @@ const EMPTY: MapKmlInput = {
   notCountedAreaCodes: [],
   hotspots: [],
   sightings: [],
+  notableSightings: [],
 };
 
 const HOTSPOT = {
@@ -62,6 +63,25 @@ test('a sighting links its checklist and shows X when eBird gave no count', () =
   assert.match(kml, /<name>Snowy Owl<\/name>/);
   assert.match(kml, /Count: X \(present\)/);
   assert.match(kml, /https:\/\/ebird.org\/checklist\/S100/);
+});
+
+test('a notable sighting sits in its own folder with its own style and its review mark', () => {
+  const kml = buildMapKml({
+    ...EMPTY,
+    sightings: [{ ...SIGHTING, speciesCode: 'amerob', comName: 'American Robin', subId: 'S200' }],
+    notableSightings: [{ ...SIGHTING, obsValid: true }],
+  });
+  assert.match(
+    kml,
+    /<Folder><name>Notable eBird Sightings<\/name><Placemark><name>Snowy Owl<\/name><description>&lt;p&gt;Notable, confirmed&lt;\/p&gt;.*?<styleUrl>#notable<\/styleUrl>/
+  );
+  assert.match(kml, /<Folder><name>Recent eBird Sightings<\/name><Placemark><name>American Robin<\/name>.*?<styleUrl>#sighting<\/styleUrl>/);
+  assert.match(kml, /<Style id="notable">/);
+});
+
+test('a notable sighting still waiting for review reads Notable', () => {
+  const kml = buildMapKml({ ...EMPTY, notableSightings: [SIGHTING] });
+  assert.match(kml, /&lt;p&gt;Notable&lt;\/p&gt;/);
 });
 
 test('the area a hotspot falls in shows only when areas are exported', () => {

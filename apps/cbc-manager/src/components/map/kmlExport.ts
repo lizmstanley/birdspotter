@@ -2,6 +2,7 @@ import {
   EBIRD_SITE_URL,
   buildCirclePolygon,
   ebirdChecklistUrl,
+  notableReportLabel,
   type EbirdHotspot,
   type EbirdObservation,
 } from '@birdspotter/birding-core/ebird.ts';
@@ -29,11 +30,13 @@ export interface MapKmlInput {
   readonly notCountedAreaCodes: readonly string[];
   readonly hotspots: readonly WithArea<EbirdHotspot>[];
   readonly sightings: readonly WithArea<EbirdObservation>[];
+  readonly notableSightings: readonly WithArea<EbirdObservation>[];
 }
 
 const CIRCLE_STYLE_ID = 'circle';
 const HOTSPOT_STYLE_ID = 'hotspot';
 const SIGHTING_STYLE_ID = 'sighting';
+const NOTABLE_STYLE_ID = 'notable';
 const PLACE_STYLE_ID = 'place';
 const EBIRD_CREDIT_HTML = `<p>Data: <a href="${EBIRD_SITE_URL}">eBird.org</a></p>`;
 
@@ -131,19 +134,28 @@ function hotspotPlacemark(h: WithArea<EbirdHotspot>, hasAreas: boolean): string 
   return placemark(h.locName, HOTSPOT_STYLE_ID, pointKml(h.lng, h.lat), description);
 }
 
-function sightingPlacemark(s: WithArea<EbirdObservation>, hasAreas: boolean): string {
-  const description =
+function sightingDescriptionHtml(s: WithArea<EbirdObservation>, hasAreas: boolean): string {
+  return (
     `<p><em>${escapeHtml(s.sciName)}</em></p>` +
     `<p>Count: ${escapeHtml(s.howMany !== undefined ? String(s.howMany) : 'X (present)')}</p>` +
     `<p>Location: ${escapeHtml(s.locName)}</p>` +
     `<p>Date: ${escapeHtml(s.obsDt)}</p>` +
     areaLineHtml(s.area, hasAreas) +
     `<p><a href="${ebirdChecklistUrl(s.subId)}">View checklist</a></p>` +
-    EBIRD_CREDIT_HTML;
-  return placemark(s.comName, SIGHTING_STYLE_ID, pointKml(s.lng, s.lat), description);
+    EBIRD_CREDIT_HTML
+  );
 }
 
-/** @returns a KML document of the given circle, areas, hotspots, and sightings, one folder per layer */
+function sightingPlacemark(s: WithArea<EbirdObservation>, hasAreas: boolean): string {
+  return placemark(s.comName, SIGHTING_STYLE_ID, pointKml(s.lng, s.lat), sightingDescriptionHtml(s, hasAreas));
+}
+
+function notableSightingPlacemark(s: WithArea<EbirdObservation>, hasAreas: boolean): string {
+  const description = `<p>${escapeHtml(notableReportLabel(s))}</p>${sightingDescriptionHtml(s, hasAreas)}`;
+  return placemark(s.comName, NOTABLE_STYLE_ID, pointKml(s.lng, s.lat), description);
+}
+
+/** @returns a KML document of the given circle, areas, hotspots, and notable and recent sightings, one folder per layer */
 export function buildMapKml(input: MapKmlInput): string {
   const hasAreas = input.areas.length > 0;
   const areas = areasKml(input.areas, input.notCountedAreaCodes);
@@ -151,6 +163,7 @@ export function buildMapKml(input: MapKmlInput): string {
     `<Style id="${CIRCLE_STYLE_ID}"><LineStyle><color>${toKmlColor('#1d4ed8', 1)}</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`,
     iconStyle(HOTSPOT_STYLE_ID, toKmlColor('#059669', 1), 'https://maps.google.com/mapfiles/kml/shapes/binoculars.png'),
     iconStyle(SIGHTING_STYLE_ID, toKmlColor('#d97706', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
+    iconStyle(NOTABLE_STYLE_ID, toKmlColor('#b91c1c', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
     iconStyle(PLACE_STYLE_ID, toKmlColor('#0f766e', 1), 'https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png'),
     ...areas.styles,
   ];
@@ -159,6 +172,7 @@ export function buildMapKml(input: MapKmlInput): string {
     areas.folder,
     folder('Places', input.places.map((p) => placemark(p.label ?? p.code, PLACE_STYLE_ID, geometryKml(p.boundary_geojson)))),
     folder('eBird Hotspots', input.hotspots.map((h) => hotspotPlacemark(h, hasAreas))),
+    folder('Notable eBird Sightings', input.notableSightings.map((s) => notableSightingPlacemark(s, hasAreas))),
     folder('Recent eBird Sightings', input.sightings.map((s) => sightingPlacemark(s, hasAreas))),
   ].join('');
   return (

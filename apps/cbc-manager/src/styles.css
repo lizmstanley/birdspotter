@@ -564,6 +564,10 @@ tbody tr:hover {
   background: var(--amber-500);
 }
 
+.marker-notable {
+  background: #b91c1c;
+}
+
 .map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -734,6 +738,11 @@ tbody tr:hover {
 .tag-sighting {
   background: var(--amber-100);
   color: #92400e;
+}
+
+.tag-notable {
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 /* ---------- Importer, Add Circle & Help ---------- */

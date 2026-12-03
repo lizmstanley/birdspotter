@@ -85,6 +85,11 @@ export function isConfirmedReport(observation: EbirdObservation): boolean {
   return observation.obsValid === true;
 }
 
+/** @returns the mark a notable report carries: confirmed by an eBird reviewer, or still waiting for review */
+export function notableReportLabel(observation: EbirdObservation): string {
+  return isConfirmedReport(observation) ? 'Notable, confirmed' : 'Notable';
+}
+
 export interface EbirdList<T> {
   readonly items: T[];
   /** When eBird sent the items, in epoch milliseconds. */

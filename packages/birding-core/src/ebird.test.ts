@@ -9,6 +9,7 @@ import {
   fetchRecentSpeciesSightingsInCircle,
   isConfirmedReport,
   isSendableEbirdKey,
+  notableReportLabel,
   recentNotableSightingsUrl,
   recentPlaceSightingsUrl,
   recentSightingsUrl,
@@ -186,6 +187,12 @@ test('a report is confirmed only when eBird marks it valid', () => {
   assert.equal(isConfirmedReport({ ...SIGHTING, obsValid: true }), true);
   assert.equal(isConfirmedReport({ ...SIGHTING, obsValid: false }), false);
   assert.equal(isConfirmedReport(SIGHTING), false);
+});
+
+test('a notable report reads confirmed only once eBird marks it valid', () => {
+  assert.equal(notableReportLabel({ ...SIGHTING, obsValid: true }), 'Notable, confirmed');
+  assert.equal(notableReportLabel({ ...SIGHTING, obsValid: false }), 'Notable');
+  assert.equal(notableReportLabel(SIGHTING), 'Notable');
 });
 
 test('a sighting with a review status comes back with it, and one with a status that is not true or false is rejected', async (t) => {

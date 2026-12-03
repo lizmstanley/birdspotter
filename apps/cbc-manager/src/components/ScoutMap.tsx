@@ -26,6 +26,7 @@ export interface ScoutMapProps {
 export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey }: ScoutMapProps) {
   const [showHotspots, setShowHotspots] = useState(true);
   const [showSightings, setShowSightings] = useState(true);
+  const [showNotableSightings, setShowNotableSightings] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
 
   const ebird = useEbirdData({ ebirdApiKey, setStatus });
@@ -33,6 +34,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
   const { target } = scouting;
   const hotspotRows = ebird.hotspots.map((h) => ({ ...h, area: null }));
   const sightingRows = ebird.sightings.map((s) => ({ ...s, area: null }));
+  const notableSightingRows = ebird.notableSightings.map((s) => ({ ...s, area: null }));
 
   const { containerRef, mapRef, markerRef, mapReady } = useMapInstance({
     centerLat: startLat,
@@ -58,8 +60,10 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
     mapReady,
     hotspots: ebird.hotspots,
     sightings: ebird.sightings,
+    notableSightings: ebird.notableSightings,
     showHotspots,
     showSightings,
+    showNotableSightings,
   });
 
   function exportKml() {
@@ -72,6 +76,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
       notCountedAreaCodes: [],
       hotspots: showHotspots ? hotspotRows : [],
       sightings: showSightings ? sightingRows : [],
+      notableSightings: showNotableSightings ? notableSightingRows : [],
     });
   }
 
@@ -125,8 +130,10 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
         <LayerLegend
           hotspotCount={ebird.hotspots.length}
           sightingCount={ebird.sightings.length}
+          notableSightingCount={ebird.notableSightings.length}
           hotspots={{ isShown: showHotspots, toggle: () => setShowHotspots((v) => !v) }}
           sightings={{ isShown: showSightings, toggle: () => setShowSightings((v) => !v) }}
+          notableSightings={{ isShown: showNotableSightings, toggle: () => setShowNotableSightings((v) => !v) }}
         />
 
         {status && <p className="status-banner">{status}</p>}
@@ -134,8 +141,11 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
         <div ref={containerRef} className="map-container" />
       </div>
 
+      {target && notableSightingRows.length > 0 && (
+        <SightingsTable circleCode={target.code} rows={notableSightingRows} hasAreas={false} isNotable />
+      )}
       {target && sightingRows.length > 0 && (
-        <SightingsTable circleCode={target.code} rows={sightingRows} hasAreas={false} />
+        <SightingsTable circleCode={target.code} rows={sightingRows} hasAreas={false} isNotable={false} />
       )}
       {target && hotspotRows.length > 0 && (
         <HotspotsTable circleCode={target.code} rows={hotspotRows} hasAreas={false} />

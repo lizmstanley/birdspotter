@@ -9,6 +9,7 @@ interface LayerToggle {
 interface LayerLegendProps {
   readonly hotspotCount: number;
   readonly sightingCount: number;
+  readonly notableSightingCount: number;
   /** The saved circle's own layers. Absent on a map that shows no saved circle. */
   readonly savedCircle?: {
     readonly areaCount: number;
@@ -17,6 +18,7 @@ interface LayerLegendProps {
   };
   readonly hotspots: LayerToggle;
   readonly sightings: LayerToggle;
+  readonly notableSightings: LayerToggle;
 }
 
 function toggleClass({ isShown }: LayerToggle): string {
@@ -26,9 +28,11 @@ function toggleClass({ isShown }: LayerToggle): string {
 export function LayerLegend({
   hotspotCount,
   sightingCount,
+  notableSightingCount,
   savedCircle,
   hotspots,
   sightings,
+  notableSightings,
 }: LayerLegendProps) {
   return (
     <div className="map-legend" role="group" aria-label="Show or hide map layers">
@@ -63,6 +67,16 @@ export function LayerLegend({
       >
         <span className="legend-icon marker-hotspot" dangerouslySetInnerHTML={{ __html: BINOCULARS_SVG }} />
         eBird Hotspot ({hotspotCount})
+      </button>
+      <button
+        type="button"
+        className={toggleClass(notableSightings)}
+        aria-pressed={notableSightings.isShown}
+        title="Show or hide notable eBird sightings, the reports eBird marks as rare or out of season"
+        onClick={notableSightings.toggle}
+      >
+        <span className="legend-icon marker-notable" dangerouslySetInnerHTML={{ __html: BIRD_SVG }} />
+        Notable Sighting ({notableSightingCount})
       </button>
       <button
         type="button"
