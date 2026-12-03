@@ -155,7 +155,6 @@ function MapTab({ circle, data, notCountedAreas, areaActions, ebirdApiKey, onOpe
       areaBoundaries={data.areaBoundaries}
       areaParticipantCounts={areaParticipantCounts}
       notCountedAreaCodes={notCountedAreas.map((a) => a.code)}
-      onCenterChange={(lat, lng) => void areaActions.changeCenter(lat, lng)}
       onSelectArea={(code, label) => onOpenArea(code, label, 'map')}
       onImportBoundaries={areaActions.importBoundaries}
       onClearBoundaries={areaActions.clearBoundaries}

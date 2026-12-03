@@ -26,3 +26,24 @@ test('saving a blank note clears it', async () => {
   await db.setAreaCounterNote(CIRCLE, '3C', ' \n ');
   assert.equal(await noteOf(db, '3C'), null);
 });
+
+test('an imported point is saved on the map without becoming an area', async () => {
+  const { db } = await circleDb();
+  const square = { type: 'Polygon', coordinates: [[[-86.6, 39.0], [-86.5, 39.0], [-86.5, 39.1], [-86.6, 39.0]]] };
+  const feeder = { type: 'Point', coordinates: [-86.55, 39.05] };
+
+  const res = await db.upsertCircleBoundaries(CIRCLE, [
+    { code: '4', name: 'Area 4', geometry: square },
+    { code: 'point:Oak Feeder', name: 'Oak Feeder', geometry: feeder },
+  ]);
+
+  assert.equal(res.saved, 2);
+  assert.deepEqual((await db.getAreas(CIRCLE)).map((a) => a.code), ['4']);
+  assert.deepEqual(
+    (await db.getCircleBoundaries(CIRCLE)).map((b) => [b.code, b.label, b.boundary_geojson]),
+    [
+      ['4', 'Area 4', square],
+      ['point:Oak Feeder', 'Oak Feeder', feeder],
+    ]
+  );
+});

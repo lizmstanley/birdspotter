@@ -38,16 +38,16 @@ export function LayerLegend({
             type="button"
             className={toggleClass(savedCircle.circle)}
             aria-pressed={savedCircle.circle.isShown}
-            title="Show or hide the 15-mile circle and its center pin. Drag the pin to move the circle's center."
+            title="Show or hide the 15-mile circle and its center pin"
             onClick={savedCircle.circle.toggle}
           >
-            <span className="legend-dot dot-center" /> Circle &amp; Center (draggable)
+            <span className="legend-dot dot-center" /> Circle &amp; Center
           </button>
           <button
             type="button"
             className={toggleClass(savedCircle.areas)}
             aria-pressed={savedCircle.areas.isShown}
-            title="Show or hide your imported area outlines"
+            title="Show or hide your imported area outlines and places"
             onClick={savedCircle.areas.toggle}
           >
             <span className="legend-dot dot-area" /> Imported Areas ({savedCircle.areaCount})

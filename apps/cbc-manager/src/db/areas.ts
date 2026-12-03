@@ -46,8 +46,8 @@ export async function upsertCircleBoundaries(
     for (const b of boundaries) {
       const fileAreaCode = b.code.trim();
       if (!fileAreaCode) continue;
-      // An outline names an existing area in any case; the outer circle is not an area.
-      const areaCode = b.isOuterCircle
+      // An outline names an existing area in any case; the outer circle and a point are not areas.
+      const areaCode = b.isOuterCircle || b.geometry.type === 'Point'
         ? fileAreaCode
         : await ensureArea(tx, circleCode, fileAreaCode, b.name || null);
       await tx.query(

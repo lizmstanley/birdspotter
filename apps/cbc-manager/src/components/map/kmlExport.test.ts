@@ -6,6 +6,7 @@ const EMPTY: MapKmlInput = {
   title: 'MNBL — Test Circle',
   circle: null,
   areas: [],
+  places: [],
   notCountedAreaCodes: [],
   hotspots: [],
   sightings: [],
@@ -120,3 +121,14 @@ test('a layer with nothing in it writes no folder', () => {
   assert.match(kml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<kml xmlns="http:\/\/www.opengis.net\/kml\/2.2">/);
 });
 
+
+test('an imported place exports as a named point in its own folder', () => {
+  const kml = buildMapKml({
+    ...EMPTY,
+    places: [{ code: 'point:Oak Feeder', label: 'Oak Feeder', boundary_geojson: { type: 'Point', coordinates: [-93.2, 44.9] } }],
+  });
+  assert.match(
+    kml,
+    /<Folder><name>Places<\/name><Placemark><name>Oak Feeder<\/name><styleUrl>#place<\/styleUrl><Point><coordinates>-93.2,44.9<\/coordinates><\/Point><\/Placemark><\/Folder>/
+  );
+});

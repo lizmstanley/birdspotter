@@ -12,6 +12,11 @@ import { isRecord } from '@birdspotter/birding-core/http.ts';
 
 export const KMZ_MAX_BYTES = 20_000_000;
 export const KMZ_MAX_UNZIPPED_BYTES = 50_000_000;
+// A point's code is its saved row key, so the prefix keeps a point named "12" from replacing area 12's outline.
+const POINT_CODE_PREFIX = 'point:';
+const CIRCLE_CENTER_MATCH_METERS = 100;
+const CIRCLE_CENTER_DESCRIPTION = 'center_pointe';
+const EARTH_RADIUS_METERS = 6_371_000;
 
 export interface GeoJsonGeometry {
   type: 'Polygon' | 'MultiPolygon' | 'LineString' | 'Point';
@@ -174,6 +179,15 @@ function buildKmlStyleLookup(doc: Document): Map<string, { fill?: string; stroke
   return styles;
 }
 
+/** Numbers repeats in file order, so importing the same file again replaces its points rather than adding copies. */
+function uniquePointCode(name: string, usedCodes: Set<string>): string {
+  const base = `${POINT_CODE_PREFIX}${name}`;
+  let code = base;
+  for (let n = 2; usedCodes.has(code); n += 1) code = `${base} (${n})`;
+  usedCodes.add(code);
+  return code;
+}
+
 export function parseKmlText(kmlText: string): ParsedAreaBoundary[] {
   const parser = new DOMParser();
   const doc = parser.parseFromString(kmlText, 'application/xml');
@@ -185,6 +199,7 @@ export function parseKmlText(kmlText: string): ParsedAreaBoundary[] {
   const styleMap = buildKmlStyleLookup(doc);
   const placemarks = Array.from(doc.getElementsByTagName('Placemark'));
   const results: ParsedAreaBoundary[] = [];
+  const usedPointCodes = new Set<string>();
 
   placemarks.forEach((pm, idx) => {
     const name = pm.getElementsByTagName('name')[0]?.textContent?.trim() ?? '';
@@ -248,7 +263,20 @@ export function parseKmlText(kmlText: string): ParsedAreaBoundary[] {
           isOuterCircle: outerCircle,
         });
       }
+      return;
     }
+
+    const pointName = name || `Point ${idx + 1}`;
+    pm.querySelectorAll('Point coordinates').forEach((el) => {
+      const positions = parseCoordinateString(el.textContent ?? '', name);
+      if (positions.length !== 1) return;
+      results.push({
+        code: uniquePointCode(pointName, usedPointCodes),
+        name: pointName,
+        description,
+        geometry: { type: 'Point', coordinates: positions[0] },
+      });
+    });
   });
 
   return results;
@@ -375,8 +403,31 @@ export function computeCollectionCenter(boundaries: ParsedAreaBoundary[]): [numb
   }
 
   for (const b of boundaries) {
-    visit(b.geometry.coordinates);
+    if (b.geometry.type !== 'Point') visit(b.geometry.coordinates);
   }
   if (!Number.isFinite(minLng)) return null;
   return [Number(((minLng + maxLng) / 2).toFixed(5)), Number(((minLat + maxLat) / 2).toFixed(5))];
+}
+
+function metersBetween([lngA, latA]: readonly [number, number], [lngB, latB]: readonly [number, number]): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const x = toRadians(lngB - lngA) * Math.cos(toRadians((latA + latB) / 2));
+  const y = toRadians(latB - latA);
+  return EARTH_RADIUS_METERS * Math.hypot(x, y);
+}
+
+/**
+ * The map already pins the circle center, so a file's own center point would draw a second pin there.
+ * @param center the circle center as `[lng, lat]`
+ * @returns the boundaries without points marked `Center_Pointe` or within `CIRCLE_CENTER_MATCH_METERS` of the center
+ */
+export function withoutCircleCenterPoints(
+  boundaries: readonly ParsedAreaBoundary[],
+  center: readonly [number, number]
+): ParsedAreaBoundary[] {
+  return boundaries.filter(({ geometry, description }) => {
+    if (geometry.type !== 'Point') return true;
+    if (description.trim().toLowerCase() === CIRCLE_CENTER_DESCRIPTION) return false;
+    return metersBetween(geometry.coordinates as [number, number], center) > CIRCLE_CENTER_MATCH_METERS;
+  });
 }

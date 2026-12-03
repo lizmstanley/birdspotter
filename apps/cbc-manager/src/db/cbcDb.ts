@@ -93,10 +93,6 @@ export class CbcDb {
     return circles.removeFavoriteCircle(this.db, code);
   }
 
-  updateActiveCircleCenter(code: string, lat: number, lng: number): Promise<void> {
-    return circles.updateActiveCircleCenter(this.db, code, lat, lng);
-  }
-
   renameCircle(code: string, newName: string): Promise<void> {
     return circles.renameCircle(this.db, code, newName);
   }

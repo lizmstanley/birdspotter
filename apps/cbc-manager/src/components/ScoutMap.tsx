@@ -68,6 +68,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
       title: `${target.code} — ${target.name}`,
       circle: { lat: target.lat, lng: target.lng, radiusMiles: CBC_CIRCLE_RADIUS_MILES },
       areas: [],
+      places: [],
       notCountedAreaCodes: [],
       hotspots: showHotspots ? hotspotRows : [],
       sightings: showSightings ? sightingRows : [],
@@ -92,7 +93,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
               </>
             ) : (
               <>
-                <h2>eBird Scout</h2>
+                <h2>Circle Scout</h2>
                 <p className="muted">Click the map to place a 15-mile circle, or search for a circle, town, or coordinates above.</p>
               </>
             )}
