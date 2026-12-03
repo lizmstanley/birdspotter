@@ -158,6 +158,11 @@ export function NearbyPanel({
             onSearchChange={setSearch}
           />
         )}
+        {data.refreshSightings && (
+          <button type="button" onClick={data.refreshSightings} disabled={data.isLoading}>
+            Refresh sightings
+          </button>
+        )}
       </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
       {origin && (

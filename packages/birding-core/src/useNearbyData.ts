@@ -33,6 +33,13 @@ interface SightingsRequest extends ListRequest {
   readonly closerLook: CloserLook | null;
 }
 
+/** One fetch of the sightings. */
+interface SightingsFetch {
+  readonly count: number;
+  /** The person asked for the latest sightings, so this fetch skips every saved copy. */
+  readonly skipsSavedCopy: boolean;
+}
+
 interface Sightings {
   readonly regular: readonly EbirdObservation[];
   readonly notable: readonly EbirdObservation[];
@@ -54,6 +61,8 @@ export interface NearbyData extends Sightings {
   readonly hotspotsFetchedAt: number | null;
   /** Null while there is no search. A new function each time the sightings are due again. */
   readonly fetchSpeciesPlaces: SpeciesPlacesFetcher | null;
+  /** Asks eBird for the sightings at once, past any saved copy; null while there is no search. */
+  readonly refreshSightings: (() => void) | null;
 }
 
 interface Fetched<Data> {
@@ -71,6 +80,7 @@ interface Loaded<Request, Data> extends FetchOutcome {
 const NO_OUTCOME: FetchOutcome = { error: null, keyProblem: null, hasNoSignal: false };
 const NO_SIGHTINGS: Sightings = { regular: [], notable: [] };
 const NO_HOTSPOTS: readonly EbirdHotspot[] = [];
+const FIRST_SIGHTINGS_FETCH: SightingsFetch = { count: 0, skipsSavedCopy: false };
 
 /**
  * Fetches the eBird data for the Nearby and Suggestions lists, nothing while the key is empty. Regular and notable sightings are fetched together, and again at each
@@ -80,7 +90,8 @@ const NO_HOTSPOTS: readonly EbirdHotspot[] = [];
  * @param pinnedQuery the search the app holds in place, or null to search around the person
  * @param searchRadiusMiles how far around the person to search when nothing is pinned
  * @param refreshMs both the sightings refresh interval and their saved-copy age limit. A copy just short of this age
- *   when the list loads is replaced at the next refresh, so the sightings shown are never twice this old.
+ *   when the list loads is replaced at the next refresh, so the sightings shown are never twice this old. A refresh
+ *   the person asks for skips the saved copies.
  * @param closerLook a smaller search whose reports, and those of each hotspot inside it, replace the regular sightings
  *   species by species; null for none
  */
@@ -94,7 +105,7 @@ export function useNearbyData(
   closerLook: CloserLook | null
 ): NearbyData {
   const [query, setQuery] = useState<NearbyQuery | null>(null);
-  const [sightingsFetchCount, setSightingsFetchCount] = useState(0);
+  const [sightingsFetch, setSightingsFetch] = useState(FIRST_SIGHTINGS_FETCH);
   const [hotspotsFetchCount, setHotspotsFetchCount] = useState(0);
   const [sightings, setSightings] = useState<Loaded<SightingsRequest, Sightings> | null>(null);
   const [hotspots, setHotspots] = useState<Loaded<ListRequest, readonly EbirdHotspot[]> | null>(null);
@@ -120,33 +131,16 @@ export function useNearbyData(
     return loadInto(setHotspots, request, fetched, NO_HOTSPOTS);
   }, [apiKey, hasQuery, lng, lat, radiusMiles, hotspotsFetchCount]);
 
+  const { count: sightingsFetchCount, skipsSavedCopy } = sightingsFetch;
+  const sightingsMaxAgeMs = skipsSavedCopy ? 0 : refreshMs;
   useEffect(() => {
     if (!hasQuery) return;
-    const request = {
-      query: { center: [lng, lat] as const, radiusMiles },
-      backDays,
-      closerLook,
-      fetchCount: sightingsFetchCount,
-    };
+    const searched = { center: [lng, lat] as const, radiusMiles };
+    const request = { query: searched, backDays, closerLook, fetchCount: sightingsFetchCount };
     const placeIds = insideHotspotIds === '' ? [] : insideHotspotIds.split(',');
-    const fetched = Promise.all([
-      fetchRecentSightingsInCircle(apiKey, lat, lng, radiusMiles, backDays, refreshMs),
-      fetchRecentNotableSightingsInCircle(apiKey, lat, lng, radiusMiles, backDays, refreshMs),
-      fetchCloserLook(apiKey, closerLook, placeIds, backDays, refreshMs),
-    ]).then(([regular, notable, closeLists]) => {
-      const lists = [regular, notable, ...closeLists];
-      const close = closeLists.flatMap((list) => list.items);
-      return {
-        data: {
-          regular: closerLook ? withNewestInside(regular.items, close, closerLook.isInside) : regular.items,
-          notable: notable.items,
-        },
-        fetchedAt: Math.min(...lists.map((list) => list.fetchedAt)),
-        hasNoSignal: lists.some((list) => list.isNoSignalCopy),
-      };
-    });
+    const fetched = fetchSightings(apiKey, searched, backDays, closerLook, placeIds, sightingsMaxAgeMs);
     return loadInto(setSightings, request, fetched, NO_SIGHTINGS);
-  }, [apiKey, hasQuery, lng, lat, radiusMiles, backDays, sightingsFetchCount, refreshMs, closerLook, insideHotspotIds]);
+  }, [apiKey, hasQuery, lng, lat, radiusMiles, backDays, sightingsFetchCount, sightingsMaxAgeMs, closerLook, insideHotspotIds]);
 
   const fetchSpeciesPlaces = useCallback(
     (speciesCode: string) =>
@@ -155,13 +149,17 @@ export function useNearbyData(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [apiKey, lat, lng, radiusMiles, backDays, refreshMs, sightingsFetchCount]
   );
+  const fetchSightingsAgain = useCallback(() => setSightingsFetch(nextSightingsFetch(false)), []);
+  const refreshSightings = useCallback(() => setSightingsFetch(nextSightingsFetch(true)), []);
+  const fetchHotspotsAgain = useCallback(() => setHotspotsFetchCount((count) => count + 1), []);
 
   const sightingsOutcome = sightings ?? NO_OUTCOME;
   const hotspotsOutcome = hotspots ?? NO_OUTCOME;
   const sightingsDelay = sightingsDelayMs(sightingsOutcome, refreshMs);
   const hotspotsDelay = hotspotsDelayMs(hotspotsOutcome, refreshMs);
-  useFetchAgainWhileShown(sightings, sightingsDelay, setSightingsFetchCount);
-  useFetchAgainWhileShown(hotspots, hotspotsDelay, setHotspotsFetchCount);
+  // No timer while a newer fetch is out, so a timed fetch never cancels a refresh the person asked for.
+  useFetchAgainWhileShown(settledOnly(sightings, sightingsFetchCount), sightingsDelay, fetchSightingsAgain);
+  useFetchAgainWhileShown(settledOnly(hotspots, hotspotsFetchCount), hotspotsDelay, fetchHotspotsAgain);
 
   const isSightingsLoaded =
     isLoadedFor(sightings?.request ?? null, query, sightingsFetchCount) &&
@@ -178,6 +176,50 @@ export function useNearbyData(
     sightingsFetchedAt: sightings?.fetchedAt ?? null,
     hotspotsFetchedAt: hotspots?.fetchedAt ?? null,
     fetchSpeciesPlaces: hasQuery ? fetchSpeciesPlaces : null,
+    refreshSightings: hasQuery ? refreshSightings : null,
+  };
+}
+
+/** The data loaded for the latest fetch count, or null while that fetch is still out. */
+function settledOnly<Loaded extends { readonly request: ListRequest }>(
+  loaded: Loaded | null,
+  fetchCount: number
+): Loaded | null {
+  return loaded?.request.fetchCount === fetchCount ? loaded : null;
+}
+
+function nextSightingsFetch(skipsSavedCopy: boolean): (last: SightingsFetch) => SightingsFetch {
+  return (last) => ({ count: last.count + 1, skipsSavedCopy });
+}
+
+/**
+ * Regular and notable sightings together, with the closer look's reports in place of the regular ones species by
+ * species.
+ * @param maxAgeMs the saved-copy age limit for every list; 0 to ask eBird for each
+ */
+export async function fetchSightings(
+  apiKey: string,
+  query: NearbyQuery,
+  backDays: number,
+  closerLook: CloserLook | null,
+  placeIds: readonly string[],
+  maxAgeMs: number
+): Promise<Fetched<Sightings>> {
+  const [lng, lat] = query.center;
+  const [regular, notable, closeLists] = await Promise.all([
+    fetchRecentSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs),
+    fetchRecentNotableSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs),
+    fetchCloserLook(apiKey, closerLook, placeIds, backDays, maxAgeMs),
+  ]);
+  const lists = [regular, notable, ...closeLists];
+  const close = closeLists.flatMap((list) => list.items);
+  return {
+    data: {
+      regular: closerLook ? withNewestInside(regular.items, close, closerLook.isInside) : regular.items,
+      notable: notable.items,
+    },
+    fetchedAt: Math.min(...lists.map((list) => list.fetchedAt)),
+    hasNoSignal: lists.some((list) => list.isNoSignalCopy),
   };
 }
 
@@ -255,15 +297,16 @@ function loadInto<Request, Data>(
 }
 
 /**
- * Counts up a while after each load, or once the data loaded reaches eBird's cache limit, or when the page is next
+ * Fetches again a while after each load, or once the data loaded reaches eBird's cache limit, or when the page is next
  * shown if it was hidden then. A phone can pause timers while the page is hidden, so the visibility check covers a
  * timer that never fired.
- * @param delayMs how long after the load to count up; null to wait for a new load or the cache limit
+ * @param delayMs how long after the load to fetch again; null to wait for a new load or the cache limit
+ * @param fetchAgain the same function on every render, so each render does not restart the timer
  */
 function useFetchAgainWhileShown(
   loaded: { readonly request: object; readonly fetchedAt: number | null } | null,
   delayMs: number | null,
-  setFetchCount: Dispatch<SetStateAction<number>>
+  fetchAgain: () => void
 ): void {
   const loadedRequest = loaded?.request ?? null;
   const fetchedAt = loaded?.fetchedAt ?? null;
@@ -272,7 +315,7 @@ function useFetchAgainWhileShown(
     const dueAt = fetchAgainAt(Date.now(), delayMs, fetchedAt);
     if (dueAt === null) return;
     const fetchAgainIfDue = (): void => {
-      if (document.visibilityState === 'visible' && Date.now() >= dueAt) setFetchCount((count) => count + 1);
+      if (document.visibilityState === 'visible' && Date.now() >= dueAt) fetchAgain();
     };
     const timer = setTimeout(fetchAgainIfDue, Math.max(0, dueAt - Date.now()));
     document.addEventListener('visibilitychange', fetchAgainIfDue);
@@ -280,7 +323,7 @@ function useFetchAgainWhileShown(
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', fetchAgainIfDue);
     };
-  }, [loadedRequest, fetchedAt, delayMs, setFetchCount]);
+  }, [loadedRequest, fetchedAt, delayMs, fetchAgain]);
 }
 
 function isSameQuery(a: NearbyQuery | null, b: NearbyQuery | null): boolean {

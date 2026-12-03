@@ -30,7 +30,8 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
         <strong>Notable, confirmed</strong>. Each sighting says how long ago it was reported and links to its eBird checklist. To
         find one bird, tap the magnifying glass next to the days and type part of its name, such as &quot;nuth&quot;
         or &quot;coopers&quot;. Case, spaces, and punctuation don&apos;t matter. The lists then show only the species
-        that match, and the search shows above them. Tap <strong>Clear search</strong> to see every sighting again.
+        that match, and the search shows above them. Tap <strong>Clear search</strong> to see every sighting again. Tap <strong>Refresh sightings</strong> to ask
+        eBird for the latest sightings now instead of waiting for the next check. Hotspots don&apos;t refresh.
       </p>
       <p>
         A sighting shows the species&apos; latest report. Tap its name to open that checklist. Tap the place and time
