@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hotspotClickHtml, hotspotHoverHtml, sightingHtml } from './popupHtml.ts';
+import { hotspotClickHtml, hotspotHoverHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
 import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
 
 const hotspot = {
@@ -50,4 +50,12 @@ test('a sighting with no count reads as present and the checklist id is URL-enco
 
 test('a sighting with a count shows the number', () => {
   assert.match(sightingHtml({ ...sighting, howMany: 2 }), /Count: <strong>2<\/strong>/);
+});
+
+test('a notable sighting popup carries its review mark instead of Recent Sighting', () => {
+  const confirmed = notableSightingHtml({ ...sighting, obsValid: true });
+  assert.match(confirmed, /class="tooltip-tag tag-notable">Notable, confirmed</);
+  assert.doesNotMatch(confirmed, /Recent Sighting/);
+  assert.match(notableSightingHtml(sighting), /class="tooltip-tag tag-notable">Notable</);
+  assert.match(sightingHtml(sighting), /class="tooltip-tag tag-sighting">Recent Sighting</);
 });

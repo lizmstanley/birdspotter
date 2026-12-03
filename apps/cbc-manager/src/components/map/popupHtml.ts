@@ -1,4 +1,10 @@
-import { EBIRD_SITE_URL, ebirdChecklistUrl, type EbirdHotspot, type EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
+import {
+  EBIRD_SITE_URL,
+  ebirdChecklistUrl,
+  notableReportLabel,
+  type EbirdHotspot,
+  type EbirdObservation,
+} from '@birdspotter/birding-core/ebird.ts';
 import { escapeHtml } from './mapText.ts';
 
 const EBIRD_SOURCE_TEXT_HTML = '<div class="tooltip-source">Data: eBird.org</div>';
@@ -22,10 +28,10 @@ export function hotspotClickHtml(h: EbirdHotspot): string {
         </div>`;
 }
 
-export function sightingHtml(s: EbirdObservation): string {
+function observationHtml(tagClass: string, tagText: string, s: EbirdObservation): string {
   const countText = s.howMany !== undefined ? String(s.howMany) : 'X (present)';
   return `<div class="map-tooltip">
-        <div class="tooltip-tag tag-sighting">Recent Sighting</div>
+        <div class="tooltip-tag ${tagClass}">${escapeHtml(tagText)}</div>
         <strong>${escapeHtml(s.comName)}</strong> <em>(${escapeHtml(s.sciName)})</em>
         <div>Count: <strong>${escapeHtml(countText)}</strong></div>
         <div>Location: ${escapeHtml(s.locName)}</div>
@@ -33,4 +39,12 @@ export function sightingHtml(s: EbirdObservation): string {
         <div><a href="${ebirdChecklistUrl(s.subId)}" target="_blank" rel="noreferrer">View Checklist &rarr;</a></div>
         ${EBIRD_SOURCE_LINK_HTML}
       </div>`;
+}
+
+export function sightingHtml(s: EbirdObservation): string {
+  return observationHtml('tag-sighting', 'Recent Sighting', s);
+}
+
+export function notableSightingHtml(s: EbirdObservation): string {
+  return observationHtml('tag-notable', notableReportLabel(s), s);
 }

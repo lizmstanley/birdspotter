@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   ebirdChecklistUrl,
-  isConfirmedReport,
+  notableReportLabel,
   type EbirdHotspot,
   type EbirdObservation,
 } from './ebird.ts';
@@ -31,7 +31,7 @@ export function SightingRow({ row, isNotable, now, distanceUnit, places }: Sight
       <div className="birding-nearby-place">
         <a className="birding-nearby-checklist" href={ebirdChecklistUrl(subId)} target="_blank" rel="noreferrer">
           {isNotable && (
-            <span className="birding-nearby-notable">{isConfirmedReport(row.item) ? 'Notable, confirmed' : 'Notable'}</span>
+            <span className="birding-nearby-notable">{notableReportLabel(row.item)}</span>
           )}
           <strong>{comName}</strong> <span className="birding-nearby-count">{howMany ?? 'X'}</span>
         </a>

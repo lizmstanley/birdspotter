@@ -2,12 +2,19 @@ import * as maplibregl from 'maplibre-gl';
 import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
 import { areaDisplayName } from './mapText.ts';
 import { BINOCULARS_SVG, BIRD_SVG } from './mapIcons.ts';
-import { hotspotClickHtml, hotspotHoverHtml, sightingHtml } from './popupHtml.ts';
+import { hotspotClickHtml, hotspotHoverHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
 
-function createIconMarkerElement(kind: 'hotspot' | 'sighting', title: string): HTMLDivElement {
+const MARKER_LOOKS = {
+  hotspot: { className: 'marker-hotspot', svg: BINOCULARS_SVG },
+  sighting: { className: 'marker-sighting', svg: BIRD_SVG },
+  notable: { className: 'marker-notable', svg: BIRD_SVG },
+} as const;
+
+function createIconMarkerElement(kind: keyof typeof MARKER_LOOKS, title: string): HTMLDivElement {
+  const look = MARKER_LOOKS[kind];
   const el = document.createElement('div');
-  el.className = `map-icon-marker ${kind === 'hotspot' ? 'marker-hotspot' : 'marker-sighting'}`;
-  el.innerHTML = kind === 'hotspot' ? BINOCULARS_SVG : BIRD_SVG;
+  el.className = `map-icon-marker ${look.className}`;
+  el.innerHTML = look.svg;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', title);
   return el;
@@ -46,6 +53,12 @@ export function addHotspotMarker(map: maplibregl.Map, h: EbirdHotspot): maplibre
 export function addSightingMarker(map: maplibregl.Map, s: EbirdObservation): maplibregl.Marker {
   const el = createIconMarkerElement('sighting', `Sighting: ${s.comName}`);
   const html = sightingHtml(s);
+  return addIconMarker(map, el, s, html, html);
+}
+
+export function addNotableSightingMarker(map: maplibregl.Map, s: EbirdObservation): maplibregl.Marker {
+  const el = createIconMarkerElement('notable', `Notable sighting: ${s.comName}`);
+  const html = notableSightingHtml(s);
   return addIconMarker(map, el, s, html, html);
 }
 

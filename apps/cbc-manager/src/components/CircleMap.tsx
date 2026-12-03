@@ -53,6 +53,7 @@ export function CircleMap({
   const [showAreas, setShowAreas] = useState(true);
   const [showHotspots, setShowHotspots] = useState(true);
   const [showSightings, setShowSightings] = useState(true);
+  const [showNotableSightings, setShowNotableSightings] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
 
   const ebird = useEbirdData({ ebirdApiKey, setStatus });
@@ -73,6 +74,10 @@ export function CircleMap({
     () => ebird.sightings.map((s) => ({ ...s, area: findAreaAt(areaOutlines, s.lng, s.lat) })),
     [ebird.sightings, areaOutlines]
   );
+  const notableSightingRows = useMemo(
+    () => ebird.notableSightings.map((s) => ({ ...s, area: findAreaAt(areaOutlines, s.lng, s.lat) })),
+    [ebird.notableSightings, areaOutlines]
+  );
 
   function exportKml() {
     downloadMapKml(activeCode, {
@@ -83,6 +88,7 @@ export function CircleMap({
       notCountedAreaCodes,
       hotspots: showHotspots ? hotspotRows : [],
       sightings: showSightings ? sightingRows : [],
+      notableSightings: showNotableSightings ? notableSightingRows : [],
     });
   }
 
@@ -119,8 +125,10 @@ export function CircleMap({
     mapReady,
     hotspots: ebird.hotspots,
     sightings: ebird.sightings,
+    notableSightings: ebird.notableSightings,
     showHotspots,
     showSightings,
+    showNotableSightings,
   });
 
   return (
@@ -177,6 +185,7 @@ export function CircleMap({
         <LayerLegend
           hotspotCount={ebird.hotspots.length}
           sightingCount={ebird.sightings.length}
+          notableSightingCount={ebird.notableSightings.length}
           savedCircle={{
             areaCount: outlines.length,
             circle: { isShown: showCircleOverlay, toggle: () => setShowCircleOverlay((v) => !v) },
@@ -184,6 +193,7 @@ export function CircleMap({
           }}
           hotspots={{ isShown: showHotspots, toggle: () => setShowHotspots((v) => !v) }}
           sightings={{ isShown: showSightings, toggle: () => setShowSightings((v) => !v) }}
+          notableSightings={{ isShown: showNotableSightings, toggle: () => setShowNotableSightings((v) => !v) }}
         />
 
         {status && <p className="status-banner">{status}</p>}
@@ -191,8 +201,11 @@ export function CircleMap({
         <div ref={containerRef} className="map-container" />
       </div>
 
+      {notableSightingRows.length > 0 && (
+        <SightingsTable circleCode={activeCode} rows={notableSightingRows} hasAreas={hasAreas} isNotable />
+      )}
       {sightingRows.length > 0 && (
-        <SightingsTable circleCode={activeCode} rows={sightingRows} hasAreas={hasAreas} />
+        <SightingsTable circleCode={activeCode} rows={sightingRows} hasAreas={hasAreas} isNotable={false} />
       )}
       {hotspotRows.length > 0 && (
         <HotspotsTable circleCode={activeCode} rows={hotspotRows} hasAreas={hasAreas} />
