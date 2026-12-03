@@ -197,12 +197,41 @@ body,
   text-align: start;
 }
 
+.scout-scanner[open] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+}
+
 .scout-scanner video {
   display: block;
+  flex: 1;
   width: 100%;
-  max-height: 30dvh;
+  min-height: 0;
   object-fit: cover;
   background: #000;
+}
+
+.scout-scanner-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--birding-space-2);
+  padding: var(--birding-space-3) var(--birding-space-4) var(--birding-space-5);
+  background: var(--birding-surface);
+}
+
+.scout-scanner-controls p {
+  margin: 0;
 }
 
 .scout-scanner video[hidden] {
