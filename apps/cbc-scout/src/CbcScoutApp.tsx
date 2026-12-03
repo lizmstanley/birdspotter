@@ -25,6 +25,8 @@ import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest
 import type { AreaStartup } from './areaStartup.ts';
 import { COUNT_DAY_COPY_BACK_DAYS } from './countDayCopy.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
+import { EffortIntro } from './EffortIntro.tsx';
+import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
 import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
 import { CBC_SCOUT } from './scoutIdentity.ts';
@@ -233,7 +235,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         onLocationControl={setLocationControl}
         storage={storage}
         isEdgeCueOn={settings.isEdgeCueOn}
-        isRouteShown={settings.isRouteShown}
+        isEffortTrackingOn={settings.isEffortTrackingOn}
+        isRouteShown={settings.isEffortTrackingOn && settings.isRouteShown}
         isLocationShown={settings.isLocationShown}
         setError={setError}
         setNotice={setNotice}
@@ -243,6 +246,12 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         onLayoutChange={setLayout}
         lists={lists}
       />
+      {!screen && settings.isEffortTrackingOn && !settings.isEffortIntroSeen && (
+        <EffortIntro
+          onKeep={() => changeSettings({ ...settings, isEffortIntroSeen: true })}
+          onTurnOff={() => changeSettings({ ...settings, isEffortIntroSeen: true, isEffortTrackingOn: false })}
+        />
+      )}
       {screen && (
         <BirdingScreen
           screen={screen}
@@ -280,6 +289,10 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               <EdgeCueSetting
                 isOn={settings.isEdgeCueOn}
                 onChange={(isEdgeCueOn) => changeSettings({ ...settings, isEdgeCueOn })}
+              />
+              <EffortTrackingSetting
+                isOn={settings.isEffortTrackingOn}
+                onChange={(isEffortTrackingOn) => changeSettings({ ...settings, isEffortTrackingOn })}
               />
               <MapShowSettings
                 isRouteShown={settings.isRouteShown}

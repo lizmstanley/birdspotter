@@ -36,6 +36,8 @@ const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car:
 const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area' };
 
 interface SessionPanelProps {
+  /** Off leaves only the lists, with no count bar or details. */
+  readonly isEffortTrackingOn: boolean;
   readonly session: CountSession | null;
   readonly stretches: readonly Stretch[];
   readonly isScreenLockable: boolean;
@@ -521,6 +523,10 @@ function NoCount({ onStart, onSaveTyped, distanceUnit }: NoCountProps) {
         </button>
       </div>
       <p>
+        <strong className="scout-experimental">Experimental</strong> Keep a backup too, such as an eBird checklist
+        with tracking on or notes on paper.
+      </p>
+      <p>
         <strong>Start count</strong> records your party's hours and {unitName} by vehicle and by foot while CBC Scout
         is open. <strong>Type in effort</strong> takes them by hand, such as from your eBird checklists, and records
         nothing.
@@ -553,14 +559,14 @@ function countParts(props: SessionPanelProps, now: number, details: DetailsView)
  * whatever the count's state, so their tab and scroll survive starting, stopping, and opening the details.
  */
 export function SessionPanel(props: SessionPanelProps) {
-  const { session, layout, lists } = props;
-  const now = useClock(session !== null && session.stopTime === null);
+  const { isEffortTrackingOn, session, layout, lists } = props;
+  const now = useClock(isEffortTrackingOn && session !== null && session.stopTime === null);
   const detailsId = useId();
   const [openDetailsKey, setOpenDetailsKey] = useState<string | null>(null);
   const detailsKey = countDetailsKey(session);
-  const isOpen = detailsKey !== null && detailsKey === openDetailsKey;
+  const isOpen = isEffortTrackingOn && detailsKey !== null && detailsKey === openDetailsKey;
   const details: DetailsView = { id: detailsId, isOpen, onToggle: () => setOpenDetailsKey(isOpen ? null : detailsKey) };
-  const parts = countParts(props, now, details);
+  const parts = isEffortTrackingOn ? countParts(props, now, details) : { bar: null, details: null };
   return (
     <>
       {parts.bar}

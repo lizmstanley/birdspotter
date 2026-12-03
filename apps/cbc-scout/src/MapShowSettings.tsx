@@ -12,7 +12,7 @@ const SHOW = 'show';
 const HIDE = 'hide';
 const ROUTE_HELP =
   'Hiding it saves battery. Your count still records its hours and distance, and the whole route shows again ' +
-  'when you pick Show.';
+  'when you pick Show. The route shows only while effort tracking is on.';
 const LOCATION_HELP =
   'Hiding it saves battery. The dot goes away, the map stops moving to follow you, and the location button shows ' +
   'only while location is off or lost. ' +

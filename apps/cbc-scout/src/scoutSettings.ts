@@ -9,12 +9,22 @@ export interface ScoutSettings extends BirdingSettings {
   readonly isRouteShown: boolean;
   /** Show the location dot, its accuracy circle, and the location button, and keep the map on the counter. */
   readonly isLocationShown: boolean;
+  /** Show the count bar, which records and shares the party's effort. Off pauses a running count. */
+  readonly isEffortTrackingOn: boolean;
+  /** The counter has read that effort tracking is experimental. */
+  readonly isEffortIntroSeen: boolean;
 }
 
 type ScoutOwnSettings = Omit<ScoutSettings, keyof BirdingSettings>;
 
-/** All on, so a counter who never opens Settings gets the cue and the full map. */
-const DEFAULT_SCOUT_SETTINGS: ScoutOwnSettings = { isEdgeCueOn: true, isRouteShown: true, isLocationShown: true };
+/** On, so a counter who never opens Settings gets the cue, the full map, and effort tracking, after its intro. */
+const DEFAULT_SCOUT_SETTINGS: ScoutOwnSettings = {
+  isEdgeCueOn: true,
+  isRouteShown: true,
+  isLocationShown: true,
+  isEffortTrackingOn: true,
+  isEffortIntroSeen: false,
+};
 
 function readSaved(storage: KeyValueStorage | null, storageKey: string): Readonly<Record<string, unknown>> {
   try {
@@ -46,5 +56,7 @@ export function readScoutSettings(
     isEdgeCueOn: readFlag(saved, 'isEdgeCueOn'),
     isRouteShown: readFlag(saved, 'isRouteShown'),
     isLocationShown: readFlag(saved, 'isLocationShown'),
+    isEffortTrackingOn: readFlag(saved, 'isEffortTrackingOn'),
+    isEffortIntroSeen: readFlag(saved, 'isEffortIntroSeen'),
   };
 }
