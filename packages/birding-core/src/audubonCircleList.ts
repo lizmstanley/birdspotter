@@ -1,6 +1,6 @@
 /**
  * Audubon's list of count circles, read from the CBC circles worker and kept on the device.
- * The worker reads https://cbc.audubon.org once a day; the list holds no leader names or emails.
+ * The worker's copy of https://cbc.audubon.org's list is refreshed by hand; the list holds no leader names or emails.
  */
 import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonCircleListError } from './errors.ts';
