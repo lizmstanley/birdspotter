@@ -1,6 +1,6 @@
 import type { Party } from '../db/pgliteDb';
 import { describeError } from '../services/describeError';
-import type { ParsedAreaBoundary } from '../services/kmlParser';
+import { withoutCircleCenterPoints, type ParsedAreaBoundary } from '../services/kmlParser';
 import { companionsToAdd, companionsToReassign, type CompanionOffer } from '../services/seasonDetails';
 import { failuresToError, type ActionContext } from './actionContext';
 
@@ -71,20 +71,12 @@ export function useAreaActions(
     });
   }
 
-  async function changeCenter(lat: number, lng: number) {
-    if (!activeCircle) return;
-    await attempt(async () => {
-      await db.updateActiveCircleCenter(activeCircle.code, lat, lng);
-      await reload();
-      flash(`Saved ${activeCircle.code} center: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-    });
-  }
-
   async function importBoundaries(boundaries: ParsedAreaBoundary[]) {
     if (!activeCircle) return { saved: 0 };
-    const res = await db.upsertCircleBoundaries(activeCircle.code, boundaries);
+    const center: [number, number] = [activeCircle.center_lng, activeCircle.center_lat];
+    const res = await db.upsertCircleBoundaries(activeCircle.code, withoutCircleCenterPoints(boundaries, center));
     await reload();
-    flash(`Saved ${res.saved} KML/KMZ area boundaries for ${activeCircle.code}.`);
+    flash(`Saved ${res.saved} KML/KMZ area boundaries and places for ${activeCircle.code}.`);
     return res;
   }
 
@@ -93,7 +85,7 @@ export function useAreaActions(
     const code = activeCircle.code;
     confirm({
       title: `Clear Map Boundaries for ${code}?`,
-      message: `This will remove all ${boundaryCount} imported KML / KMZ polygons from ${code}'s map. Your participant roster and assignments will be kept.`,
+      message: `This will remove all ${boundaryCount} imported KML / KMZ outlines and places from ${code}'s map. Your participant roster and assignments will be kept.`,
       confirmLabel: 'Clear Map Boundaries',
       showBackupPrompt: true,
       onConfirm: () =>
@@ -204,7 +196,6 @@ export function useAreaActions(
     reassign,
     addArea,
     setAreaLeader,
-    changeCenter,
     importBoundaries,
     clearBoundaries,
     toggleResultsReceived,

@@ -3,7 +3,8 @@ import { parseBoundaryFile, type ParsedAreaBoundary } from '../../services/kmlPa
 
 interface AreaImportBarProps {
   readonly activeCode: string;
-  readonly areaCount: number;
+  /** Saved outlines and places together */
+  readonly importCount: number;
   readonly setStatus: (message: string | null) => void;
   readonly onImportBoundaries?: (boundaries: ParsedAreaBoundary[]) => Promise<{ saved: number }>;
   readonly onClearBoundaries?: () => Promise<void>;
@@ -11,7 +12,7 @@ interface AreaImportBarProps {
 
 export function AreaImportBar({
   activeCode,
-  areaCount,
+  importCount,
   setStatus,
   onImportBoundaries,
   onClearBoundaries,
@@ -25,13 +26,13 @@ export function AreaImportBar({
     try {
       const parsed = await parseBoundaryFile(file);
       if (parsed.length === 0) {
-        setStatus('No polygons or lines found in that file.');
+        setStatus('No polygons, lines, or points found in that file.');
         return;
       }
       if (!onImportBoundaries) return;
       const res = await onImportBoundaries(parsed);
       setStatus(
-        `Imported ${res.saved} area boundaries for ${activeCode} from ${file.name}. Hover any area to highlight it, or click to view its assigned counters.`
+        `Imported ${res.saved} area boundaries and places for ${activeCode} from ${file.name}. Hover any area to highlight it, or click to view its assigned counters.`
       );
     } catch (err) {
       setStatus(`KML/KMZ import error: ${err instanceof Error ? err.message : String(err)}`);
@@ -57,13 +58,13 @@ export function AreaImportBar({
       >
         Import KML / KMZ / GeoJSON
       </button>
-      {areaCount > 0 && onClearBoundaries && (
+      {importCount > 0 && onClearBoundaries && (
         <button
           type="button"
-          title="Remove all imported area outlines from the map. Your areas and people stay."
+          title="Remove all imported area outlines and places from the map. Your areas and people stay."
           onClick={() => void onClearBoundaries()}
         >
-          Clear Areas ({areaCount})
+          Clear Areas ({importCount})
         </button>
       )}
     </div>

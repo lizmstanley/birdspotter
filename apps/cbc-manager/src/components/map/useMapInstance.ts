@@ -8,7 +8,8 @@ import { useLatest } from '@birdspotter/birding-core/useLatest.ts';
 interface MapInstanceOptions {
   readonly centerLat: number;
   readonly centerLng: number;
-  readonly onPinDragged: (lat: number, lng: number) => void;
+  /** Given, the center pin can be dragged and this gets its new spot. Absent, the pin stays put. */
+  readonly onPinDragged?: (lat: number, lng: number) => void;
   readonly onMapNotice: (message: string) => void;
 }
 
@@ -20,6 +21,7 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
   const [mapReady, setMapReady] = useState(false);
   const onPinDraggedRef = useLatest(onPinDragged);
   const onMapNoticeRef = useLatest(onMapNotice);
+  const isPinDraggable = onPinDragged !== undefined;
   // Only a new map starts at the saved center; useCircleLayer moves the pin on an existing one.
   const centerRef = useLatest({ lat: centerLat, lng: centerLng });
 
@@ -38,14 +40,14 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     mapRef.current = map;
 
-    const centerMarker = new maplibregl.Marker({ draggable: true, color: '#dc2626' })
+    const centerMarker = new maplibregl.Marker({ draggable: isPinDraggable, color: '#dc2626' })
       .setLngLat([center.lng, center.lat])
       .addTo(map);
     markerRef.current = centerMarker;
 
     centerMarker.on('dragend', () => {
       const { lng, lat } = centerMarker.getLngLat().wrap();
-      onPinDraggedRef.current(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
+      onPinDraggedRef.current?.(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
     });
 
     fallBackToBlankBasemap(map);
@@ -67,7 +69,7 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
       map.remove();
       mapRef.current = null;
     };
-  }, [centerRef, onPinDraggedRef, onMapNoticeRef]);
+  }, [centerRef, onPinDraggedRef, onMapNoticeRef, isPinDraggable]);
 
   return { containerRef, mapRef, markerRef, mapReady };
 }

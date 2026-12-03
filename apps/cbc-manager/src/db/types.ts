@@ -289,7 +289,7 @@ export interface CircleInfoInput {
 export interface BoundaryInput {
   code: string;
   name: string;
-  geometry: unknown;
+  geometry: { readonly type: string; readonly coordinates: unknown };
   isOuterCircle?: boolean;
 }
 

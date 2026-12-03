@@ -24,6 +24,8 @@ export interface MapKmlInput {
   readonly title: string;
   readonly circle: KmlCircle | null;
   readonly areas: readonly AreaBoundaryItem[];
+  /** Imported points, each with a Point geometry */
+  readonly places: readonly AreaBoundaryItem[];
   readonly notCountedAreaCodes: readonly string[];
   readonly hotspots: readonly WithArea<EbirdHotspot>[];
   readonly sightings: readonly WithArea<EbirdObservation>[];
@@ -32,6 +34,7 @@ export interface MapKmlInput {
 const CIRCLE_STYLE_ID = 'circle';
 const HOTSPOT_STYLE_ID = 'hotspot';
 const SIGHTING_STYLE_ID = 'sighting';
+const PLACE_STYLE_ID = 'place';
 const EBIRD_CREDIT_HTML = `<p>Data: <a href="${EBIRD_SITE_URL}">eBird.org</a></p>`;
 
 /** @returns `#rrggbb` with an opacity as KML's `aabbggrr` */
@@ -148,11 +151,13 @@ export function buildMapKml(input: MapKmlInput): string {
     `<Style id="${CIRCLE_STYLE_ID}"><LineStyle><color>${toKmlColor('#1d4ed8', 1)}</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`,
     iconStyle(HOTSPOT_STYLE_ID, toKmlColor('#059669', 1), 'https://maps.google.com/mapfiles/kml/shapes/binoculars.png'),
     iconStyle(SIGHTING_STYLE_ID, toKmlColor('#d97706', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
+    iconStyle(PLACE_STYLE_ID, toKmlColor('#0f766e', 1), 'https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png'),
     ...areas.styles,
   ];
   const body = [
     circleFolder(input.circle),
     areas.folder,
+    folder('Places', input.places.map((p) => placemark(p.label ?? p.code, PLACE_STYLE_ID, geometryKml(p.boundary_geojson)))),
     folder('eBird Hotspots', input.hotspots.map((h) => hotspotPlacemark(h, hasAreas))),
     folder('Recent eBird Sightings', input.sightings.map((s) => sightingPlacemark(s, hasAreas))),
   ].join('');

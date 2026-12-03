@@ -2,7 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zipSync } from 'fflate';
 import { BoundaryFileTooLargeError, InvalidCoordinatesError } from './errors.ts';
-import { KMZ_MAX_BYTES, KMZ_MAX_UNZIPPED_BYTES, parseGeoJsonText, parseKmlText, parseKmzBuffer } from './kmlParser.ts';
+import {
+  KMZ_MAX_BYTES,
+  KMZ_MAX_UNZIPPED_BYTES,
+  computeCollectionCenter,
+  parseGeoJsonText,
+  parseKmlText,
+  parseKmzBuffer,
+  withoutCircleCenterPoints,
+} from './kmlParser.ts';
 
 const SQUARE = [
   [
@@ -116,28 +124,49 @@ test('large images in a .kmz do not count toward the unzipped limit', (t) => {
   assert.deepEqual(parsedTexts, [kml]);
 });
 
-/** Node has no DOMParser; this stand-in parses to one placemark with a line of the given coordinates. */
-function fakeLineDocument(name: string, coordinates: string) {
+interface FakePlacemark {
+  readonly name: string;
+  readonly description?: string;
+  readonly geometry: 'LineString' | 'Point';
+  /** One entry per line or point in the placemark */
+  readonly coordinates: string | readonly string[];
+}
+
+/** Node has no DOMParser; this stand-in parses to the given placemarks, each with lines or points. */
+function fakeKmlDocument(placemarks: readonly FakePlacemark[]) {
   const text = (value: string) => [{ textContent: value }];
-  const placemark = {
-    getElementsByTagName: (tag: string) => (tag === 'name' ? text(name) : []),
-    querySelector: (selector: string) => (selector === 'LineString coordinates' ? { textContent: coordinates } : null),
-  };
+  const elements = placemarks.map(({ name, description = '', geometry, coordinates }) => {
+    const matches = (selector: string) =>
+      selector === `${geometry} coordinates` ? [coordinates].flat().map((value) => ({ textContent: value })) : [];
+    return {
+      getElementsByTagName: (tag: string) => {
+        if (tag === 'name') return text(name);
+        if (tag === 'description') return text(description);
+        return [];
+      },
+      querySelector: (selector: string) => matches(selector)[0] ?? null,
+      querySelectorAll: matches,
+    };
+  });
   return {
     querySelector: () => null,
-    getElementsByTagName: (tag: string) => (tag === 'Placemark' ? [placemark] : []),
+    getElementsByTagName: (tag: string) => (tag === 'Placemark' ? elements : []),
   };
 }
 
-function useFakeLineDocument(t: { after: (fn: () => void) => void }, name: string, coordinates: string) {
+function useFakeKmlDocument(t: { after: (fn: () => void) => void }, placemarks: readonly FakePlacemark[]) {
   Object.assign(globalThis, {
     DOMParser: class {
       parseFromString() {
-        return fakeLineDocument(name, coordinates);
+        return fakeKmlDocument(placemarks);
       }
     },
   });
   t.after(() => Reflect.deleteProperty(globalThis, 'DOMParser'));
+}
+
+function useFakeLineDocument(t: { after: (fn: () => void) => void }, name: string, coordinates: string) {
+  useFakeKmlDocument(t, [{ name, geometry: 'LineString', coordinates }]);
 }
 
 test('a KML line on the globe keeps its longitude and latitude', (t) => {
@@ -170,3 +199,66 @@ for (const [why, coordinates] of [
     );
   });
 }
+
+test('KML points keep their name and position, keyed apart from area codes', (t) => {
+  useFakeKmlDocument(t, [
+    { name: 'Area 12', geometry: 'LineString', coordinates: '-93.3,44.8 -93.2,44.9' },
+    { name: '12', geometry: 'Point', coordinates: '-93.25,44.85,0' },
+    { name: '', geometry: 'Point', coordinates: '-93.21,44.81' },
+  ]);
+
+  assert.deepEqual(
+    parseKmlText('<kml/>').map((b) => [b.code, b.name, b.geometry.type, b.geometry.coordinates]),
+    [
+      ['12', 'Area 12', 'LineString', [[-93.3, 44.8], [-93.2, 44.9]]],
+      ['point:12', '12', 'Point', [-93.25, 44.85]],
+      ['point:Point 3', 'Point 3', 'Point', [-93.21, 44.81]],
+    ]
+  );
+});
+
+test('a KML point with more than one position is skipped', (t) => {
+  useFakeKmlDocument(t, [{ name: 'Pond', geometry: 'Point', coordinates: '-93.25,44.85 -93.2,44.9' }]);
+
+  assert.deepEqual(parseKmlText('<kml/>'), []);
+});
+
+test('the circle center is computed from outlines only, not points', (t) => {
+  useFakeKmlDocument(t, [
+    { name: 'Area 1', geometry: 'LineString', coordinates: '-93.4,44.8 -93.2,45.0' },
+    { name: 'Far Feeder', geometry: 'Point', coordinates: '-92.0,46.0' },
+  ]);
+
+  assert.deepEqual(computeCollectionCenter(parseKmlText('<kml/>')), [-93.3, 44.9]);
+});
+
+test('points marked as the center or next to it are dropped; other points and outlines stay', (t) => {
+  const center: [number, number] = [-93.3, 44.9];
+  useFakeKmlDocument(t, [
+    { name: 'Area 1', geometry: 'LineString', coordinates: '-93.3,44.9 -93.2,45.0' },
+    { name: 'Sample CBC', geometry: 'Point', coordinates: '-93.3005,44.9005' },
+    { name: 'Center', description: ' Center_Pointe ', geometry: 'Point', coordinates: '-93.1,44.7' },
+    { name: 'Lake Feeder', geometry: 'Point', coordinates: '-93.302,44.9' },
+  ]);
+
+  assert.deepEqual(
+    withoutCircleCenterPoints(parseKmlText('<kml/>'), center).map((b) => b.name),
+    ['Area 1', 'Lake Feeder']
+  );
+});
+
+test('KML points with the same name, or in one placemark, each keep their own code', (t) => {
+  useFakeKmlDocument(t, [
+    { name: 'Feeder', geometry: 'Point', coordinates: '-93.25,44.85' },
+    { name: 'Feeder', geometry: 'Point', coordinates: ['-93.26,44.86', '-93.27,44.87'] },
+  ]);
+
+  assert.deepEqual(
+    parseKmlText('<kml/>').map((b) => [b.code, b.geometry.coordinates]),
+    [
+      ['point:Feeder', [-93.25, 44.85]],
+      ['point:Feeder (2)', [-93.26, 44.86]],
+      ['point:Feeder (3)', [-93.27, 44.87]],
+    ]
+  );
+});

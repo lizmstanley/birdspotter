@@ -17,7 +17,7 @@ export function TabNav({ activeTab, areaCount, assignmentCount, outreachCount, o
     },
     {
       tab: 'scout',
-      label: 'eBird Scout',
+      label: 'Circle Scout',
       title: 'Click a map to place a 15-mile circle anywhere, or search for one, and check its eBird hotspots and recent sightings',
     },
     {

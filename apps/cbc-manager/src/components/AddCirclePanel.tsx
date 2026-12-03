@@ -2,7 +2,12 @@ import { useState, type ChangeEvent } from 'react';
 import { searchCircles, withCirclePageDetails, type CircleSearchResult } from '../services/circleSearch';
 import { parseCircleCenter } from '../services/circleCenter';
 import { describeError } from '../services/describeError';
-import { computeCollectionCenter, parseBoundaryFile, type ParsedAreaBoundary } from '../services/kmlParser';
+import {
+  computeCollectionCenter,
+  parseBoundaryFile,
+  withoutCircleCenterPoints,
+  type ParsedAreaBoundary,
+} from '../services/kmlParser';
 
 export interface NewCirclePayload {
   code: string;
@@ -196,7 +201,7 @@ function BoundaryFileSection({ onAdd, onStatus }: SectionProps) {
     try {
       const parsed = await parseBoundaryFile(file);
       if (parsed.length === 0) {
-        onStatus('No polygons or lines found in that KML/KMZ/GeoJSON file.');
+        onStatus('No polygons, lines, or points found in that KML/KMZ/GeoJSON file.');
         return;
       }
       const center = computeCollectionCenter(parsed);
@@ -208,7 +213,7 @@ function BoundaryFileSection({ onAdd, onStatus }: SectionProps) {
         ...circleIdentityFromFile(file.name, kmlCode, kmlName),
         center_lat: center[1],
         center_lng: center[0],
-        initialBoundaries: parsed,
+        initialBoundaries: withoutCircleCenterPoints(parsed, center),
       });
     } catch (err) {
       onStatus(`KML/KMZ import error: ${err instanceof Error ? err.message : String(err)}`);

@@ -92,13 +92,6 @@ export async function removeFavoriteCircle(db: DbClient, code: string): Promise<
   });
 }
 
-export async function updateActiveCircleCenter(db: DbClient, code: string, lat: number, lng: number): Promise<void> {
-  await db.query(
-    'UPDATE public.saved_circles SET center_lat = $1, center_lng = $2 WHERE code = $3',
-    [lat, lng, code]
-  );
-}
-
 export async function renameCircle(db: DbClient, code: string, newName: string): Promise<void> {
   const trimmed = newName.trim();
   if (!trimmed) return;

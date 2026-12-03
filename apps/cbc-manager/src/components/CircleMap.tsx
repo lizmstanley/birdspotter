@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { findAreaAt } from '../services/areaLookup';
+import { findAreaAt, isPlacePoint } from '../services/areaLookup';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import type { ParsedAreaBoundary } from '../services/kmlParser';
 import { AreaImportBar } from './map/AreaImportBar';
@@ -15,6 +15,7 @@ import { useCircleLayer } from './map/useCircleLayer';
 import { useEbirdData } from './map/useEbirdData';
 import { useEbirdMarkers } from './map/useEbirdMarkers';
 import { useMapInstance } from './map/useMapInstance';
+import { usePlaceMarkers } from './map/usePlaceMarkers';
 
 export type { AreaBoundaryItem };
 
@@ -27,7 +28,6 @@ export interface CircleMapProps {
   areaBoundaries?: AreaBoundaryItem[];
   areaParticipantCounts?: Record<string, number>;
   notCountedAreaCodes?: string[];
-  onCenterChange?: (lat: number, lng: number) => void;
   onSelectArea?: (areaCode: string, label?: string | null) => void;
   onImportBoundaries?: (boundaries: ParsedAreaBoundary[]) => Promise<{ saved: number }>;
   onClearBoundaries?: () => Promise<void>;
@@ -44,7 +44,6 @@ export function CircleMap({
   areaBoundaries = [],
   areaParticipantCounts = {},
   notCountedAreaCodes = [],
-  onCenterChange,
   onSelectArea,
   onImportBoundaries,
   onClearBoundaries,
@@ -58,10 +57,12 @@ export function CircleMap({
 
   const ebird = useEbirdData({ ebirdApiKey, setStatus });
 
+  const outlines = useMemo(() => areaBoundaries.filter((b) => !isPlacePoint(b)), [areaBoundaries]);
+  const places = useMemo(() => areaBoundaries.filter(isPlacePoint), [areaBoundaries]);
   // An area marked Not Counted never claims a spot.
   const areaOutlines = useMemo(
-    () => excludeNotCounted(areaBoundaries, notCountedAreaCodes),
-    [areaBoundaries, notCountedAreaCodes]
+    () => excludeNotCounted(outlines, notCountedAreaCodes),
+    [outlines, notCountedAreaCodes]
   );
   const hasAreas = areaOutlines.length > 0;
   const hotspotRows = useMemo(
@@ -77,7 +78,8 @@ export function CircleMap({
     downloadMapKml(activeCode, {
       title: `${activeCode} — ${activeName}`,
       circle: showCircleOverlay ? { lat: centerLat, lng: centerLng, radiusMiles } : null,
-      areas: showAreas ? areaBoundaries : [],
+      areas: showAreas ? outlines : [],
+      places: showAreas ? places : [],
       notCountedAreaCodes,
       hotspots: showHotspots ? hotspotRows : [],
       sightings: showSightings ? sightingRows : [],
@@ -87,7 +89,6 @@ export function CircleMap({
   const { containerRef, mapRef, markerRef, mapReady } = useMapInstance({
     centerLat,
     centerLng,
-    onPinDragged: (lat, lng) => onCenterChange?.(lat, lng),
     onMapNotice: setStatus,
   });
 
@@ -104,12 +105,14 @@ export function CircleMap({
   const hoveredArea = useAreaLayer({
     mapRef,
     mapReady,
-    areaBoundaries,
+    areaBoundaries: outlines,
     areaParticipantCounts,
     notCountedAreaCodes,
     isHidden: !showAreas,
     onSelectArea,
   });
+
+  usePlaceMarkers({ mapRef, mapReady, places, isHidden: !showAreas });
 
   useEbirdMarkers({
     mapRef,
@@ -138,7 +141,7 @@ export function CircleMap({
                 Hovering: <strong>{hoveredArea ?? ''}</strong> (click to open)
               </span>
             </p>
-            {areaBoundaries.length > 0 && (
+            {outlines.length > 0 && (
               <p className="muted">Hover an area to highlight it. Click one to see its assigned counters.</p>
             )}
           </div>
@@ -155,7 +158,7 @@ export function CircleMap({
 
           <AreaImportBar
             activeCode={activeCode}
-            areaCount={areaBoundaries.length}
+            importCount={areaBoundaries.length}
             setStatus={setStatus}
             onImportBoundaries={onImportBoundaries}
             onClearBoundaries={onClearBoundaries}
@@ -175,7 +178,7 @@ export function CircleMap({
           hotspotCount={ebird.hotspots.length}
           sightingCount={ebird.sightings.length}
           savedCircle={{
-            areaCount: areaBoundaries.length,
+            areaCount: outlines.length,
             circle: { isShown: showCircleOverlay, toggle: () => setShowCircleOverlay((v) => !v) },
             areas: { isShown: showAreas, toggle: () => setShowAreas((v) => !v) },
           }}

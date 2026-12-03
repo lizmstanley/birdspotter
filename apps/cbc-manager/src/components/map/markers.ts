@@ -49,6 +49,20 @@ export function addSightingMarker(map: maplibregl.Map, s: EbirdObservation): map
   return addIconMarker(map, el, s, html, html);
 }
 
+/** @param position the place as `[lng, lat]`; the dot sits on it with the name below */
+export function addPlaceMarker(map: maplibregl.Map, name: string, position: [number, number]): maplibregl.Marker {
+  const el = document.createElement('div');
+  el.className = 'map-place-marker';
+  el.setAttribute('aria-label', name);
+  const dot = document.createElement('span');
+  dot.className = 'map-place-dot';
+  const label = document.createElement('span');
+  label.className = 'map-place-label';
+  label.textContent = name;
+  el.append(dot, label);
+  return new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, -8] }).setLngLat(position).addTo(map);
+}
+
 export function addAreaLabelMarker(
   map: maplibregl.Map,
   code: string,

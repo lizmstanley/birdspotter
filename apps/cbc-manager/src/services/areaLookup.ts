@@ -7,6 +7,11 @@ export interface AreaOutline {
   readonly boundary_geojson: GeoJsonGeometry;
 }
 
+/** A point from an imported file marks a named place, such as a feeder. It is never a count area. */
+export function isPlacePoint(outline: AreaOutline): boolean {
+  return outline.boundary_geojson.type === 'Point';
+}
+
 /**
  * @returns the code of the first area outline that contains the point, or null when none does.
  * Lines and points can't contain anything, and the outer circle outline is not an area.
