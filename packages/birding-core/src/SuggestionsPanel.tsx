@@ -23,7 +23,8 @@ interface SuggestionsPanelProps {
   readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
   readonly backDays: number;
-  readonly refreshMinutes: RefreshMinutes;
+  /** Null when the lists are one copy that is never refreshed, whose days back cannot change. */
+  readonly refreshMinutes: RefreshMinutes | null;
   readonly onFixKey: () => void;
   /** The app's next steps for an empty Hotspots list. */
   readonly emptyActions?: ReactNode;
@@ -77,13 +78,15 @@ export function SuggestionsPanel({
   const [search, setSearch] = useState('');
   const searchKey = speciesSearchKey(search);
   const shown = useMemo(() => findHotspots(hotspots, searchKey), [hotspots, searchKey]);
+  const isOneCopy = refreshMinutes === null;
   const isEmptyShown = shown.length === 0 && !data.isLoading && data.hotspotsFetchedAt !== null;
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Hotspots">
       <div className="birding-nearby-head">
         <p className="birding-nearby-detail">
-          From sightings in the last {backDays === 1 ? 'day' : `${backDays} days`}. Change that on the Sightings tab.
+          From sightings in the last {backDays === 1 ? 'day' : `${backDays} days`}.
+          {!isOneCopy && ' Change that on the Sightings tab.'}
         </p>
         {origin && (
           <ListSearch
@@ -119,7 +122,11 @@ export function SuggestionsPanel({
           )}
         </>
       )}
-      <EbirdCredit refreshMinutes={refreshMinutes} hasNoSignal={data.hasNoSignal} />
+      <EbirdCredit
+        refreshMinutes={refreshMinutes}
+        hasNoSignal={data.hasNoSignal}
+        sightingsFetchedAt={data.sightingsFetchedAt}
+      />
     </section>
   );
 }

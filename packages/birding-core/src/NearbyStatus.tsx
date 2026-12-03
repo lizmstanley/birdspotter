@@ -3,7 +3,7 @@ import type { LiveLocation } from './locationTracking.ts';
 import type { LngLat } from './nearby.ts';
 import { nearbyProgressText } from './nearbyProgress.ts';
 import type { KeyProblem } from './nearbyRefresh.ts';
-import { noSignalText } from './noSignalText.ts';
+import { fetchedTimeText, noSignalText } from './noSignalText.ts';
 import { refreshIntervalText, type RefreshMinutes } from './settings.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -45,18 +45,31 @@ export function NearbyStatus({ data, live, origin, onFixKey }: NearbyStatusProps
 }
 
 interface EbirdCreditProps {
-  readonly refreshMinutes: RefreshMinutes;
+  /** Null when the lists are one copy that is never refreshed. */
+  readonly refreshMinutes: RefreshMinutes | null;
   readonly hasNoSignal: boolean;
+  /** When eBird sent the sightings shown, or null when none are held. */
+  readonly sightingsFetchedAt: number | null;
 }
 
-export function EbirdCredit({ refreshMinutes, hasNoSignal }: EbirdCreditProps) {
+export function EbirdCredit({ refreshMinutes, hasNoSignal, sightingsFetchedAt }: EbirdCreditProps) {
   return (
     <p className="birding-nearby-credit">
       Bird data from{' '}
       <a href={EBIRD_SITE_URL} target="_blank" rel="noreferrer">
         eBird.org
       </a>
-      {hasNoSignal ? '.' : `, checked ${refreshIntervalText(refreshMinutes)}.`}
+      {creditEnding(refreshMinutes, hasNoSignal, sightingsFetchedAt)}
     </p>
   );
+}
+
+function creditEnding(
+  refreshMinutes: RefreshMinutes | null,
+  hasNoSignal: boolean,
+  sightingsFetchedAt: number | null
+): string {
+  if (refreshMinutes !== null) return hasNoSignal ? '.' : `, checked ${refreshIntervalText(refreshMinutes)}.`;
+  const readAt = sightingsFetchedAt === null ? '' : `, read at ${fetchedTimeText(sightingsFetchedAt)}`;
+  return `${readAt}. Add your own free eBird key under eBird key in the menu for live updates.`;
 }

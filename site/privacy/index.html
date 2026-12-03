@@ -34,7 +34,7 @@
   <body>
     <main>
       <h1>Privacy: Birdspotter and CBC Scout</h1>
-      <p>Last changed December 2, 2026.</p>
+      <p>Last changed December 3, 2026.</p>
       <p>
         This page covers the two phone apps on this site, <a href="../app/">Birdspotter</a> and
         <a href="../cbc/scout/">CBC Scout</a>. It does not cover the CBC Circle Manager, the compiler's tool; its Help
@@ -89,6 +89,12 @@
         When <strong>Your areas</strong> shows a circle you found, or a count on one stops, the app
         sends the service that circle's code to read its leaders' names and emails from Audubon. Nothing else goes
         with it.
+      </p>
+      <p>
+        In CBC Scout with no eBird key and an area loaded, the app sends the service the area's circle code to ask for
+        that day's copy of eBird hotspots and sightings in the circle. Nothing else goes with it. The service answers
+        only for its own circle on its count day, reading eBird once that day with its owner's key, and the phone saves
+        the copy with the other eBird results.
       </p>
 
       <h3>OpenFreeMap, at <code>tiles.openfreemap.org</code></h3>
@@ -149,7 +155,8 @@
         <li>
           saved eBird results. The app shows a saved hotspot list for the rest of the day, and saved sightings for 6
           hours at most. Each is saved under its request address, which holds the place searched, and for the places of
-          one species, that species. Older copies, with their places, stay on the phone until the app next saves eBird
+          one species, that species. CBC Scout's count day copy from the CBC circles service is saved for 6 hours at
+          most, under its address, which holds the circle code. Older copies, with their places, stay on the phone until the app next saves eBird
           data. That removes yesterday's copies once they are 6 hours old, and every copy from earlier days.
         </li>
         <li>each app's settings, including how many days back its Sightings list goes, whether CBC Scout buzzes or beeps at your area's edge and shows your route and your location on the map, and whether location is on</li>
