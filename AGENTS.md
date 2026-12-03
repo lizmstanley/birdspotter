@@ -38,7 +38,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 ## Birding core rules
 
-- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
+- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC circles worker (`CIRCLES_WORKER_URL`), never `cbc.audubon.org` directly. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
 - An app passes in a `BirdingApp` (name, per-app storage keys), a region test, a pinned query, and the search radius around the person when nothing is pinned. eBird fetchers take the radius as a required argument.
 - `package.json` exports every file by path (`"./*": "./src/*"`). No index file.
 - Help takes app sections as children. `SettingsForm` takes app controls. Privacy page address comes from each app's `BASE_URL`.
@@ -75,7 +75,6 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - Only the site pass empties `dist/`.
 - Each app pass has its own `root` (`apps/<app>/`), `base`, and `outDir` (`dist/cbc/manager/`, `dist/cbc/scout/`, `dist/app/`), copies only its own `public/`, and shares no chunks.
 - `pages.yml` on push to `main`: test, build with `GITHUB_PAGES=true` (base `/birdspotter/`), deploy `dist/`. Local dev and preview use `/`.
-- `/audubon-cbc` proxy in `vite.config.ts` exists only in dev and preview (no CORS on cbc.audubon.org). On Pages, circle details fall back to ArcGIS data.
 - PGlite stays in `optimizeDeps.exclude` in `vite.config.ts`. Pre-bundling breaks its WASM.
 - The local database server is not in `npm run build`. `npm run build -w apps/cbc-local-db` compiles it to `apps/cbc-local-db/dist/` with `tsconfig.build.json`; `prepack` runs it before publish.
 
@@ -94,7 +93,6 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **Base path.**
   - Runtime URLs use `import.meta.env.BASE_URL`. Each app's `BASE_URL` is its own address, not the site's.
   - Hard-coded `/` breaks on Pages.
-  - Only exception: the `/audubon-cbc` fetch in `audubonCirclePage.ts`.
 - **Share links point at the hosted app.** `CBC_SCOUT_URL`, `BIRDSPOTTER_URL`, and the manager address in `shareApp.ts` are GitHub Pages addresses, even in local dev.
 - **Service worker scope.**
   - Each `sw.js` registers with its app's `BASE_URL` as scope. No app sits at the site root or `cbc/`.
@@ -110,7 +108,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`, else the compiler email). Nothing else about people.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
-  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the saved circle's Audubon compiler email instead, only when plain.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out a compiler email that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to a compiler email saved on that circle, only when plain. Circles found by search save none.
 - **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
   - Plain text lines in the count sheet's order. No party code, route, or party ID.
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.

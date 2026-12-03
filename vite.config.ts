@@ -1,16 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type ProxyOptions, type UserConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-
-// cbc.audubon.org sends no CORS headers, so the browser reaches it through the dev and preview server.
-// A static deploy of dist/ has no proxy; circle details then fall back to the ArcGIS search data.
-const audubonProxy: Record<string, ProxyOptions> = {
-  '/audubon-cbc': {
-    target: 'https://cbc.audubon.org',
-    changeOrigin: true,
-    rewrite: (path) => path.replace(/^\/audubon-cbc/, ''),
-  },
-};
 
 // GitHub Pages serves this repo under /birdspotter/. Local dev and preview stay at /.
 const SITE_BASE = process.env.GITHUB_PAGES ? '/birdspotter/' : '/';
@@ -83,7 +73,5 @@ export default defineConfig(({ mode }) => ({
     // Pre-bundling breaks PGlite's WASM loading.
     exclude: ['@electric-sql/pglite'],
   },
-  server: { proxy: audubonProxy },
-  preview: { proxy: audubonProxy },
   ...passConfig(mode),
 }));

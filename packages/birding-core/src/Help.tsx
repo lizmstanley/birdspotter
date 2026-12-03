@@ -115,7 +115,7 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
 
       <h2>What stays on the phone</h2>
       <p>
-        {appName} has no account and no server of its own. The phone keeps the eBird key, your settings and days
+        {appName} has no account, and no server keeps anything about you. The phone keeps the eBird key, your settings and days
         back, whether location is on, {appName}&apos;s own files, and copies of recent eBird results. {appName} sends
         the key, the places to search, the days back, and any species whose places you open to eBird, and map views to
         OpenFreeMap for the map. GitHub, which hosts the site, sends {appName}&apos;s files. {appSends && `${appSends} `}

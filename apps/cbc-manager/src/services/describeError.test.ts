@@ -18,7 +18,7 @@ test('a failed eBird or Audubon request shows its HTTP status', () => {
   );
   assert.equal(
     describeError(new AudubonRequestError('MNBL', 500)),
-    'audubonCirclePage: the circle page request failed. (HTTP 500)'
+    'audubonCirclePage: the circle details request failed. (HTTP 500)'
   );
 });
 

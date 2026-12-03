@@ -157,10 +157,17 @@ function CircleDetails({ circle }: { readonly circle: FoundCircle }) {
         {circle.name} ({circle.code})
       </h2>
       <p>Whole circle. No area loaded for it.</p>
-      <p>Compiler: {circle.compilerName ?? NOT_LISTED}</p>
-      <p>
-        Compiler email: {circle.compilerEmail ? <ContactLink href={emailLink} text={circle.compilerEmail} /> : NOT_LISTED}
-      </p>
+      {circle.compilerName || circle.compilerEmail ? (
+        <>
+          <p>Compiler: {circle.compilerName ?? NOT_LISTED}</p>
+          <p>
+            Compiler email:{' '}
+            {circle.compilerEmail ? <ContactLink href={emailLink} text={circle.compilerEmail} /> : NOT_LISTED}
+          </p>
+        </>
+      ) : (
+        <p>The compiler is listed on the circle&apos;s Audubon page.</p>
+      )}
       <p>Count date: {circle.countDate ?? NOT_LISTED}</p>
       <p>
         <a href={audubonCirclePageUrl(circle.code)} target="_blank" rel="noreferrer">

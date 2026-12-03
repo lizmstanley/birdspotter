@@ -76,7 +76,7 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
         setError('No matching circles or places found. Try adding a state (e.g. "Isabella, MN").');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
     } finally {
       setIsSearching(false);
     }

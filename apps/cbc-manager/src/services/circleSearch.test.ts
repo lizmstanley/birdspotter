@@ -1,11 +1,17 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { searchCircles, withCirclePageDetails, type PlaceResult } from './circleSearch.ts';
-import { UnexpectedResponseError } from '@birdspotter/birding-core/errors.ts';
+import { CIRCLES_WORKER_URL } from '@birdspotter/birding-core/audubonCircleList.ts';
+import { AudubonCircleListError, UnexpectedResponseError } from '@birdspotter/birding-core/errors.ts';
 import { FETCH_TIMEOUT_MS } from '@birdspotter/birding-core/http.ts';
 
-const LAYER = 'https://services.example/arcgis/rest/services/CBC/FeatureServer';
-const BLOOMINGTON = { Abbrev: 'MNBL', Name: 'Bloomington', Latitude: 44.83, Longitude: -93.3 };
+const BLOOMINGTON = {
+  abbreviation: 'MNBL',
+  circleName: 'Bloomington',
+  stateProvinceId: 'MN',
+  position: { latitude: 44.83, longitude: -93.3 },
+  countDate: null,
+};
 const NOMINATIM_PLACE = {
   display_name: 'Isabella, Lake County, Minnesota, United States',
   lat: '47.6186',
@@ -14,25 +20,17 @@ const NOMINATIM_PLACE = {
 };
 
 interface FakeServices {
-  readonly query?: () => Response | Promise<Response>;
+  readonly circles?: () => Response | Promise<Response>;
   readonly nominatim?: () => Response;
 }
 
-/** Serves ArcGIS discovery, the layer query, and Nominatim; returns the host of each request. */
+/** Serves the circle list from the circles worker and Nominatim; returns the host of each request. */
 function mockServices(t: TestContext, services: FakeServices): string[] {
   const hosts: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string) => {
-    const url = new URL(input, 'http://localhost');
+    const url = new URL(input);
     hosts.push(url.hostname);
-    if (url.hostname === 'www.arcgis.com') {
-      return Response.json({ results: [{ url: LAYER, owner: 'gis_audubon' }] });
-    }
-    if (url.pathname.endsWith('/FeatureServer/0')) {
-      return Response.json({ fields: ['Abbrev', 'Name', 'Latitude', 'Longitude'].map((name) => ({ name })) });
-    }
-    if (url.pathname.endsWith('/FeatureServer/0/query')) {
-      return services.query ? services.query() : Response.json({ features: [] });
-    }
+    if (input === `${CIRCLES_WORKER_URL}/circles`) return services.circles ? services.circles() : Response.json([BLOOMINGTON]);
     if (url.hostname === 'nominatim.openstreetmap.org') {
       return services.nominatim ? services.nominatim() : Response.json([]);
     }
@@ -43,7 +41,6 @@ function mockServices(t: TestContext, services: FakeServices): string[] {
 
 test('Audubon circles are shown without a place search', async (t) => {
   const hosts = mockServices(t, {
-    query: () => Response.json({ features: [{ attributes: BLOOMINGTON }] }),
     nominatim: () => Response.json([NOMINATIM_PLACE]),
   });
 
@@ -56,20 +53,26 @@ test('Audubon circles are shown without a place search', async (t) => {
   assert.ok(!hosts.includes('nominatim.openstreetmap.org'));
 });
 
-for (const [why, query] of [
-  ['has no match', () => Response.json({ features: [] })],
+test('the search falls back to place names when no Audubon circle matches', async (t) => {
+  mockServices(t, { nominatim: () => Response.json([NOMINATIM_PLACE]) });
+
+  const results = await searchCircles('Isabella');
+
+  assert.deepEqual(
+    results.map((r) => [r.code, r.source, r.lat, r.lng]),
+    [['MIISA', 'osm', 47.6186, -91.3564]]
+  );
+});
+
+for (const [why, circles] of [
   ['answers with an error status', () => new Response('busy', { status: 503 })],
   ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
 ] as const) {
-  test(`the search falls back to place names when the circle layer ${why}`, async (t) => {
-    mockServices(t, { query, nominatim: () => Response.json([NOMINATIM_PLACE]) });
+  test(`the search reports the circle list instead of showing places when the worker ${why}`, async (t) => {
+    const hosts = mockServices(t, { circles, nominatim: () => Response.json([NOMINATIM_PLACE]) });
 
-    const results = await searchCircles('Isabella');
-
-    assert.deepEqual(
-      results.map((r) => [r.code, r.source, r.lat, r.lng]),
-      [['MIISA', 'osm', 47.6186, -91.3564]]
-    );
+    await assert.rejects(searchCircles('Isabella'), AudubonCircleListError);
+    assert.ok(!hosts.includes('nominatim.openstreetmap.org'));
   });
 }
 

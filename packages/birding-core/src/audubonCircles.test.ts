@@ -1,188 +1,147 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { CIRCLES_WORKER_URL } from './audubonCircleList.ts';
 import { findAudubonCirclesNear, searchAudubonCircles, withAudubonPageDetails, type AudubonCircleResult } from './audubonCircles.ts';
-import { FETCH_TIMEOUT_MS } from './http.ts';
+import { AudubonCircleListError } from './errors.ts';
 
-const LAYER = 'https://services.example/arcgis/rest/services/CBC/FeatureServer';
-const BLOOMINGTON = { Abbrev: 'MNBL', Name: 'Bloomington', Latitude: 44.83, Longitude: -93.3 };
+// Node has no Cache Storage, so these tests run as a browser without it: the list comes from the worker each time.
+const BLOOMINGTON = {
+  abbreviation: 'MNBL',
+  circleName: 'Bloomington',
+  stateProvinceId: 'MN',
+  position: { latitude: 44.8151, longitude: -93.2212 },
+  countDate: '2026-12-19',
+};
 
-/** Serves ArcGIS discovery, the layer query, and a missing circle page; returns the query parameters the layer received. */
-function mockServices(t: TestContext, query?: () => Response | Promise<Response>): URLSearchParams[] {
-  const queries: URLSearchParams[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string) => {
-    const url = new URL(input, 'http://localhost');
-    if (url.hostname === 'www.arcgis.com') {
-      return Response.json({ results: [{ url: LAYER, owner: 'gis_audubon' }] });
-    }
-    if (url.pathname.endsWith('/FeatureServer/0')) {
-      return Response.json({ fields: ['Abbrev', 'Name', 'Latitude', 'Longitude'].map((name) => ({ name })) });
-    }
-    if (url.pathname.endsWith('/FeatureServer/0/query')) {
-      queries.push(url.searchParams);
-      return query ? query() : Response.json({ features: [] });
-    }
-    if (url.pathname.startsWith('/audubon-cbc/')) return new Response('not found', { status: 404 });
-    throw new Error(`unexpected request ${input}`);
-  });
-  return queries;
+function listed(abbreviation: string, circleName: string, latitude = 44.8, longitude = -93.2) {
+  return { ...BLOOMINGTON, abbreviation, circleName, position: { latitude, longitude } };
 }
 
-test('LIKE wildcards and quotes in the search match only themselves', async (t) => {
-  const queries = mockServices(t);
-
-  await searchAudubonCircles("o'brien 50%_off\\");
-
-  const term = "'%O''BRIEN 50\\%\\_OFF\\\\%' ESCAPE '\\'";
-  assert.deepEqual(
-    queries.map((q) => q.get('where')),
-    [`UPPER(Abbrev) LIKE ${term} OR UPPER(Name) LIKE ${term}`]
-  );
-});
-
-test('a circle whose center is off the globe is left out of the results', async (t) => {
-  mockServices(t, () =>
-    Response.json({
-      features: [
-        { attributes: BLOOMINGTON },
-        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBD', Latitude: 144.83 } },
-        'not a feature',
-      ],
-    })
-  );
-
-  const results = await searchAudubonCircles('MN');
-
-  assert.deepEqual(
-    results.map((r) => [r.code, r.source]),
-    [['MNBL', 'audubon']]
-  );
-});
-
-test('the exact code comes first, then circles by name', async (t) => {
-  mockServices(t, () =>
-    Response.json({
-      features: [
-        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBLZ', Name: 'Zumbrota' } },
-        { attributes: { ...BLOOMINGTON, Abbrev: 'MNBLX', Name: 'Albert Lea' } },
-        { attributes: BLOOMINGTON },
-      ],
-    })
-  );
-
-  const results = await searchAudubonCircles('mnbl');
-
-  assert.deepEqual(
-    results.map((r) => r.code),
-    ['MNBL', 'MNBLX', 'MNBLZ']
-  );
-});
-
-for (const [why, query] of [
-  ['answers with an error status', () => new Response('busy', { status: 503 })],
-  ['answers with a body that is not JSON', () => new Response('<html>maintenance</html>')],
-  ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
-  ['times out', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
-] as const) {
-  test(`the search finds no circles when the circle layer ${why}`, async (t) => {
-    mockServices(t, query);
-
-    assert.deepEqual(await searchAudubonCircles('Isabella'), []);
+/** Serves the circle list and circle details from a stand-in worker. */
+function mockWorker(t: TestContext, circles: readonly unknown[], details?: () => Response | Promise<Response>): string[] {
+  const urls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    urls.push(url);
+    if (url === `${CIRCLES_WORKER_URL}/circles`) return Response.json(circles);
+    if (url.startsWith(`${CIRCLES_WORKER_URL}/circles/`) && details) return details();
+    throw new Error(`unexpected request ${url}`);
   });
+  return urls;
 }
 
-test('an error that is not a request failure is not hidden', async (t) => {
-  mockServices(t, () => Promise.reject(new RangeError('bug')));
+test('the search matches a code or a word of the name, exact code first, then by name', async (t) => {
+  mockWorker(t, [listed('MNBR', 'Brainerd'), listed('MNMI', 'Minneapolis North'), listed('WIMI', 'Milwaukee'), listed('MNBL', 'Bloomington')]);
 
-  await assert.rejects(searchAudubonCircles('Isabella'), RangeError);
+  assert.deepEqual((await searchAudubonCircles(' mnmi ')).map((r) => r.code), ['MNMI']);
+  assert.deepEqual((await searchAudubonCircles('mi')).map((r) => r.code), ['MNBL', 'WIMI', 'MNMI']);
+  assert.deepEqual((await searchAudubonCircles('MN')).map((r) => r.code), ['MNBL', 'MNBR', 'MNMI']);
+});
+
+test('the exact code comes first even when more than 20 circles match', async (t) => {
+  const many = Array.from({ length: 30 }, (_, i) => listed(`MNA${String(i).padStart(2, '0')}`, `Aardvark ${i}`));
+  mockWorker(t, [...many, listed('MNAB', 'Zebra Lake')]);
+
+  const results = await searchAudubonCircles('MNAB');
+
+  assert.equal(results[0].code, 'MNAB');
+});
+
+test('a search lists at most 20 circles', async (t) => {
+  mockWorker(t, Array.from({ length: 30 }, (_, i) => listed(`MN${String(i).padStart(2, '0')}`, `Lake ${i}`)));
+
+  assert.equal((await searchAudubonCircles('lake')).length, 20);
+});
+
+test('a found circle links to its Audubon page and carries the listed count date', async (t) => {
+  mockWorker(t, [BLOOMINGTON]);
+
+  assert.deepEqual(await searchAudubonCircles('bloom'), [
+    {
+      code: 'MNBL',
+      name: 'Bloomington',
+      state: 'MN',
+      lat: 44.8151,
+      lng: -93.2212,
+      source: 'audubon',
+      joinUrl: 'https://cbc.audubon.org/en/join/circles/MNBL',
+      countDate: '2026-12-19',
+    },
+  ]);
 });
 
 test('search text shorter than two letters sends no request', async (t) => {
-  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const urls = mockWorker(t, [BLOOMINGTON]);
 
   assert.deepEqual(await searchAudubonCircles(' M '), []);
-  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.equal(urls.length, 0);
+});
+
+test('a search that cannot load the list says so instead of finding nothing', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('not ready', { status: 503 }));
+
+  await assert.rejects(searchAudubonCircles('bloom'), AudubonCircleListError);
+  await assert.rejects(findAudubonCirclesNear([-93.16, 44.46], 50), AudubonCircleListError);
 });
 
 const NORTHFIELD: [number, number] = [-93.16, 44.46];
 
-test('a nearby search asks the layer for circles within the distance of the point', async (t) => {
-  const queries = mockServices(t);
-
-  await findAudubonCirclesNear(NORTHFIELD, 50);
-
-  assert.equal(queries.length, 1);
-  const query = queries[0];
-  assert.equal(query.get('geometry'), '-93.16,44.46');
-  assert.equal(query.get('geometryType'), 'esriGeometryPoint');
-  assert.equal(query.get('inSR'), '4326');
-  assert.equal(query.get('spatialRel'), 'esriSpatialRelIntersects');
-  assert.equal(query.get('distance'), '50');
-  assert.equal(query.get('units'), 'esriSRUnit_StatuteMile');
-  assert.equal(query.get('returnGeometry'), 'false', 'a layer with center fields sends no outlines');
-});
-
-test('nearby circles come nearest first, at most 20', async (t) => {
-  const farther = Array.from({ length: 25 }, (_, i) => ({
-    attributes: { ...BLOOMINGTON, Abbrev: `MNX${String(i).padStart(2, '0')}`, Latitude: 45 + i / 100 },
-  }));
-  mockServices(t, () =>
-    Response.json({
-      features: [
-        ...farther,
-        { attributes: { ...BLOOMINGTON, Abbrev: 'MNNF', Name: 'Northfield', Latitude: 44.46, Longitude: -93.16 } },
-        { attributes: { ...BLOOMINGTON, Abbrev: 'MNFA', Name: 'Faribault', Latitude: 44.29, Longitude: -93.27 } },
-      ],
-    })
-  );
+test('nearby circles come nearest first, within the distance, at most 20', async (t) => {
+  const farther = Array.from({ length: 25 }, (_, i) => listed(`MNX${String(i).padStart(2, '0')}`, `Farther ${i}`, 45 + i / 100, -93.3));
+  mockWorker(t, [
+    ...farther,
+    listed('MNNF', 'Northfield', 44.46, -93.16),
+    listed('MNFA', 'Faribault', 44.29, -93.27),
+    listed('MNDU', 'Duluth', 46.79, -92.1),
+  ]);
 
   const results = await findAudubonCirclesNear(NORTHFIELD, 50);
 
   assert.equal(results.length, 20);
-  assert.deepEqual(
-    results.slice(0, 3).map((r) => r.code),
-    ['MNNF', 'MNFA', 'MNX00']
-  );
-});
-
-test('a nearby search finds no circles when the circle layer cannot be reached', async (t) => {
-  mockServices(t, () => Promise.reject(new TypeError('fetch failed')));
-
-  assert.deepEqual(await findAudubonCirclesNear(NORTHFIELD, 50), []);
+  assert.deepEqual(results.slice(0, 3).map((r) => r.code), ['MNNF', 'MNFA', 'MNX00']);
+  assert.ok(!results.some((r) => r.code === 'MNDU'), 'Duluth is over 150 miles away');
 });
 
 const AUDUBON_RESULT: AudubonCircleResult = {
   code: 'MNBL',
   name: 'Bloomington',
   state: 'MN',
-  lat: 44.83,
-  lng: -93.3,
+  lat: 44.8151,
+  lng: -93.2212,
   source: 'audubon',
-  joinUrl: 'https://cbc.audubon.org/en/join',
+  joinUrl: 'https://cbc.audubon.org/en/join/circles/MNBL',
 };
 
-for (const [why, fetchPage] of [
-  ['answers with an error status', async () => new Response('down', { status: 503 })],
+test('page details add the visible compiler and count date', async (t) => {
+  mockWorker(t, [], () =>
+    Response.json({
+      code: 'MNBL',
+      name: 'Bloomington',
+      stateProvinceId: 'MN',
+      position: { latitude: 44.8151, longitude: -93.2212 },
+      countDate: '2026-12-19',
+      leaders: [{ fullName: 'Pat Compiler', email: 'pat@example.com' }],
+    })
+  );
+
+  const result = await withAudubonPageDetails(AUDUBON_RESULT);
+
+  assert.equal(result.compilerName, 'Pat Compiler');
+  assert.equal(result.compilerEmail, 'pat@example.com');
+  assert.equal(result.countDate, '2026-12-19');
+  assert.equal(result.hasAudubonPageDetails, true);
+});
+
+for (const [why, details] of [
+  ['answers with an error status', async () => new Response('down', { status: 502 })],
   ['cannot be reached', async () => Promise.reject(new TypeError('fetch failed'))],
+  ['has no such circle', async () => new Response(null, { status: 404 })],
 ] as const) {
-  test(`page details are skipped when the Audubon page ${why}`, async (t) => {
-    t.mock.method(globalThis, 'fetch', fetchPage);
+  test(`page details are skipped when the worker ${why}`, async (t) => {
+    mockWorker(t, [], details);
 
     assert.equal(await withAudubonPageDetails(AUDUBON_RESULT), AUDUBON_RESULT);
   });
 }
-
-test('every circle and page request uses the shared fetch timeout', async (t) => {
-  mockServices(t);
-  const timeout = t.mock.method(AbortSignal, 'timeout');
-
-  await searchAudubonCircles('Isabella');
-  const searchCalls = timeout.mock.callCount();
-  await withAudubonPageDetails(AUDUBON_RESULT);
-
-  assert.ok(searchCalls >= 1, 'the layer query sets a timeout');
-  assert.equal(timeout.mock.callCount(), searchCalls + 1, 'the circle page sets a timeout');
-  assert.ok(timeout.mock.calls.every((call) => call.arguments[0] === FETCH_TIMEOUT_MS));
-});
 
 test('page details do not hide an error that is not a request failure', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => {
