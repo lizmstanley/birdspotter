@@ -165,6 +165,7 @@ Other workflows:
 
 - `release.yml` runs release-please on push to `main` (`release-please-config.json`, `.release-please-manifest.json`). It keeps one open release PR that bumps the root version and writes `CHANGELOG.md` from squash titles on `main`. Merging it tags `v<version>` and publishes the GitHub release.
 - The local database server is a second release-please package (`apps/cbc-local-db`, tags `cbc-local-db-v<version>`, its own `CHANGELOG.md`). The root package excludes that folder. When release-please tags a server release, `release.yml`'s `publish-cbc-local-db` job publishes it to npm with trusted publishing (OIDC, no token), on Node 24 for npm 11.
+- Latest on GitHub is always the newest `v<semver>` app release. After a server release, `release.yml`'s `app-release-stays-latest` job marks it Latest again, since GitHub gives Latest to the release created last.
 - Never edit `CHANGELOG.md` or the version by hand.
 - The release PR runs no CI (opened with `GITHUB_TOKEN`), so it merges with the ruleset bypass.
 - Needs two repo settings: "Allow GitHub Actions to create and approve pull requests" on, and squash merge title set to the PR title (`squash_merge_commit_title: PR_TITLE`), since `pr-title.yml` checks only the PR title.
