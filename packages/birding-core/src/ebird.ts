@@ -156,6 +156,36 @@ async function requestEbirdList<T>(
   return body;
 }
 
+/** Delaware's three counties: the smallest eBird answer that needs a valid key and no location. */
+const KEY_CHECK_URL = 'https://api.ebird.org/v2/ref/region/list/subnational2/US-DE?fmt=json';
+
+interface EbirdRegion {
+  code: string;
+  name: string;
+}
+
+function isRegion(value: unknown): value is EbirdRegion {
+  return isRecord(value) && hasStrings(value, ['code', 'name']);
+}
+
+/** `unchecked`: eBird could not be reached, or answered with an error that says nothing about the key. */
+export type EbirdKeyCheck = 'accepted' | 'rejected' | 'unchecked';
+
+/**
+ * Asks eBird itself, never a saved copy, since a copy saved under another key would answer for this one.
+ * @throws EbirdKeyUnsendableError when the key cannot be sent
+ */
+export async function checkEbirdKey(apiKey: string): Promise<EbirdKeyCheck> {
+  const headers = ebirdKeyHeaders(apiKey);
+  try {
+    await requestEbirdList('key check', KEY_CHECK_URL, headers, isRegion);
+    return 'accepted';
+  } catch (err) {
+    // No signal, an eBird outage, or an odd answer leaves the key unjudged, and the caller saves it anyway.
+    return err instanceof EbirdKeyRejectedError ? 'rejected' : 'unchecked';
+  }
+}
+
 /**
  * With no signal, falls back to a saved copy up to 6 hours old, whatever `maxAgeMs` is, including one saved before
  * midnight. An eBird error response does not fall back.

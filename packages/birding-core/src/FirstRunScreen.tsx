@@ -2,7 +2,7 @@ import { EbirdKeyForm } from './EbirdKeyForm.tsx';
 
 interface FirstRunScreenProps {
   readonly appName: string;
-  readonly onSave: (key: string) => void;
+  readonly onSave: (key: string, isChecked: boolean) => void;
   readonly onHelp: () => void;
 }
 

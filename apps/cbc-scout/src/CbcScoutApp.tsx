@@ -6,6 +6,7 @@ import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
+import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
 import { ListsFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
@@ -155,7 +156,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     setIsSettingsSaved(writeSettings(storage, CBC_SCOUT.settingsStorageKey, next));
   }
 
-  function changeKey(key: string): void {
+  function changeKey(key: string, isChecked: boolean): void {
+    setNotice((shown) => messageAfterKeySave(shown, isChecked));
     saveEbirdKey(key);
     setScreen(null);
   }

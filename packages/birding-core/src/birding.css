@@ -411,32 +411,35 @@ button {
   width: 100%;
 }
 
-.birding-key button {
+.birding-key button + input {
   margin-top: var(--birding-space-3);
 }
 
-.birding-key-field {
-  position: relative;
+.birding-key button,
+.birding-key-get {
+  width: 100%;
+  margin-top: var(--birding-space-3);
 }
 
-.birding-key .birding-key-field input {
-  padding-right: calc(44px + var(--birding-space-2));
+.birding-key-steps {
+  margin: 0;
+  padding-left: var(--birding-space-5);
 }
 
-.birding-key .birding-key-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  display: inline-flex;
+.birding-key-steps > li::marker {
+  font-weight: var(--birding-font-weight-strong);
+}
+
+.birding-key-get {
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--birding-muted);
-  transform: translateY(-50%);
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: var(--birding-space-2) var(--birding-space-3);
+  border: 1px solid var(--birding-bar-color);
+  border-radius: 6px;
+  text-decoration: none;
 }
 
 /* A set height, not a cap, so the map keeps its size on every tab. */

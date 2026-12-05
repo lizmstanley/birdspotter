@@ -1,4 +1,10 @@
-export type EbirdEndpoint = 'hotspots' | 'sightings' | 'notable sightings' | 'species sightings' | 'place sightings';
+export type EbirdEndpoint =
+  | 'hotspots'
+  | 'sightings'
+  | 'notable sightings'
+  | 'species sightings'
+  | 'place sightings'
+  | 'key check';
 
 export class EbirdRequestError extends Error {
   readonly endpoint: EbirdEndpoint;
