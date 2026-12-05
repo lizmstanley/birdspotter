@@ -9,6 +9,7 @@ import { FirstRunScreen } from '@birdspotter/birding-core/FirstRunScreen.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
+import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
 import { ListsFrame, MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
@@ -135,8 +136,14 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     </>
   );
 
-  function changeKey(key: string): void {
+  function saveKey(key: string, isChecked: boolean): void {
+    // Set first, so a storage error from saving the key replaces it.
+    setError((shown) => messageAfterKeySave(shown, isChecked));
     saveEbirdKey(key);
+  }
+
+  function changeKey(key: string, isChecked: boolean): void {
+    saveKey(key, isChecked);
     setScreen(null);
   }
 
@@ -221,7 +228,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           </ListsFrame>
         </>
       ) : (
-        <FirstRunScreen appName={BIRDSPOTTER.name} onSave={saveEbirdKey} onHelp={() => setScreen('help')} />
+        <FirstRunScreen appName={BIRDSPOTTER.name} onSave={saveKey} onHelp={() => setScreen('help')} />
       )}
       {screen && (
         <BirdingScreen screen={screen} closeText={ebirdApiKey ? 'Back to map' : 'Back'} onClose={() => setScreen(null)}>

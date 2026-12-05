@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { audubonCirclePageUrl } from '@birdspotter/birding-core/audubonCirclePage.ts';
+import { canReadClipboard, readClipboardText } from '@birdspotter/birding-core/clipboard.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import type { AreaLeader, AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
@@ -48,10 +49,6 @@ function LeaderList({ leaders }: { readonly leaders: readonly AreaLeader[] }) {
   );
 }
 
-function canReadClipboard(): boolean {
-  return typeof navigator.clipboard?.readText === 'function';
-}
-
 function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => boolean; readonly onClose: () => void }) {
   const [draft, setDraft] = useState('');
   const [hint, setHint] = useState<string | null>(null);
@@ -62,13 +59,13 @@ function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => boo
   }
 
   async function handleClipboard() {
-    try {
-      const text = await navigator.clipboard.readText();
-      setDraft(text);
-      if (onLoad(text)) onClose();
-    } catch {
+    const text = await readClipboardText();
+    if (text === null) {
       setHint('CBC Scout could not read the clipboard. Paste the link into the box instead.');
+      return;
     }
+    setDraft(text);
+    if (onLoad(text)) onClose();
   }
 
   return (

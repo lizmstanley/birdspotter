@@ -82,7 +82,9 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
         <a href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
           eBird API key request page
         </a>
-        . It shows up right away. Paste it where {appName} asks for it and tap <strong>Save key</strong>.
+        . It shows up right away. Copy it, then tap <strong>Paste key</strong> where {appName} asks for it, or paste
+        it into the box and tap <strong>Save key</strong>. {appName} checks the key with eBird before saving it. If
+        eBird can&apos;t answer, such as with no signal, it saves the key and says it could not check it yet.
       </p>
       <p>
         To change it later, open the menu and tap <strong>eBird key</strong>. If eBird rejects the key, the lists

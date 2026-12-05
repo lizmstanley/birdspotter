@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  checkEbirdKey,
   ebirdChecklistUrl,
   fetchHotspotsInCircle,
   fetchRecentNotableSightingsInCircle,
@@ -611,4 +612,43 @@ test('the sightings at one place are saved, and the saved copy is shown with no 
     fetchRecentSightingsAtPlace('key', 'L2', 7),
     (err) => err instanceof EbirdUnreachableError && err.endpoint === 'place sightings'
   );
+});
+
+const DELAWARE_COUNTY = { code: 'US-DE-001', name: 'Kent' };
+
+test('a key eBird answers for is accepted, sent trimmed, and checked with eBird every time', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([DELAWARE_COUNTY]));
+
+  assert.equal(await checkEbirdKey(' good-key '), 'accepted');
+  assert.equal(await checkEbirdKey('good-key'), 'accepted');
+
+  assert.equal(fetchMock.mock.callCount(), 2);
+  const [url, init] = fetchMock.mock.calls[0]?.arguments as unknown as [string, RequestInit];
+  assert.equal(url, 'https://api.ebird.org/v2/ref/region/list/subnational2/US-DE?fmt=json');
+  assert.equal(new Headers(init.headers).get('X-eBirdApiToken'), 'good-key');
+});
+
+test('a key eBird turns down is rejected', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('Forbidden', { status: 403 }));
+  assert.equal(await checkEbirdKey('bad-key'), 'rejected');
+});
+
+test('a key eBird could not judge is unchecked: no signal, a timeout, an eBird error, or an odd answer', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+  assert.equal(await checkEbirdKey('key'), 'unchecked');
+
+  fetchMock.mock.mockImplementation(() => Promise.reject(new DOMException('timed out', 'TimeoutError')));
+  assert.equal(await checkEbirdKey('key'), 'unchecked');
+
+  fetchMock.mock.mockImplementation(async () => new Response('Server error', { status: 500 }));
+  assert.equal(await checkEbirdKey('key'), 'unchecked');
+
+  fetchMock.mock.mockImplementation(respondWith({ unexpected: true }));
+  assert.equal(await checkEbirdKey('key'), 'unchecked');
+});
+
+test('a key the browser cannot send fails the check before any request', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([DELAWARE_COUNTY]));
+  await assert.rejects(checkEbirdKey('bad’key'), EbirdKeyUnsendableError);
+  assert.equal(fetchMock.mock.callCount(), 0);
 });
