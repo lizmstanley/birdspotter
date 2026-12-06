@@ -11,6 +11,7 @@ import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
 import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
 import { ListsFrame, MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
+import { LocationMessage } from '@birdspotter/birding-core/LocationMessage.tsx';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
@@ -158,11 +159,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
       )}
       {ebirdApiKey ? (
         <>
-          {live.error && (
-            <p className="birdspotter-error" role="status">
-              {live.error}
-            </p>
-          )}
+          {live.error && <LocationMessage problem={live.error} className="birdspotter-error" />}
           <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
             <div className="birdspotter-map-overlay">

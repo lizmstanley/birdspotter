@@ -393,6 +393,36 @@ button {
   color: var(--birding-success-text);
 }
 
+.birding-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--birding-space-2);
+}
+
+.birding-message-body {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+}
+
+/* A 44px tap target in a row no taller than the close button. */
+.birding-message-body .birding-disclosure > summary {
+  min-height: 44px;
+  padding-block: calc((44px - 1lh) / 2);
+  margin-block: calc((1lh - 44px) / 2);
+}
+
+.birding-message-body p {
+  margin: var(--birding-space-2) 0 0;
+}
+
+/* A 44px tap target that does not make the one-line message taller than the target itself. */
+.birding-message .birding-message-close {
+  min-height: 44px;
+  margin-block: calc(-1 * var(--birding-space-2));
+  color: inherit;
+}
+
 .birding-key {
   width: 100%;
   max-width: 32rem;

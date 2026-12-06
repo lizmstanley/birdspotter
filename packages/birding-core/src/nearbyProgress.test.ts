@@ -5,7 +5,7 @@ import type { LngLat } from './nearby.ts';
 import { isHotspotsSkeletonShown, isSightingsSkeletonShown, nearbyProgressText } from './nearbyProgress.ts';
 
 const CHOSEN_PLACE: LngLat = [-93.27, 44.98];
-const BLOCKED: LiveLocation = { position: null, isTracking: false, error: 'Location is blocked.' };
+const BLOCKED: LiveLocation = { position: null, isTracking: false, error: { text: 'Location is blocked.', steps: 'Allow it in settings.' } };
 
 test('with no origin and location off, asks for location', () => {
   assert.equal(

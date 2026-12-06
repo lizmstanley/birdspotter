@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { GeolocateControl } from 'maplibre-gl';
 import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
+import { DismissibleMessage } from '@birdspotter/birding-core/DismissibleMessage.tsx';
 import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
@@ -62,7 +63,13 @@ interface CbcScoutAppProps {
 
 const ROUTE_GROUP_TITLES: GroupTitles = { inRegion: 'In the circle', elsewhere: 'Outside the circle' };
 
-function Messages({ error, notice }: { readonly error: string | null; readonly notice: string | null }) {
+interface MessagesProps {
+  readonly error: string | null;
+  readonly notice: string | null;
+  readonly onDismissNotice: () => void;
+}
+
+function Messages({ error, notice, onDismissNotice }: MessagesProps) {
   return (
     <>
       {error && (
@@ -71,9 +78,9 @@ function Messages({ error, notice }: { readonly error: string | null; readonly n
         </p>
       )}
       {notice && (
-        <p className="scout-notice" role="status">
+        <DismissibleMessage className="scout-notice" onDismiss={onDismissNotice}>
           {notice}
-        </p>
+        </DismissibleMessage>
       )}
     </>
   );
@@ -228,7 +235,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       <BirdingBar title={CBC_SCOUT.name} mark={<ScoutMark />} appScreens={SCOUT_SCREENS} onOpen={setScreen} />
       <InstallBanner appName={CBC_SCOUT.name} installPrompt={installPrompt} />
       {/* The Your areas screen covers these, so it shows them itself. */}
-      {screen !== 'areas' && <Messages error={error} notice={notice} />}
+      {screen !== 'areas' && <Messages error={error} notice={notice} onDismissNotice={() => setNotice(null)} />}
       <ScoutMap
         active={activeArea}
         savedAreas={areas}
@@ -263,7 +270,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         >
           {screen === 'areas' && (
             <>
-              <Messages error={error} notice={notice} />
+              <Messages error={error} notice={notice} onDismissNotice={() => setNotice(null)} />
               <AreaPanel
                 areas={areas}
                 activeArea={activeArea}

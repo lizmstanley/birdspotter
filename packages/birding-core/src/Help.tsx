@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
+import { allowLocationSteps } from './locationHelp.ts';
 
 interface HelpProps {
   readonly appName: string;
@@ -97,8 +98,9 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
         Tap the location button on the map to show where you are. The lists show once location is on. Tap it again any
         time to bring the map back to you; a tap never turns location off. Location is on again the next time you open{' '}
         {appName}. To turn location off, block it for {appName} in the phone&apos;s settings. If the phone blocks location,{' '}
-        {appName} says how to allow it.
+        {appName} says so above the map. Tap that line for the steps, or tap the X to put it away.
       </p>
+      <p>Steps for this device: {allowLocationSteps(appName, navigator.userAgent, navigator.maxTouchPoints)}</p>
 
       <h2>No signal</h2>
       <p>

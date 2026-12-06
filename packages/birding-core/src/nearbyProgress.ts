@@ -8,7 +8,7 @@ type LoadState = Pick<
 >;
 
 function waitingText(live: LiveLocation): string {
-  if (live.error) return live.error;
+  if (live.error) return live.error.text;
   if (live.isTracking) return 'Finding your location…';
   return 'Turn on location with the location button on the map to see what is nearby.';
 }
