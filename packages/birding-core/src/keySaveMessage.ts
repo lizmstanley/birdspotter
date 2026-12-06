@@ -1,5 +1,5 @@
 export const UNCHECKED_KEY_TEXT =
-  "Your eBird key is saved, but eBird couldn't check it yet. If eBird turns it down later, the lists will say so.";
+  "Your eBird key is saved, but eBird couldn't check it yet. If eBird turns it down later, the app will say so.";
 
 /**
  * @param shown the app's message line before the save

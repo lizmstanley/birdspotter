@@ -13,13 +13,15 @@ const KEY_PROBLEM_TEXT: Readonly<Record<KeyProblem, string>> = {
 
 interface EbirdKeyFormProps {
   readonly appName: string;
+  /** What the app runs on, named where the form says the key stays on it. */
+  readonly device: 'phone' | 'computer';
   /** The saved key, or empty when there is none. */
   readonly savedKey: string;
   /** @param isChecked false when eBird could not check the key, so it is saved unchecked */
   readonly onSave: (key: string, isChecked: boolean) => void;
 }
 
-export function EbirdKeyForm({ appName, savedKey, onSave }: EbirdKeyFormProps) {
+export function EbirdKeyForm({ appName, device, savedKey, onSave }: EbirdKeyFormProps) {
   const [draft, setDraft] = useState(savedKey);
   const [problem, setProblem] = useState<KeyProblem | null>(null);
   const [pasteHint, setPasteHint] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function EbirdKeyForm({ appName, savedKey, onSave }: EbirdKeyFormProps) {
   return (
     <form className="birding-key" onSubmit={handleSubmit}>
       <p>
-        {appName} uses your own free eBird key. It takes about a minute to get. The key stays on this phone and is
+        {appName} uses your own free eBird key. It takes about a minute to get. The key stays on this {device} and is
         sent only to eBird.
       </p>
       <ol className="birding-key-steps">
