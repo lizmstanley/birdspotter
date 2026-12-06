@@ -1,14 +1,12 @@
 import type { Feature, Polygon } from 'geojson';
+import type { LocationProblem } from '@birdspotter/birding-core/locationHelp.ts';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
 import type { AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaStatusAt, areaStatusText, isInsideStatus, type AreaStatus } from './areaStatus.ts';
 
-export type LocationTone = 'inside' | 'outside' | 'waiting' | 'error';
-
-export interface LocationLine {
-  readonly text: string;
-  readonly tone: LocationTone;
-}
+export type LocationLine =
+  | { readonly text: string; readonly tone: 'inside' | 'outside' | 'waiting' }
+  | { readonly problem: LocationProblem; readonly tone: 'error' };
 
 function statusLine(status: AreaStatus): LocationLine {
   return { text: areaStatusText(status), tone: isInsideStatus(status) ? 'inside' : 'outside' };
@@ -21,7 +19,7 @@ export function locationLine(
   circle: Feature<Polygon> | null,
   settled: AreaStatus | null
 ): LocationLine | null {
-  if (live.error) return { text: live.error, tone: 'error' };
+  if (live.error) return { problem: live.error, tone: 'error' };
   if (!area || !circle || !live.isTracking) return null;
   if (settled) return statusLine(settled);
   if (!live.position) return { text: 'Finding your location…', tone: 'waiting' };

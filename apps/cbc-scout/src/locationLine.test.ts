@@ -48,7 +48,8 @@ test('reads waiting while tracking has no fix yet', () => {
   assert.deepEqual(locationLine(live, area, circle, null), { text: 'Finding your location…', tone: 'waiting' });
 });
 
-test('reads error with the location error text', () => {
-  const live: LiveLocation = { position: null, isTracking: false, error: 'Location timed out' };
-  assert.deepEqual(locationLine(live, area, circle, null), { text: 'Location timed out', tone: 'error' });
+test('reads error with the location problem, over the area status', () => {
+  const problem = { text: 'Location is off.', steps: 'Allow it in settings.' };
+  const live: LiveLocation = { position: [-93.25, 44.95], isTracking: true, error: problem };
+  assert.deepEqual(locationLine(live, area, circle, { kind: 'outside-circle' }), { problem, tone: 'error' });
 });

@@ -5,6 +5,7 @@ import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-c
 import type { DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import { MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
+import { LocationMessage } from '@birdspotter/birding-core/LocationMessage.tsx';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { MapLook } from '@birdspotter/birding-core/settings.ts';
@@ -201,7 +202,10 @@ export function ScoutMap({
 
   return (
     <>
-      {line && (
+      {line?.tone === 'error' && (
+        <LocationMessage problem={line.problem} className="scout-location scout-location-error" />
+      )}
+      {line && line.tone !== 'error' && (
         <p className={`scout-location scout-location-${line.tone}`} role="status">
           {line.tone === 'inside' && <PinIcon />}
           {line.text}

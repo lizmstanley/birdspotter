@@ -7,7 +7,7 @@ import {
   type GeolocateErrorEvent,
   type GeolocatePositionEvent,
 } from 'maplibre-gl';
-import { LOCATION_UNAVAILABLE_MESSAGE } from './locationHelp.ts';
+import { LOCATION_UNAVAILABLE } from './locationHelp.ts';
 import type { BirdingApp } from './birdingApp.ts';
 import {
   followLocationControl,
@@ -121,7 +121,7 @@ test('shows how to allow location and stops restoring it when permission is deni
   control.trigger();
   control.fail(1);
   assert.equal(storage.getItem(TRACKING_STORAGE_KEY), null);
-  assert.match(tracked.current().error ?? '', /^Test Birder is not allowed to see your location/);
+  assert.equal(tracked.current().error?.text, 'Location is off.');
   showPage();
   assert.equal(control._watchState, 'OFF');
 });
@@ -132,7 +132,7 @@ test('keeps the last fix and says it is still trying after a timeout', () => {
   control.trigger();
   control.locate(-93.25, 44.95);
   control.fail(3);
-  assert.equal(tracked.current().error, LOCATION_UNAVAILABLE_MESSAGE);
+  assert.equal(tracked.current().error, LOCATION_UNAVAILABLE);
   assert.deepEqual(tracked.current().position, [-93.25, 44.95]);
 });
 
@@ -171,7 +171,7 @@ test('shows how to allow location on start when permission was denied before', a
   });
   const tracked = follow(new FakeLocationControl());
   await new Promise((resolve) => setImmediate(resolve));
-  assert.match(tracked.current().error ?? '', /^Test Birder is not allowed to see your location/);
+  assert.equal(tracked.current().error?.text, 'Location is off.');
 });
 
 test('leaves the line clear on start when permission is granted or not yet asked', async () => {

@@ -29,7 +29,9 @@ export function InstallBanner({ appName, installPrompt }: InstallBannerProps) {
   if (offer === 'ios-steps') {
     return (
       <p className="birding-install">
-        To install, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+        <span>
+          To install, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+        </span>
       </p>
     );
   }

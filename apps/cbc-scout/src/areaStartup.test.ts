@@ -22,7 +22,7 @@ test('an opening link is saved and made active in the installed app', () => {
   assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/12');
 });
 
-test('an opening link in a browser tab warns that the installed app keeps its own areas', () => {
+test('an opening link in a browser tab says to use Paste link in the installed app', () => {
   const startup = startSavedAreas(new MemoryStorage(), LINK, false);
   assert.equal(startup.notice, BROWSER_TAB_NOTICE);
   assert.equal(startup.saved.areas.length, 1);

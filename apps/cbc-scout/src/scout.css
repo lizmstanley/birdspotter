@@ -90,7 +90,9 @@ body,
   color: var(--birding-muted);
 }
 
+/* Keeps the close button by the first line when the steps open below it. */
 .scout-location-error {
+  align-items: flex-start;
   background: var(--birding-error-bg);
   color: var(--birding-error-text);
   font-weight: var(--birding-font-weight-regular);

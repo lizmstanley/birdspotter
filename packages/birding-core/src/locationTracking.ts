@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { GeolocateControl, GeolocateErrorEvent, GeolocatePositionEvent } from 'maplibre-gl';
 import type { BirdingApp } from './birdingApp.ts';
-import { LOCATION_UNAVAILABLE_MESSAGE, locationDeniedMessage } from './locationHelp.ts';
+import { LOCATION_UNAVAILABLE, locationDeniedProblem, type LocationProblem } from './locationHelp.ts';
 import type { KeyValueStorage } from './storage.ts';
 
 const TRACKING_ON = 'on';
@@ -11,7 +11,7 @@ export interface LiveLocation {
   /** [longitude, latitude] of the latest fix, or null before the first one */
   readonly position: readonly [number, number] | null;
   readonly isTracking: boolean;
-  readonly error: string | null;
+  readonly error: LocationProblem | null;
 }
 
 export const NOT_TRACKING: LiveLocation = { position: null, isTracking: false, error: null };
@@ -89,7 +89,7 @@ export function followLocationControl(
   app: BirdingApp,
   setLive: Dispatch<SetStateAction<LiveLocation>>
 ): () => void {
-  const deniedMessage = (): string => locationDeniedMessage(app.name, navigator.userAgent, navigator.maxTouchPoints);
+  const denied = (): LocationProblem => locationDeniedProblem(app.name, navigator.userAgent, navigator.maxTouchPoints);
   // MapLibre has no public getter for the tracking state. It is undefined until the control's setup finishes.
   const watchState = (): WatchState | undefined => control._watchState;
   const startState = watchState();
@@ -119,12 +119,12 @@ export function followLocationControl(
 
   function handleError(error: GeolocateErrorEvent): void {
     if (error.code !== PERMISSION_DENIED) {
-      setLive((current) => ({ ...current, error: LOCATION_UNAVAILABLE_MESSAGE }));
+      setLive((current) => ({ ...current, error: LOCATION_UNAVAILABLE }));
       return;
     }
     // Cleared so a reopen does not ask again for a permission the person refused.
     setWantsTracking(false);
-    setLive({ ...NOT_TRACKING, error: deniedMessage() });
+    setLive({ ...NOT_TRACKING, error: denied() });
   }
 
   function restartIfStopped(): void {
@@ -142,7 +142,7 @@ export function followLocationControl(
   navigator.permissions
     ?.query({ name: 'geolocation' })
     .then((status) => {
-      if (isFollowing && status.state === 'denied') setLive({ ...NOT_TRACKING, error: deniedMessage() });
+      if (isFollowing && status.state === 'denied') setLive({ ...NOT_TRACKING, error: denied() });
     })
     .catch(() => {
       // iOS 16 rejects this query; a denial then shows through the error event once the person taps the button.
