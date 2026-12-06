@@ -53,9 +53,9 @@ Hover over a recent sighting to see the species, count, place, and date, with a 
 
 In the web app, you set the key once, on the **Help & API Keys** tab. It isn't on the map page, and it isn't per circle: one key works for every circle and for scouting. CBC Scout and Birdspotter ask for the key on their own screens. See [Add an eBird key](#add-an-ebird-key).
 
-1. Sign in to eBird and request a free key at [ebird.org/api/keygen](https://ebird.org/api/keygen). For the intended use, something like "Christmas Bird Count circle scouting" is fine. The key shows up right away.
-2. In the app, open the **Help & API Keys** tab.
-3. Paste the key into the box under the steps and click **Save Key**.
+1. In the app, open the **Help & API Keys** tab.
+2. Click **Get your free eBird key**. It opens eBird's key page at [ebird.org/api/keygen](https://ebird.org/api/keygen). Sign in or create a free eBird account, and copy the key eBird shows.
+3. Back in the app, click **Paste key**, or paste the key into the box and click **Save key**. The app checks the key with eBird before saving it. A key eBird turns down stays in the box with a message. If eBird can't answer, the app saves the key and says it could not check it yet.
 4. Go to **Map**, pick how many days back you want, and click **Load Hotspots & Sightings**.
 
 Until a key is saved, **Load Hotspots & Sightings** and the days dropdown are grayed out. Hover over them and they tell you where to add the key. The key is saved only in this browser's `localStorage` and is sent only to eBird. To forget it, click **Remove Key** on the same tab. The hosted copy and a copy you run yourself each need the key saved once, because each address has its own browser storage.
@@ -166,7 +166,7 @@ Birdspotter is a phone app for any birder. It's at https://lizstanley.com/birdsp
 
 Install it the way you install [CBC Scout](#install-it): **Add to Home Screen** in Safari on iPhone and iPad, or **Install** on the bar at the top in Chrome on Android.
 
-Its first screen asks for an eBird API key. Get one as in [Set up your eBird key](#set-up-your-ebird-key). In a browser, and in installed apps on Android, a key saved in the web app or CBC Scout on the same device works here too. On iPhone, each home screen app keeps its own storage, so an installed Birdspotter asks for the key once. To change the key, open the menu at the top and tap **eBird key**.
+Its first screen asks for an eBird API key. Get one as in [Add an eBird key](#add-an-ebird-key). In a browser, and in installed apps on Android, a key saved in the web app or CBC Scout on the same device works here too. On iPhone, each home screen app keeps its own storage, so an installed Birdspotter asks for the key once. To change the key, open the menu at the top and tap **eBird key**.
 
 - **Map:** tap the location button on the map to show where you are. Tap it again any time to bring the map back to you; a tap never turns location off. Location is on again the next time you open the app. To turn location off, block it for Birdspotter in the phone's settings. Once location is on, the map shows a dot for each place in the lists, with notable sightings in amber, as in CBC Scout. Close places join into one gray or amber dot until you zoom in, and tapping a place shows what was reported there and a directions button (an arrow).
 - **Search here:** move the map so a place, such as a park you plan to visit, is under the crosshair that marks the middle while the map moves, and tap the **Search here** pill at the bottom of the map. The pill shows once you move the map away from the place the lists use. It works with location off. A pin marks the place, and the lists, the map's dots, and every distance and direction are from that place. The **Around the pin** chip at the map's top left says so, and its **Near me** goes back to the lists around you and moves the map back to you. With location off, **Near me** turns it on, reads "Finding you…" while it waits, and keeps the place until Birdspotter finds you. If location is refused or cannot be found, the place stays. Turning location on with the map's location button keeps the place until you tap **Near me**. Each open starts around you, not around the picked place.

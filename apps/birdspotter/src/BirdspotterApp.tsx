@@ -233,7 +233,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
       {screen && (
         <BirdingScreen screen={screen} closeText={ebirdApiKey ? 'Back to map' : 'Back'} onClose={() => setScreen(null)}>
           {screen === 'ebird-key' && (
-            <EbirdKeyForm appName={BIRDSPOTTER.name} savedKey={ebirdApiKey} onSave={changeKey} />
+            <EbirdKeyForm appName={BIRDSPOTTER.name} device="phone" savedKey={ebirdApiKey} onSave={changeKey} />
           )}
           {screen === 'settings' && (
             <SettingsForm

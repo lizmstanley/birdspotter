@@ -278,7 +278,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
             </>
           )}
           {screen === 'ebird-key' && (
-            <EbirdKeyForm appName={CBC_SCOUT.name} savedKey={ebirdApiKey} onSave={changeKey} />
+            <EbirdKeyForm appName={CBC_SCOUT.name} device="phone" savedKey={ebirdApiKey} onSave={changeKey} />
           )}
           {screen === 'settings' && (
             <SettingsForm

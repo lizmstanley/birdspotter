@@ -1,10 +1,5 @@
-import { useState } from 'react';
 import { About } from '@birdspotter/birding-core/About.tsx';
-import {
-  EBIRD_KEY_REQUEST_URL,
-  isSendableEbirdKey,
-  UNSENDABLE_KEY_TEXT,
-} from '@birdspotter/birding-core/ebird.ts';
+import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import type { CbcDb } from '../db/cbcDb';
 import type { DataStore } from '../services/dataStore';
 import { CBC_SCOUT_URL, BIRDSPOTTER_URL } from '../services/shareApp.ts';
@@ -20,8 +15,11 @@ const SERVER_DOWNLOADS_URL = 'https://github.com/lizmstanley/birdspotter/release
 interface Props {
   /** The saved eBird API key, or empty. */
   ebirdApiKey: string;
-  /** Saves the key for every circle; an empty string removes it. */
-  onSaveEbirdKey: (key: string) => void;
+  /**
+   * Saves the key for every circle; an empty string removes it.
+   * @param isChecked false when eBird could not check the key, so it is saved unchecked
+   */
+  onSaveEbirdKey: (key: string, isChecked: boolean) => void;
   /** Where the data lives on this page load. */
   dataStore: DataStore;
   /** The database opened from `dataStore`. */
@@ -30,10 +28,6 @@ interface Props {
 }
 
 export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }: Props) {
-  const [draftKey, setDraftKey] = useState(ebirdApiKey);
-  const [isUnsendable, setIsUnsendable] = useState(false);
-  const isChanged = draftKey.trim() !== ebirdApiKey;
-
   return (
     <div className="stack">
       <div className="card">
@@ -45,22 +39,18 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
         </p>
 
         <h3>1. eBird API Key (Required for Hotspots &amp; Recent Sightings)</h3>
-        <ol className="help-steps">
-          <li>
-            Sign in to your free eBird / Cornell Lab account and open the{' '}
-            <a href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
-              eBird API Key Request Page (ebird.org/api/keygen)
-            </a>
-            .
-          </li>
-          <li>
-            Fill out the brief form (for <em>Project / Intended Use</em>, enter something like{' '}
-            <code>Personal Christmas Bird Count circle scouting and hotspot mapping</code>).
-          </li>
-          <li>
-            Cornell Lab issues your personal key immediately. Copy it, paste it into the box below, and
-            click <strong>Save Key</strong>. One key works for every circle and for scouting.
-          </li>
+        {/* A new key remounts the form, so Remove Key also clears the box. */}
+        <EbirdKeyForm key={ebirdApiKey} appName="CBC Circle Manager" device="computer" savedKey={ebirdApiKey} onSave={onSaveEbirdKey} />
+        <div className="ebird-bar">
+          <span className="muted">{ebirdApiKey ? 'A key is saved.' : 'No key saved yet.'}</span>
+          {ebirdApiKey && (
+            <button type="button" title="Forget the key in this browser" onClick={() => onSaveEbirdKey('', true)}>
+              Remove Key
+            </button>
+          )}
+        </div>
+        <ul className="help-list">
+          <li>One key works for every circle and for scouting.</li>
           <li>
             Your key is saved only in your browser&apos;s <code>localStorage</code> and sent
             directly from your browser to <code>api.ebird.org</code>.
@@ -75,53 +65,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             </a>
             .
           </li>
-        </ol>
-
-        <div className="ebird-bar">
-          <input
-            type="password"
-            aria-label="Your eBird API key"
-            placeholder="Paste your eBird API key"
-            autoComplete="off"
-            value={draftKey}
-            aria-invalid={isUnsendable}
-            aria-describedby={isUnsendable ? 'ebird-key-error' : undefined}
-            onChange={(e) => {
-              setDraftKey(e.target.value);
-              setIsUnsendable(false);
-            }}
-          />
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={!isChanged || !draftKey.trim()}
-            onClick={() => {
-              if (isSendableEbirdKey(draftKey)) onSaveEbirdKey(draftKey);
-              else setIsUnsendable(true);
-            }}
-          >
-            Save Key
-          </button>
-          {ebirdApiKey && (
-            <button
-              type="button"
-              title="Forget the key in this browser"
-              onClick={() => {
-                setDraftKey('');
-                setIsUnsendable(false);
-                onSaveEbirdKey('');
-              }}
-            >
-              Remove Key
-            </button>
-          )}
-          <span className="muted">{ebirdApiKey ? 'A key is saved.' : 'No key saved yet.'}</span>
-        </div>
-        {isUnsendable && (
-          <p id="ebird-key-error" className="error-box" role="alert">
-            {UNSENDABLE_KEY_TEXT}
-          </p>
-        )}
+        </ul>
       </div>
 
       <div className="card">

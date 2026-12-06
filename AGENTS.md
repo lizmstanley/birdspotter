@@ -47,6 +47,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 ## Styles
 
+- The circle manager loads no `birding.css`. It shows the core's `EbirdKeyForm` and styles that form's `birding-` classes in its own `styles.css`; a class change in the form edits both.
 - Styles live in `birding.css`, classes prefixed `birding-`. Each app sets `--birding-bar-color` and `--birding-tab-mark` (the open tab's underline), and gives its `.birding-tabs` row `tabMarkerStyle` so the underline sits under the open tab.
 - In `birding.css`, `scout.css`, and `birdspotter.css`, `font`, `font-size`, and `font-weight` take only the `birding.css` tokens (`--birding-font-size-*`, `--birding-font-weight-*`) or a global keyword such as `inherit`. Padding, margin, and gap use `--birding-space-1` to `-5` or the few exceptions `testing/styleTokens.ts` allows. A style test per file fails on anything else.
 - Every `transition` and `animation` sits inside `@media (prefers-reduced-motion: no-preference)` and takes its duration from `--birding-motion-fast`. The style tests fail on motion outside that block; they do not check the duration.

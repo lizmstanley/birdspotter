@@ -16,6 +16,7 @@ import { useAreaActions } from './hooks/useAreaActions';
 import { useAutoSave } from './hooks/useAutoSave';
 import { useCircleActions } from './hooks/useCircleActions';
 import { useCircleData } from './hooks/useCircleData';
+import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { useNotices } from './hooks/useNotices';
 import { useRosterActions } from './hooks/useRosterActions';
@@ -70,6 +71,12 @@ export function App() {
   const awaitingResultsCount = areResultsDueNow ? countedAreas.filter((a) => !a.results_received).length : 0;
   // An area page has no tab of its own; highlight the tab it was opened from.
   const activeNavTab: Tab = tab === 'area' ? (selectedArea?.from ?? 'map') : tab;
+
+  function saveKey(key: string, isChecked: boolean) {
+    // Set first, so a storage error from saving the key replaces it.
+    setError((shown) => messageAfterKeySave(shown, isChecked));
+    saveEbirdKey(key);
+  }
 
   function copyBcc(emails: string[], label: string) {
     navigator.clipboard.writeText(emails.filter(Boolean).join(', ')).then(
@@ -172,7 +179,7 @@ export function App() {
           {tab === 'help' && (
             <HelpPage
               ebirdApiKey={ebirdApiKey}
-              onSaveEbirdKey={saveEbirdKey}
+              onSaveEbirdKey={saveKey}
               dataStore={dataStore}
               db={db}
               confirm={setConfirmConfig}
