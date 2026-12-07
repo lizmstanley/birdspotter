@@ -206,8 +206,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             where you are and whether you&apos;re in your area, outside it, or outside the circle.
           </li>
           <li>
-            <strong>Sightings:</strong> notable sightings and recent sightings in your area, nearest first. They show once location is on. Each place has its distance,
-            its direction past a tenth of a mile (160 meters), and a
+            <strong>Sightings:</strong> notable sightings and recent sightings in your area, with or without
+            location. With location on, they are nearest first, and each place has its distance and its direction
+            past a tenth of a mile (160 meters). With it off, they are newest first. Each place has a
             directions button (an arrow) that opens Apple Maps on iPhone and iPad, or Google Maps elsewhere.
             Notable sightings include reports still waiting for review. One an eBird reviewer has confirmed
             is marked <strong>Notable, confirmed</strong>.

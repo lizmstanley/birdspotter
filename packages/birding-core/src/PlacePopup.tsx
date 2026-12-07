@@ -1,12 +1,12 @@
 import type { DistanceUnit } from './distanceUnit.ts';
 import type { MapPlace } from './mapPlaces.ts';
-import { directionTo, distanceMiles, type LngLat } from './nearby.ts';
+import { measureFrom, type LngLat } from './nearby.ts';
 import { PlaceWhere } from './NearbyRows.tsx';
 
 interface PlacePopupProps {
   readonly place: MapPlace;
-  /** The point the distance and direction are measured from. */
-  readonly origin: LngLat;
+  /** The point the distance and direction are measured from, or null to show neither. */
+  readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
 }
 
@@ -20,9 +20,7 @@ function speciesText(place: MapPlace): string | null {
 
 /** What a tapped map place shows: its name, the notable species there, the other species count, and the way there. */
 export function PlacePopup({ place, origin, distanceUnit }: PlacePopupProps) {
-  const placeAt: LngLat = [place.lng, place.lat];
-  const miles = distanceMiles(origin, placeAt);
-  const row = { item: place, miles, direction: directionTo(origin, placeAt, miles), isInRegion: false };
+  const row = { item: place, ...measureFrom(origin, place), isInRegion: false };
   const text = speciesText(place);
   return (
     <div className="birding-place-popup">

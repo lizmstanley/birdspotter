@@ -80,6 +80,21 @@ test('with no region, ranks every hotspot around the person', () => {
   );
 });
 
+test('with no position, ranks hotspots by species alone, ties in the order given, with no distance', () => {
+  const sightings = [report('bkcchi', 'L4', 45.03), report('dowwoo', 'L2', 44.95), report('snoowl', 'L2', 44.95)];
+
+  const ranked = hotspotsToVisit([marsh, ridge, lake, park], sightings, null, isInRegion);
+
+  assert.deepEqual(
+    ranked.map(({ row, species }) => [row.item.name, species.length, row.miles]),
+    [
+      ['park, middle of the region', 2, null],
+      ['marsh, also middle of the region', 0, null],
+      ['lake, south in the region', 0, null],
+    ]
+  );
+});
+
 test('a hotspot search keeps hotspots whose name or a species reported there holds the key', () => {
   const trail = { locId: 'L1', locName: 'Heron Lake Trail', lng: -93.25, lat: 44.91 };
   const club = { locId: 'L2', locName: 'Maple Club Park', lng: -93.25, lat: 44.95 };

@@ -9,7 +9,7 @@ import { directionsUrl } from './directions.ts';
 import { DisclosureMarker } from './DisclosureMarker.tsx';
 import { DirectionsIcon } from './icons.tsx';
 import type { DistanceUnit } from './distanceUnit.ts';
-import { formatDistance, type NearbyRow, type Place } from './nearby.ts';
+import { formatDistance, type CompassPoint, type NearbyRow, type Place } from './nearby.ts';
 import { sightingAgeText } from './sightingAge.ts';
 
 interface SightingRowProps {
@@ -100,11 +100,15 @@ interface PlaceWhereProps {
   readonly distanceUnit: DistanceUnit;
 }
 
+function distanceText(miles: number, direction: CompassPoint | null, unit: DistanceUnit): string {
+  const distance = formatDistance(miles, unit);
+  return direction ? `${distance} ${direction}` : distance;
+}
+
 export function PlaceWhere({ row, placeName, distanceUnit }: PlaceWhereProps) {
-  const distance = formatDistance(row.miles, distanceUnit);
   return (
     <div className="birding-nearby-where">
-      <span className="birding-nearby-distance">{row.direction ? `${distance} ${row.direction}` : distance}</span>
+      {row.miles !== null && <span className="birding-nearby-distance">{distanceText(row.miles, row.direction, distanceUnit)}</span>}
       <a
         className="birding-nearby-directions"
         href={directionsUrl(row.item, navigator.userAgent, navigator.maxTouchPoints)}

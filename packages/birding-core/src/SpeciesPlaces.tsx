@@ -3,7 +3,7 @@ import { describeError } from './describeError.ts';
 import type { DistanceUnit } from './distanceUnit.ts';
 import type { EbirdList, EbirdObservation } from './ebird.ts';
 import { EbirdUnreachableError } from './errors.ts';
-import { latestAtEachPlace, sortNearby, type LngLat, type RegionTest } from './nearby.ts';
+import { latestAtEachPlace, sortReports, type LngLat, type RegionTest } from './nearby.ts';
 import { SpeciesPlaceRow } from './NearbyRows.tsx';
 import { SkeletonRows } from './SkeletonRows.tsx';
 import type { SpeciesPlacesFetcher } from './useNearbyData.ts';
@@ -16,7 +16,8 @@ export type PlacesSource =
 interface SpeciesPlacesProps {
   readonly speciesCode: string;
   readonly source: PlacesSource;
-  readonly origin: LngLat;
+  /** The point the places are measured from, or null to show them unmeasured. */
+  readonly origin: LngLat | null;
   readonly isInRegion: RegionTest | null;
   readonly now: Date;
   readonly distanceUnit: DistanceUnit;
@@ -24,7 +25,7 @@ interface SpeciesPlacesProps {
 
 interface PlacesProps {
   readonly reports: readonly EbirdObservation[];
-  readonly origin: LngLat;
+  readonly origin: LngLat | null;
   readonly isInRegion: RegionTest | null;
   readonly now: Date;
   readonly distanceUnit: DistanceUnit;
@@ -34,7 +35,7 @@ type Fetched =
   | { readonly status: 'loaded'; readonly list: EbirdList<EbirdObservation> }
   | { readonly status: 'failed'; readonly error: unknown };
 
-/** Every place a species was reported, nearest first. A fetched source fetches when this mounts. */
+/** Every place a species was reported, nearest first, or newest first with no origin. A fetched source fetches when this mounts. */
 export function SpeciesPlaces({ speciesCode, source, origin, isInRegion, now, distanceUnit }: SpeciesPlacesProps) {
   const places = { origin, isInRegion, now, distanceUnit };
   return (
@@ -102,7 +103,7 @@ function useFetchedPlaces(fetchPlaces: SpeciesPlacesFetcher, speciesCode: string
 }
 
 function Places({ reports, origin, isInRegion, now, distanceUnit }: PlacesProps) {
-  const rows = sortNearby(latestAtEachPlace(reports), origin, isInRegion);
+  const rows = sortReports(latestAtEachPlace(reports), origin, isInRegion);
   if (rows.length === 0) return <p className="birding-nearby-detail">No places reported in that time.</p>;
   if (rows.length === 1) return <p className="birding-nearby-detail">Reported at only this place in that time.</p>;
   return (

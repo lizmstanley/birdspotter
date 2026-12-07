@@ -13,8 +13,9 @@ export type RegionTest = (place: Place) => boolean;
 
 export interface NearbyRow<T extends Place> {
   readonly item: T;
-  readonly miles: number;
-  /** Which way the place lies from the point rows are measured from, or null when too close for one to mean anything. */
+  /** Null when there is no point to measure from. */
+  readonly miles: number | null;
+  /** Which way the place lies from the point rows are measured from, or null when there is none or it is too close for one to mean anything. */
   readonly direction: CompassPoint | null;
   readonly isInRegion: boolean;
 }
@@ -94,24 +95,47 @@ export function formatDistance(miles: number, unit: DistanceUnit): string {
   return `${tenths} ${unit}`;
 }
 
-/** @returns places in the region first, then the rest, each group nearest first */
+/** @returns how far and which way the place lies from the position, or neither with no position */
+export function measureFrom(position: LngLat | null, place: Place): Pick<NearbyRow<Place>, 'miles' | 'direction'> {
+  if (!position) return { miles: null, direction: null };
+  const placeAt: LngLat = [place.lng, place.lat];
+  const miles = distanceMiles(position, placeAt);
+  return { miles, direction: directionTo(position, placeAt, miles) };
+}
+
+/**
+ * @param position the point rows are measured from, or null to measure nothing
+ * @returns places in the region first, then the rest, each group nearest first, or in the order given with no position
+ */
 export function sortNearby<T extends Place>(
   items: readonly T[],
-  position: LngLat,
+  position: LngLat | null,
   isInRegion: RegionTest | null
 ): NearbyRow<T>[] {
-  const rows = items.map((item) => {
-    const placeAt: LngLat = [item.lng, item.lat];
-    const miles = distanceMiles(position, placeAt);
-    return { item, miles, direction: directionTo(position, placeAt, miles), isInRegion: isInRegion?.(item) ?? false };
-  });
-  return rows.sort((a, b) => Number(b.isInRegion) - Number(a.isInRegion) || a.miles - b.miles);
+  const rows = items.map((item) => ({ item, ...measureFrom(position, item), isInRegion: isInRegion?.(item) ?? false }));
+  return rows.sort((a, b) => Number(b.isInRegion) - Number(a.isInRegion) || nearestFirst(a, b));
+}
+
+/** Rows from one sortNearby call are all measured or all not, so unmeasured rows tie. */
+export function nearestFirst(a: NearbyRow<Place>, b: NearbyRow<Place>): number {
+  return (a.miles ?? 0) - (b.miles ?? 0);
+}
+
+/** As sortNearby, but with no position each group is newest first, since nothing is nearest. */
+export function sortReports<T extends Place & Pick<PlaceReport, 'obsDt'>>(
+  reports: readonly T[],
+  position: LngLat | null,
+  isInRegion: RegionTest | null
+): NearbyRow<T>[] {
+  const ordered = position ? reports : [...reports].sort((a, b) => b.obsDt.localeCompare(a.obsDt));
+  return sortNearby(ordered, position, isInRegion);
 }
 
 /**
  * Shows each species once. eBird returns every report of a notable species, so only the first is kept, and a species
  * shown as notable is left out of the regular rows.
- * @param notable rows as sortNearby orders them, so the report kept is in the region if one is, else the nearest
+ * @param notable rows as sortReports orders them, so the report kept is in the region if one is, else the nearest, or
+ * the newest with no position
  */
 export function groupSightings<T extends Sighting>(
   regular: readonly NearbyRow<T>[],

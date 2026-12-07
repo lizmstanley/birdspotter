@@ -1,4 +1,4 @@
-import { sortNearby, speciesSearchKey, type LngLat, type NearbyRow, type Place, type RegionTest, type Sighting } from './nearby.ts';
+import { nearestFirst, sortNearby, speciesSearchKey, type LngLat, type NearbyRow, type Place, type RegionTest, type Sighting } from './nearby.ts';
 
 export interface HotspotPlace extends Place {
   readonly locId: string;
@@ -35,20 +35,21 @@ function sightingsByLocId<S extends ReportedSighting>(sightings: readonly S[]): 
 
 /**
  * Hotspots worth a stop: those in the region, or every hotspot when there is no region, most species first, ties
- * nearest first. A hotspot with no reports sorts last.
+ * nearest first, or in the order given with no position. A hotspot with no reports sorts last.
  * @param sightings regular and notable reports together
+ * @param position the point rows are measured from, or null to measure nothing
  */
 export function hotspotsToVisit<H extends HotspotPlace, S extends ReportedSighting>(
   hotspots: readonly H[],
   sightings: readonly S[],
-  position: LngLat,
+  position: LngLat | null,
   isInRegion: RegionTest | null
 ): HotspotSuggestion<H, S>[] {
   const byLocId = sightingsByLocId(sightings);
   const rows = sortNearby(hotspots, position, isInRegion).filter((row) => !isInRegion || row.isInRegion);
   return rows
     .map((row) => ({ row, species: latestReports(byLocId.get(row.item.locId) ?? []) }))
-    .sort((a, b) => b.species.length - a.species.length || a.row.miles - b.row.miles);
+    .sort((a, b) => b.species.length - a.species.length || nearestFirst(a.row, b.row));
 }
 
 /**

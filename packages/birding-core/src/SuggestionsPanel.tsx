@@ -7,7 +7,7 @@ import { ListSearch } from './ListSearch.tsx';
 import { speciesSearchKey, type LngLat, type RegionTest } from './nearby.ts';
 import type { LiveLocation } from './locationTracking.ts';
 import { HotspotRow } from './NearbyRows.tsx';
-import { isHotspotsSkeletonShown } from './nearbyProgress.ts';
+import { isHotspotsSkeletonShown, isListShown } from './nearbyProgress.ts';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import type { RefreshMinutes } from './settings.ts';
 import { SkeletonRows } from './SkeletonRows.tsx';
@@ -19,7 +19,7 @@ interface SuggestionsPanelProps {
   readonly isInRegion: RegionTest | null;
   readonly data: NearbyData;
   readonly live: LiveLocation;
-  /** The point the rows are measured from, or null to show no rows yet. */
+  /** The point the rows are measured from, or null to show them unmeasured. */
   readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
   readonly backDays: number;
@@ -71,7 +71,7 @@ export function SuggestionsPanel({
   emptyActions,
 }: SuggestionsPanelProps) {
   const hotspots = useMemo(
-    () => (origin ? hotspotsToVisit(data.hotspots, [...data.regular, ...data.notable], origin, isInRegion) : []),
+    () => hotspotsToVisit(data.hotspots, [...data.regular, ...data.notable], origin, isInRegion),
     [data.hotspots, data.regular, data.notable, origin, isInRegion]
   );
   const notableSpecies = useMemo(() => new Set(data.notable.map((sighting) => sighting.speciesCode)), [data.notable]);
@@ -79,6 +79,7 @@ export function SuggestionsPanel({
   const searchKey = speciesSearchKey(search);
   const shown = useMemo(() => findHotspots(hotspots, searchKey), [hotspots, searchKey]);
   const isOneCopy = refreshMinutes === null;
+  const isShown = isListShown(origin, data);
   const isEmptyShown = shown.length === 0 && !data.isLoading && data.hotspotsFetchedAt !== null;
 
   return (
@@ -88,7 +89,7 @@ export function SuggestionsPanel({
           From sightings in the last {backDays === 1 ? 'day' : `${backDays} days`}.
           {!isOneCopy && ' Change that on the Sightings tab.'}
         </p>
-        {origin && (
+        {isShown && (
           <ListSearch
             label="Find a hotspot or species"
             matchingText="Hotspots matching"
@@ -98,7 +99,7 @@ export function SuggestionsPanel({
         )}
       </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
-      {origin && (
+      {isShown && (
         <>
           <h2>Hotspots to visit</h2>
           {isEmptyShown && (
@@ -106,7 +107,7 @@ export function SuggestionsPanel({
               {emptyActions}
             </EmptyState>
           )}
-          {isHotspotsSkeletonShown(origin, data) ? (
+          {isHotspotsSkeletonShown(data) ? (
             <SkeletonRows />
           ) : (
             <ul className="birding-nearby-list">

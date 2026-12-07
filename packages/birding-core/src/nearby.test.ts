@@ -14,7 +14,9 @@ import {
   nearbyQuery,
   noRecentSightingsText,
   recentlyVisitedInside,
+  measureFrom,
   sortNearby,
+  sortReports,
   speciesSearchKey,
   withNewestInside,
   type NearbyQuery,
@@ -63,7 +65,7 @@ test('lists places in the region first, then the rest, each nearest first', () =
       ['just north, outside the region', false],
     ]
   );
-  assert.ok(Math.abs(rows[2].miles - MILES_PER_DEGREE_LATITUDE * 0.01) < 0.01);
+  assert.ok(Math.abs((rows[2].miles ?? NaN) - MILES_PER_DEGREE_LATITUDE * 0.01) < 0.01);
 });
 
 test('with no region, lists places by distance alone', () => {
@@ -74,6 +76,79 @@ test('with no region, lists places by distance alone', () => {
     ['just north, outside the region', 'middle of the region', 'south edge of the region']
   );
   assert.ok(rows.every((row) => !row.isInRegion));
+});
+
+test('with no position, lists places in the region first, each group in the order given, with no distance or direction', () => {
+  const rows = sortNearby([nearOutside, farInside, midInside], null, isInRegion);
+
+  assert.deepEqual(
+    rows.map((row) => [row.item.name, row.isInRegion, row.miles, row.direction]),
+    [
+      ['south edge of the region', true, null, null],
+      ['middle of the region', true, null, null],
+      ['just north, outside the region', false, null, null],
+    ]
+  );
+});
+
+test('measures a place from a position, and measures nothing with no position', () => {
+  const measured = measureFrom(here, midInside);
+
+  assert.ok(Math.abs((measured.miles ?? NaN) - MILES_PER_DEGREE_LATITUDE * 0.07) < 0.01);
+  assert.equal(measured.direction, 'S');
+  assert.deepEqual(measureFrom(null, midInside), { miles: null, direction: null });
+});
+
+const reportAt = (name: string, lat: number, obsDt: string) => ({ name, lng: -93.25, lat, obsDt });
+
+test('with no position, lists reports in the region first, each group newest first, including a date with no time', () => {
+  const rows = sortReports(
+    [
+      reportAt('old inside', 44.95, '2026-11-18 09:00'),
+      reportAt('new outside', 45.03, '2026-11-21 08:00'),
+      reportAt('dated inside', 44.92, '2026-11-20'),
+      reportAt('new inside', 44.91, '2026-11-20 07:30'),
+    ],
+    null,
+    isInRegion
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.item.name, row.miles]),
+    [
+      ['new inside', null],
+      ['dated inside', null],
+      ['old inside', null],
+      ['new outside', null],
+    ]
+  );
+});
+
+test('with a position, lists reports nearest first whatever their age', () => {
+  const rows = sortReports(
+    [reportAt('new far', 44.91, '2026-11-21 08:00'), reportAt('old near', 45.01, '2026-11-18 09:00')],
+    here,
+    null
+  );
+
+  assert.deepEqual(
+    rows.map((row) => row.item.name),
+    ['old near', 'new far']
+  );
+});
+
+test('with no position, keeps the newest notable report of each species', () => {
+  const report = (speciesCode: string, name: string, obsDt: string) => ({ speciesCode, name, lng: -93.25, lat: 44.95, obsDt });
+  const notable = sortReports(
+    [report('snoowl', 'owl older', '2026-11-19 08:00'), report('snoowl', 'owl newest', '2026-11-21 08:00')],
+    null,
+    null
+  );
+
+  assert.deepEqual(
+    groupSightings([], notable).notable.map((row) => row.item.name),
+    ['owl newest']
+  );
 });
 
 test('each species shows once: its first notable report, and no regular row', () => {
