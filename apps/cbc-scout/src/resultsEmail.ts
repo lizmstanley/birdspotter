@@ -42,9 +42,15 @@ export function resultsEmailFor(
   return area && emailOrNull(area.resultsEmail ?? null, areaName(area));
 }
 
-/** @param body plain text with `\n` line breaks */
-export function resultsMailto(email: ResultsEmail, body: string): string {
+const NO_ADDRESS_SUBJECT = 'CBC party effort';
+
+/**
+ * @param email null for a new email with no address, for the counter to fill in
+ * @param body plain text with `\n` line breaks
+ */
+export function resultsMailto(email: ResultsEmail | null, body: string): string {
+  const subject = email?.subject ?? NO_ADDRESS_SUBJECT;
   // RFC 6068 wants CRLF line breaks in a mailto body.
-  const fields = `subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
-  return `mailto:${email.address}?${fields}`;
+  const fields = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+  return `mailto:${email?.address ?? ''}?${fields}`;
 }

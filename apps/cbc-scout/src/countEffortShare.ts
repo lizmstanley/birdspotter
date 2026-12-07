@@ -7,7 +7,7 @@ import type { SessionTotals } from './sessionStretches.ts';
 import { formatAmount, type StoppedSession } from './sessionSummary.ts';
 import { dateFieldValue } from './typedEffort.ts';
 
-/** How Share effort sends this count's effort. Email with no address shares through the share sheet. */
+/** How Share effort sends this count's effort. Email with no address opens an email with no address. */
 export type CountEffortShare =
   | { readonly kind: 'email'; readonly email: ResultsEmail | null }
   | { readonly kind: 'form'; readonly url: string }

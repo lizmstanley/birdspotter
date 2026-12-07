@@ -74,3 +74,11 @@ test('the mailto link carries the subject and the body with CRLF line breaks', (
   assert.equal(url.searchParams.get('subject'), 'CBC party effort: Area 12 & 13');
   assert.equal(url.searchParams.get('body'), 'Line 1\r\nCBC1.abc?=&');
 });
+
+test('with no results email, the mailto link has no address and a plain subject', () => {
+  const url = new URL(resultsMailto(null, 'Line 1\nLine 2'));
+  assert.equal(url.protocol, 'mailto:');
+  assert.equal(url.pathname, '');
+  assert.equal(url.searchParams.get('subject'), 'CBC party effort');
+  assert.equal(url.searchParams.get('body'), 'Line 1\r\nLine 2');
+});
