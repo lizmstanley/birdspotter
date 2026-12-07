@@ -50,7 +50,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists.";
+  "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Share effort opens the count-day effort report form on Google Forms only when tapped.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -238,7 +238,6 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       {screen !== 'areas' && <Messages error={error} notice={notice} onDismissNotice={() => setNotice(null)} />}
       <ScoutMap
         active={activeArea}
-        savedAreas={areas}
         live={live}
         data={areaData}
         onLocationControl={setLocationControl}
@@ -248,7 +247,6 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         isRouteShown={settings.isEffortTrackingOn && settings.isRouteShown}
         isLocationShown={settings.isLocationShown}
         setError={setError}
-        setNotice={setNotice}
         distanceUnit={settings.distanceUnit}
         mapLook={settings.mapLook}
         layout={layout}

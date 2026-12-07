@@ -1,7 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
-import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import {
   isParticipantCount,
   pauseReason,
@@ -13,7 +12,6 @@ import {
 } from './countSession.ts';
 import { countDetailsKey } from './countDetails.ts';
 import { blankEffortFields, dateFieldValue, readTypedEffort, type TypedEffortFields } from './typedEffort.ts';
-import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
@@ -22,15 +20,16 @@ import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import {
   DISTANCE_LABELS,
   formatAmount,
+  formatDate,
   formatDistanceAmount,
   formatTime,
   gapNote,
   MODE_LABELS,
-  sessionSummaryText,
   type StoppedSession,
 } from './sessionSummary.ts';
 
 const CLOCK_TICK_MS = 15_000;
+const EFFORT_REPORT_FORM_URL = 'https://forms.gle/yHeRuC4zQUzHEK9Y9';
 export const STOP_QUESTION = 'Stop the count? Hours stop adding up, and a stopped count cannot restart.';
 const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car: 'foot' };
 const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area' };
@@ -51,12 +50,8 @@ interface SessionPanelProps {
   readonly onSetMode: (stretch: Stretch, mode: TravelMode) => void;
   readonly onSetModeFromNow: (mode: TravelMode) => void;
   readonly onSetParticipants: (participants: number) => void;
-  readonly setError: (message: string | null) => void;
-  readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
-  /** Null shares through the share sheet or the clipboard. */
-  readonly resultsEmail: ResultsEmail | null;
   readonly layout: MapLayout;
   /** The Sightings, Hotspots, and Notes lists. Open details take their room, so the map keeps its size. */
   readonly lists: ReactNode;
@@ -114,7 +109,7 @@ type ParticipantsFieldProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
 /**
  * A number with a step button on each side. Keeps the typed text, so the field can be cleared while typing, and
  * saves only a valid count. Leaving the field puts back the saved count, so the field never shows a number the
- * shared effort does not use.
+ * count does not keep.
  */
 function ParticipantsField({ participants, onSetParticipants }: ParticipantsFieldProps) {
   const [text, setText] = useState(String(participants));
@@ -338,7 +333,8 @@ function StoppedBar({ session, details }: StoppedCountProps) {
     <section className="scout-session" aria-label="Count">
       <div className="scout-bar">
         <h2 className="scout-bar-status">
-          Count effort, {formatTime(session.startTime)} to {formatTime(session.stopTime)}
+          Count effort, {formatDate(session.startTime)}, {formatTime(session.startTime)} to{' '}
+          {formatTime(session.stopTime)}
         </h2>
         <DetailsToggle {...details} />
       </div>
@@ -348,33 +344,7 @@ function StoppedBar({ session, details }: StoppedCountProps) {
 
 function StoppedDetails(props: StoppedCountProps) {
   const { session, totals, stretches, details, onStart, onDiscard, onSetMode, onSetParticipants } = props;
-  const { setError, setNotice, distanceUnit, mapLook, resultsEmail } = props;
-
-  function totalsText(): string {
-    // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    return sessionSummaryText(session, totals, distanceUnit);
-  }
-
-  function handleEmail(email: ResultsEmail): void {
-    window.location.href = resultsMailto(email, totalsText());
-  }
-
-  async function handleShare(): Promise<void> {
-    const text = totalsText();
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'Count effort', text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setNotice('Effort copied. Paste it into a message to your compiler.');
-    } catch (err) {
-      // Closing the share sheet is not an error.
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setError(`Could not share the effort: ${describeError(err)}`);
-    }
-  }
+  const { distanceUnit, mapLook } = props;
 
   function handleNew(): void {
     if (window.confirm('Start a new count? This effort is removed from this phone.')) onStart();
@@ -386,6 +356,7 @@ function StoppedDetails(props: StoppedCountProps) {
 
   return (
     <CountDetails details={details} isPaused={false}>
+      {session.areaName && <p>{session.areaName}</p>}
       <TotalsTable totals={totals} distanceUnit={distanceUnit} />
       {totals.gapMiles > 0 && <p>{gapNote(totals.gapMiles, distanceUnit)}</p>}
       <ParticipantsField
@@ -394,20 +365,10 @@ function StoppedDetails(props: StoppedCountProps) {
         onSetParticipants={onSetParticipants}
       />
       <div className="scout-actions">
-        {resultsEmail ? (
-          <>
-            <button type="button" onClick={() => handleEmail(resultsEmail)}>
-              Share effort
-            </button>
-            <button type="button" onClick={() => void handleShare()}>
-              Share another way
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => void handleShare()}>
-            Share effort
-          </button>
-        )}
+        {/* A link, not window.open, so an installed app opens the form in the phone's browser. */}
+        <a className="scout-link-button" href={EFFORT_REPORT_FORM_URL} target="_blank" rel="noopener noreferrer">
+          Share effort
+        </a>
         <button type="button" onClick={handleNew}>
           New count
         </button>

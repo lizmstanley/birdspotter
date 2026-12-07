@@ -71,10 +71,7 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
       <p className="muted">
         Send this link to the area&apos;s counters. It opens the area in CBC Scout.{' '}
         {leaderSummary(linkData.leaders.length, isPhoneLeftOut)}
-        {linkData.note && ' Includes the note for counters.'}{' '}
-        {linkData.resultsEmail
-          ? `CBC Scout emails the party's effort to ${linkData.resultsEmail}.`
-          : 'No results email is set as one plain address, so counters share their effort another way.'}
+        {linkData.note && ' Includes the note for counters.'}
       </p>
       {linkData.leaders.some((leader) => leader.phone) && (
         <label className="share-area-option">
