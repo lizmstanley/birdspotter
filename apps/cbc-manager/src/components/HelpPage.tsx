@@ -197,9 +197,33 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           </li>
           <li>
             <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
-            <strong>Results Email</strong> to your results inbox. Area links and QR codes carry
+            <strong>Results Email</strong> to the inbox where you want party effort. Area links and QR codes carry
             this address, so share an area again after you change it. Leave it empty and the links carry none. It
             must be one plain address, like <code>results@example.com</code>.
+          </li>
+          <li>
+            <strong>How counters send their effort:</strong> in <strong>Edit Circle Info</strong>, pick one.
+            Area links carry the choice, so share an area again after you change it.
+            <ul>
+              <li>
+                <strong>Email</strong>, the default: <strong>Share effort</strong> opens a new email to your
+                results email with the party&apos;s effort as text.
+              </li>
+              <li>
+                <strong>Web form or site:</strong> paste an address that starts with <code>https://</code>.{' '}
+                <strong>Share effort</strong> opens it in the counter&apos;s browser. Placeholders in the address,
+                such as <code>{'{area}'}</code>, <code>{'{date}'}</code>, <code>{'{hours}'}</code>, and{' '}
+                <code>{'{foot_miles}'}</code>, are replaced with the counter&apos;s effort first; the form lists
+                them all. To make one in Google Forms, choose <strong>Get pre-filled link</strong>, type a
+                placeholder in each field, and copy the link. For a date, time, or number question, enter any
+                answer, then replace it in the copied link with the placeholder. Microsoft Forms, JotForm,
+                Survey123, and any site that reads its fields from the address work the same way. An address with no
+                placeholders just opens.
+              </li>
+              <li>
+                <strong>Don&apos;t share:</strong> CBC Scout shows no <strong>Share effort</strong> button.
+              </li>
+            </ul>
           </li>
           <li>
             <strong>Map:</strong> the circle and the area&apos;s outline. Tap the location button to show
@@ -224,9 +248,12 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           <li>
             <strong>Party hours and distance:</strong> <strong>Start count</strong> records the route and
             sorts each stretch into travel by vehicle or by foot. After <strong>Stop count</strong>,{' '}
-            <strong>Share effort</strong> opens the count-day effort report form in the counter&apos;s browser.
-            A party that sends its effort as a message instead, with one count sheet field per line, can be pasted
-            in. Each distance line names its unit, miles or km; the web app turns km into miles. Paste the whole
+            <strong>Share effort</strong> sends the effort the way you chose in <strong>Edit Circle Info</strong>.
+            By email, the message has the circle and area in the subject and the party&apos;s line of the count
+            sheet as the body, and the counter&apos;s own mail app sends it. <strong>Share another way</strong>, or
+            an area link with no results email, sends the same text through the phone&apos;s share sheet, or copies
+            it. Each distance line names its unit, miles or km, as the counter set it in CBC Scout; the web app
+            turns km into miles. Paste the whole
             message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
             party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message
             missing a line the count sheet needs is refused, and the error names the line. The area&apos;s page

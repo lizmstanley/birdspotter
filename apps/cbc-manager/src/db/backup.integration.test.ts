@@ -80,6 +80,43 @@ test('a results email survives a backup and restore', async () => {
   assert.equal((await target.db.getSavedCircles())[0].results_email, 'results@example.com');
 });
 
+test('an effort share choice survives a backup and restore', async () => {
+  const source = await seededDb();
+  const url = 'https://forms.example.test/f?h={hours}';
+  await source.db.updateCircleInfo(CIRCLE, { effort_share: 'form', effort_form_url: url });
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(await source.db.exportJsonBackup());
+
+  const [restored] = await target.db.getSavedCircles();
+  assert.deepEqual([restored.effort_share, restored.effort_form_url], ['form', url]);
+});
+
+test('a backup from before the effort share choice keeps the choice already saved', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  delete backup.saved_circles[0].effort_share;
+  delete backup.saved_circles[0].effort_form_url;
+  const target = await seededDb();
+  await target.db.updateCircleInfo(CIRCLE, { effort_share: 'none' });
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  assert.equal((await target.db.getSavedCircles())[0].effort_share, 'none');
+});
+
+test('a restored form address that is not https restores as email', async () => {
+  const source = await seededDb();
+  const backup = JSON.parse(await source.db.exportJsonBackup());
+  backup.saved_circles[0] = { ...backup.saved_circles[0], effort_share: 'form', effort_form_url: 'http://forms.example.test/f' };
+  const target = await openTestDb();
+
+  await target.db.importJsonBackup(JSON.stringify(backup));
+
+  const [restored] = await target.db.getSavedCircles();
+  assert.deepEqual([restored.effort_share, restored.effort_form_url], ['email', null]);
+});
+
 test('a backup made with compiler fields restores without them', async () => {
   const source = await seededDb();
   const backup = JSON.parse(await source.db.exportJsonBackup());

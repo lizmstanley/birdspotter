@@ -125,6 +125,8 @@ export function useCircleActions(
       const savedDate = season === null ? null : countDateInSeason(circle.count_date, season);
       await db.updateCircleInfo(circle.code, {
         results_email: circle.results_email,
+        effort_share: circle.effort_share,
+        effort_form_url: circle.effort_form_url,
         count_date: audubonDate ?? savedDate,
         audubon_url: details.pageUrl,
       });

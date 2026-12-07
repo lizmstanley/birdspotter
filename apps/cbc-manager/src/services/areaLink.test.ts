@@ -9,6 +9,7 @@ import {
   AreaNoteTooLongError,
   buildAreaLink,
   decodeAreaLink,
+  EffortFormUrlNotHttpsError,
   encodeAreaLink,
   InvalidAreaLinkError,
   QR_MAX_BYTES_MEDIUM,
@@ -169,6 +170,34 @@ test('encoding a results email that is not one plain address throws ResultsEmail
   }
 });
 
+const FORM_URL = 'https://docs.example.test/forms/e/1/viewform?usp=pp_url&entry.1={area}&entry.2=%7Bhours%7D';
+
+test('each effort share choice round trips', () => {
+  for (const effortShare of [{ kind: 'form', url: FORM_URL }, { kind: 'none' }] as const) {
+    assert.deepEqual(decodeAreaLink(encodeAreaLink({ ...AREA, effortShare })).effortShare, effortShare);
+  }
+});
+
+test('email, the default, writes no effort share field', () => {
+  assert.equal(encodeAreaLink({ ...AREA, effortShare: { kind: 'email' } }), encodeAreaLink(AREA));
+  assert.equal('effortShare' in decodeAreaLink(encodeAreaLink(AREA)), false);
+});
+
+test('a version 3 link still decodes with its results email, and effort share fields in it are ignored', () => {
+  const decoded = decodeAreaLink(packedPayload({ ...VALID_PACKED, v: 3, r: 'x@example.test', s: 'none' }));
+  assert.equal(decoded.resultsEmail, 'x@example.test');
+  assert.equal('effortShare' in decoded, false);
+});
+
+test('encoding a form address that is not https throws EffortFormUrlNotHttpsError', () => {
+  for (const url of ['http://example.test/form', 'javascript:alert(1)', ' https://example.test/form', 'not a url']) {
+    assert.throws(
+      () => encodeAreaLink({ ...AREA, effortShare: { kind: 'form', url } }),
+      (err: unknown) => err instanceof EffortFormUrlNotHttpsError && err.url === url
+    );
+  }
+});
+
 test('a note of exactly the limit round trips', () => {
   const note = 'n'.repeat(AREA_NOTE_MAX_LENGTH);
   assert.equal(decodeAreaLink(encodeAreaLink({ ...AREA, note })).note, note);
@@ -224,6 +253,12 @@ const REJECTED: readonly [string, string, string][] = [
   ['a percent-encoded second recipient', packedPayload({ ...VALID_PACKED, r: 'x%40evil.test%2Cchris@example.test' }), 'malformed results email'],
   ['a results email that is not text', packedPayload({ ...VALID_PACKED, r: ['x@example.test'] }), 'malformed results email'],
   ['a results email with spaces around it', packedPayload({ ...VALID_PACKED, r: ' x@example.test' }), 'malformed results email'],
+  ['a form address that is not https', packedPayload({ ...VALID_PACKED, s: 'form', f: 'http://example.test/f' }), 'malformed effort share'],
+  ['a script address for the form', packedPayload({ ...VALID_PACKED, s: 'form', f: 'javascript:alert(1)' }), 'malformed effort share'],
+  ['a form choice with no address', packedPayload({ ...VALID_PACKED, s: 'form' }), 'malformed effort share'],
+  ['a form address with no choice', packedPayload({ ...VALID_PACKED, f: 'https://example.test/f' }), 'malformed effort share'],
+  ['no share with an address', packedPayload({ ...VALID_PACKED, s: 'none', f: 'https://example.test/f' }), 'malformed effort share'],
+  ['an unknown effort share', packedPayload({ ...VALID_PACKED, s: 'email' }), 'malformed effort share'],
   ['an outline over 20,000 points', packedPayload({ ...VALID_PACKED, t: 'L', p: [[[0, 0, ...Array(40_002).fill(0)]]] }), 'too many points'],
 ];
 

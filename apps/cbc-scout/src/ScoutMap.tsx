@@ -10,6 +10,7 @@ import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { MapLook } from '@birdspotter/birding-core/settings.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
+import { useCircleLeaders } from '@birdspotter/birding-core/useCircleLeaders.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { addCircleLayers, CIRCLE_SOURCE } from '@birdspotter/cbc-manager/components/map/mapLayers.ts';
 import type { AreaOutlineGeometry } from '@birdspotter/cbc-manager/services/areaLink.ts';
@@ -17,6 +18,7 @@ import { areaPausePrompt, isCountArea, shouldPauseOnOutside, type PromptDismissa
 import { AreaPauseAlert } from './AreaPauseAlert.tsx';
 import { outlineBox } from './areaOutline.ts';
 import { countCircle } from './areaRegion.ts';
+import { effortShareFor } from './countEffortShare.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { isRecording } from './countSession.ts';
 import { locationLine } from './locationLine.ts';
@@ -67,6 +69,8 @@ function setSourceData(map: maplibregl.Map, sourceId: string, data: GeoJSON): vo
 
 interface ScoutMapProps {
   readonly active: SavedEntry | null;
+  /** Searched for the area the count started in, which may no longer be the active one. */
+  readonly savedAreas: readonly SavedEntry[];
   readonly live: LiveLocation;
   /** The eBird data the lists show, kept to the area as they keep it. */
   readonly data: NearbyData;
@@ -81,6 +85,7 @@ interface ScoutMapProps {
   /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
   readonly isLocationShown: boolean;
   readonly setError: (message: string | null) => void;
+  readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
   readonly layout: MapLayout;
@@ -94,6 +99,7 @@ interface ScoutMapProps {
  */
 export function ScoutMap({
   active,
+  savedAreas,
   live,
   data,
   onLocationControl,
@@ -103,6 +109,7 @@ export function ScoutMap({
   isRouteShown,
   isLocationShown,
   setError,
+  setNotice,
   distanceUnit,
   mapLook,
   layout,
@@ -115,6 +122,10 @@ export function ScoutMap({
   const circle = useMemo(() => (circleCenter ? countCircle(circleCenter) : null), [circleCenter]);
   const locationControl = ready?.locationControl ?? null;
   const count = useCountSession({ control: locationControl, storage, setError });
+  // A stopped count on a circle with no area mails Audubon's live leader, read once the effort can be shared.
+  const leaderCircle = count.session?.areaCode === null && count.session.stopTime !== null ? count.session.circleCode : null;
+  const circleLeaders = useCircleLeaders(leaderCircle);
+  const liveLeaders = circleLeaders?.status === 'loaded' ? circleLeaders.leaders : [];
   const isInCountArea = isCountArea(count.session, area);
   const { session, pauseOnLeave } = count;
   const settled = useSettledAreaStatus({
@@ -226,8 +237,11 @@ export function ScoutMap({
         onSetMode={count.setStretchMode}
         onSetModeFromNow={count.setModeFromNow}
         onSetParticipants={count.setParticipants}
+        setError={setError}
+        setNotice={setNotice}
         distanceUnit={distanceUnit}
         mapLook={mapLook}
+        effortShare={effortShareFor(count.session ?? { circleCode: null, areaCode: null }, savedAreas, liveLeaders)}
         layout={layout}
         lists={lists}
       />

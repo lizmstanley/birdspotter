@@ -4,6 +4,7 @@ import type { LineString, MultiPolygon, Polygon, Position } from 'geojson';
 import { isLatitude, isLongitude } from '@birdspotter/birding-core/coordinates.ts';
 import { isRecord } from '@birdspotter/birding-core/http.ts';
 import { fromBase64Url, toBase64Url } from './base64Url.ts';
+import { isEffortFormUrl, type EffortShare } from './effortShare.ts';
 import { isPlainEmail } from './plainEmail.ts';
 import { isDeltaList, packLine, SIMPLIFY_TOLERANCES_DEGREES, toScaled, unpackLine } from './packedLine.ts';
 
@@ -28,6 +29,8 @@ export interface AreaLinkData {
   readonly note?: string;
   /** Where counters send their effort. Always a plain address (`isPlainEmail`). */
   readonly resultsEmail?: string;
+  /** Absent means email. A form address is always `https` (`isEffortFormUrl`). */
+  readonly effortShare?: EffortShare;
 }
 
 export interface AreaLink {
@@ -40,15 +43,17 @@ export interface AreaLink {
 
 /** Byte-mode capacity of the largest QR code (version 40) at medium error correction. */
 export const QR_MAX_BYTES_MEDIUM = 2331;
-export const AREA_LINK_FORMAT_VERSION = 3;
+export const AREA_LINK_FORMAT_VERSION = 4;
 /** Counted in UTF-16 code units, as a textarea's `maxLength` and `String.length` count. */
 export const AREA_NOTE_MAX_LENGTH = 300;
 // Saved areas on counters' phones are stored as version 1 payloads, so the reader keeps it.
 const FORMAT_VERSION_WITHOUT_NOTE = 1;
 const FORMAT_VERSION_WITHOUT_RESULTS_EMAIL = 2;
+const FORMAT_VERSION_WITHOUT_EFFORT_SHARE = 3;
 const READABLE_FORMAT_VERSIONS: readonly unknown[] = [
   FORMAT_VERSION_WITHOUT_NOTE,
   FORMAT_VERSION_WITHOUT_RESULTS_EMAIL,
+  FORMAT_VERSION_WITHOUT_EFFORT_SHARE,
   AREA_LINK_FORMAT_VERSION,
 ];
 
@@ -77,6 +82,10 @@ interface PackedAreaLink {
   readonly l?: readonly PackedLeader[];
   readonly m?: string;
   readonly r?: string;
+  /** Effort share: absent for email. */
+  readonly s?: 'form' | 'none';
+  /** The form address, present only with `s: 'form'`. */
+  readonly f?: string;
 }
 
 export class InvalidAreaLinkError extends Error {
@@ -116,6 +125,16 @@ export class ResultsEmailNotPlainError extends Error {
     super('areaLink: the results email is not one plain address');
     this.name = 'ResultsEmailNotPlainError';
     this.email = email;
+  }
+}
+
+export class EffortFormUrlNotHttpsError extends Error {
+  readonly url: string;
+
+  constructor(url: string) {
+    super('areaLink: the effort form address is not one https address');
+    this.name = 'EffortFormUrlNotHttpsError';
+    this.url = url;
   }
 }
 
@@ -178,10 +197,18 @@ function packLeader(leader: AreaLeader): PackedLeader {
   };
 }
 
+function packEffortShare(share: EffortShare | undefined): Pick<PackedAreaLink, 's' | 'f'> {
+  if (!share || share.kind === 'email') return {};
+  if (share.kind === 'none') return { s: 'none' };
+  if (!isEffortFormUrl(share.url)) throw new EffortFormUrlNotHttpsError(share.url);
+  return { s: 'form', f: share.url };
+}
+
 /**
  * @returns the base64url text that goes after `#` in an area link
  * @throws AreaNoteTooLongError when the note is over `AREA_NOTE_MAX_LENGTH`, since the reader would reject it
  * @throws ResultsEmailNotPlainError when the results email is not a plain address, since the reader would reject it
+ * @throws EffortFormUrlNotHttpsError when the effort form address is not https, since the reader would reject it
  */
 export function encodeAreaLink(data: AreaLinkData): string {
   const note = data.note?.trim() ? data.note : undefined;
@@ -200,6 +227,7 @@ export function encodeAreaLink(data: AreaLinkData): string {
     ...(data.leaders.length > 0 ? { l: data.leaders.map(packLeader) } : {}),
     ...(note ? { m: note } : {}),
     ...(resultsEmail ? { r: resultsEmail } : {}),
+    ...packEffortShare(data.effortShare),
   };
   return toBase64Url(deflateSync(strToU8(JSON.stringify(packed)), { level: 9 }));
 }
@@ -257,11 +285,20 @@ function readNote(version: unknown, value: unknown): string | undefined {
 }
 
 function readResultsEmail(version: unknown, value: unknown): string | undefined {
-  if (version !== AREA_LINK_FORMAT_VERSION || value === undefined) return undefined;
+  if (version === FORMAT_VERSION_WITHOUT_NOTE || version === FORMAT_VERSION_WITHOUT_RESULTS_EMAIL) return undefined;
+  if (value === undefined) return undefined;
   if (typeof value !== 'string' || value !== value.trim() || !isPlainEmail(value)) {
     throw new InvalidAreaLinkError('malformed results email');
   }
   return value;
+}
+
+function readEffortShare(version: unknown, kind: unknown, url: unknown): EffortShare | undefined {
+  if (version !== AREA_LINK_FORMAT_VERSION) return undefined;
+  if (kind === undefined && url === undefined) return undefined;
+  if (kind === 'none' && url === undefined) return { kind: 'none' };
+  if (kind === 'form' && typeof url === 'string' && isEffortFormUrl(url)) return { kind: 'form', url };
+  throw new InvalidAreaLinkError('malformed effort share');
 }
 
 function partsToGeometry(type: TypeCode, parts: Position[][][]): AreaOutlineGeometry | null {
@@ -299,6 +336,7 @@ export function decodeAreaLink(payload: string): AreaLinkData {
   const [lng, lat] = readLine(packed.o)[0];
   const note = readNote(packed.v, packed.m);
   const resultsEmail = readResultsEmail(packed.v, packed.r);
+  const effortShare = readEffortShare(packed.v, packed.s, packed.f);
   return {
     circleCode: packed.c,
     circleName: packed.n,
@@ -309,6 +347,7 @@ export function decodeAreaLink(payload: string): AreaLinkData {
     leaders: readLeaders(packed.l),
     ...(note !== undefined ? { note } : {}),
     ...(resultsEmail !== undefined ? { resultsEmail } : {}),
+    ...(effortShare !== undefined ? { effortShare } : {}),
   };
 }
 
@@ -323,6 +362,7 @@ function simplified(geometry: AreaOutlineGeometry, toleranceDegrees: number): Ar
  * @throws AreaLinkTooLargeError when even the coarsest step does not fit
  * @throws AreaNoteTooLongError when the note is over `AREA_NOTE_MAX_LENGTH`
  * @throws ResultsEmailNotPlainError when the results email is not a plain address
+ * @throws EffortFormUrlNotHttpsError when the effort form address is not https
  */
 export function buildAreaLink(baseUrl: string, data: AreaLinkData): AreaLink {
   const encoder = new TextEncoder();

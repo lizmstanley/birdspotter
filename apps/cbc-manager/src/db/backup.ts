@@ -1,4 +1,5 @@
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
+import { isEffortFormUrl, type EffortShareKind } from '../services/effortShare.ts';
 import { isPlainEmail } from '../services/plainEmail.ts';
 import { computeSortOrder } from './areas.ts';
 import { BackupFormatError } from './errors.ts';
@@ -130,6 +131,19 @@ export async function exportJsonBackup(db: DbClient): Promise<string> {
   );
 }
 
+/**
+ * @returns nulls for a backup made before the choice existed, which keeps the saved choice; a choice the app would
+ * refuse to save restores as email
+ */
+function restoredEffortShare(circle: BackupRow): [EffortShareKind, string | null] | [null, null] {
+  if (!Object.hasOwn(circle, 'effort_share')) return [null, null];
+  const url = typeof circle.effort_form_url === 'string' && isEffortFormUrl(circle.effort_form_url) ? circle.effort_form_url : null;
+  const share = circle.effort_share;
+  if (share === 'none') return ['none', url];
+  if (share === 'form' && url) return ['form', url];
+  return ['email', url];
+}
+
 async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Promise<number> {
   let restored = 0;
   for (const c of circles) {
@@ -142,14 +156,16 @@ async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Pro
     await tx.query(
       `INSERT INTO public.saved_circles (
           code, name, state_province, center_lat, center_lng, radius_miles, is_favorite, is_active,
-          results_email, count_date, audubon_url
-       ) VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9, $10)
+          results_email, count_date, audubon_url, effort_share, effort_form_url
+       ) VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9, $10, COALESCE($11, 'email'), $12)
        ON CONFLICT (code) DO UPDATE SET
           name = EXCLUDED.name,
           state_province = COALESCE(EXCLUDED.state_province, public.saved_circles.state_province),
           results_email = COALESCE(EXCLUDED.results_email, public.saved_circles.results_email),
           count_date = COALESCE(EXCLUDED.count_date, public.saved_circles.count_date),
           audubon_url = COALESCE(EXCLUDED.audubon_url, public.saved_circles.audubon_url),
+          effort_share = COALESCE($11, public.saved_circles.effort_share),
+          effort_form_url = CASE WHEN $11 IS NULL THEN public.saved_circles.effort_form_url ELSE $12 END,
           is_active = CASE WHEN $7 THEN TRUE ELSE public.saved_circles.is_active END`,
       [
         code,
@@ -164,6 +180,7 @@ async function restoreCircles(tx: Queryable, circles: readonly BackupRow[]): Pro
         c.results_email && isPlainEmail(String(c.results_email)) ? String(c.results_email).trim() : null,
         c.count_date ? String(c.count_date) : null,
         c.audubon_url ? String(c.audubon_url) : null,
+        ...restoredEffortShare(c),
       ]
     );
     await deleteRosterRows(tx, code);

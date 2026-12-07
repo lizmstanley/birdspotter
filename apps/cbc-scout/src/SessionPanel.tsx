@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
+import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import {
   isParticipantCount,
   pauseReason,
@@ -12,6 +13,8 @@ import {
 } from './countSession.ts';
 import { countDetailsKey } from './countDetails.ts';
 import { blankEffortFields, dateFieldValue, readTypedEffort, type TypedEffortFields } from './typedEffort.ts';
+import { effortFormUrl, type CountEffortShare } from './countEffortShare.ts';
+import { resultsMailto, type ResultsEmail } from './resultsEmail.ts';
 import { MODE_COLORS } from './routeLayers.ts';
 import { currentMode, sessionTotals, type SessionTotals, type Stretch } from './sessionStretches.ts';
 import { DISTANCE_UNIT_NAMES, type DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
@@ -25,11 +28,11 @@ import {
   formatTime,
   gapNote,
   MODE_LABELS,
+  sessionSummaryText,
   type StoppedSession,
 } from './sessionSummary.ts';
 
 const CLOCK_TICK_MS = 15_000;
-const EFFORT_REPORT_FORM_URL = 'https://forms.gle/yHeRuC4zQUzHEK9Y9';
 export const STOP_QUESTION = 'Stop the count? Hours stop adding up, and a stopped count cannot restart.';
 const OTHER_MODE: Readonly<Record<TravelMode, TravelMode>> = { foot: 'car', car: 'foot' };
 const PAUSED_TEXT: Readonly<Record<PauseReason, string>> = { counter: 'Paused', 'left-area': 'Paused, left area' };
@@ -50,8 +53,11 @@ interface SessionPanelProps {
   readonly onSetMode: (stretch: Stretch, mode: TravelMode) => void;
   readonly onSetModeFromNow: (mode: TravelMode) => void;
   readonly onSetParticipants: (participants: number) => void;
+  readonly setError: (message: string | null) => void;
+  readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
+  readonly effortShare: CountEffortShare;
   readonly layout: MapLayout;
   /** The Sightings, Hotspots, and Notes lists. Open details take their room, so the map keeps its size. */
   readonly lists: ReactNode;
@@ -109,7 +115,7 @@ type ParticipantsFieldProps = Pick<SessionPanelProps, 'onSetParticipants'> & {
 /**
  * A number with a step button on each side. Keeps the typed text, so the field can be cleared while typing, and
  * saves only a valid count. Leaving the field puts back the saved count, so the field never shows a number the
- * count does not keep.
+ * shared effort does not use.
  */
 function ParticipantsField({ participants, onSetParticipants }: ParticipantsFieldProps) {
   const [text, setText] = useState(String(participants));
@@ -342,9 +348,72 @@ function StoppedBar({ session, details }: StoppedCountProps) {
   );
 }
 
+interface ShareButtonsProps {
+  readonly share: CountEffortShare;
+  readonly formUrl: (url: string) => string;
+  readonly onEmail: (email: ResultsEmail) => void;
+  readonly onShare: () => void;
+}
+
+function ShareButtons({ share, formUrl, onEmail, onShare }: ShareButtonsProps) {
+  if (share.kind === 'none') return null;
+  if (share.kind === 'form') {
+    return (
+      // A link, not window.open, so an installed app opens the form in the phone's browser.
+      <a className="scout-link-button" href={formUrl(share.url)} target="_blank" rel="noopener noreferrer">
+        Share effort
+      </a>
+    );
+  }
+  const { email } = share;
+  if (!email) {
+    return (
+      <button type="button" onClick={onShare}>
+        Share effort
+      </button>
+    );
+  }
+  return (
+    <>
+      <button type="button" onClick={() => onEmail(email)}>
+        Share effort
+      </button>
+      <button type="button" onClick={onShare}>
+        Share another way
+      </button>
+    </>
+  );
+}
+
 function StoppedDetails(props: StoppedCountProps) {
   const { session, totals, stretches, details, onStart, onDiscard, onSetMode, onSetParticipants } = props;
-  const { distanceUnit, mapLook } = props;
+  const { setError, setNotice, distanceUnit, mapLook, effortShare } = props;
+
+  function totalsText(): string {
+    // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    return sessionSummaryText(session, totals, distanceUnit);
+  }
+
+  function handleEmail(email: ResultsEmail): void {
+    window.location.href = resultsMailto(email, totalsText());
+  }
+
+  async function handleShare(): Promise<void> {
+    const text = totalsText();
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: 'Count effort', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setNotice('Effort copied. Paste it into a message to your compiler.');
+    } catch (err) {
+      // Closing the share sheet is not an error.
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setError(`Could not share the effort: ${describeError(err)}`);
+    }
+  }
 
   function handleNew(): void {
     if (window.confirm('Start a new count? This effort is removed from this phone.')) onStart();
@@ -365,10 +434,12 @@ function StoppedDetails(props: StoppedCountProps) {
         onSetParticipants={onSetParticipants}
       />
       <div className="scout-actions">
-        {/* A link, not window.open, so an installed app opens the form in the phone's browser. */}
-        <a className="scout-link-button" href={EFFORT_REPORT_FORM_URL} target="_blank" rel="noopener noreferrer">
-          Share effort
-        </a>
+        <ShareButtons
+          share={effortShare}
+          formUrl={(url) => effortFormUrl(url, session, totals)}
+          onEmail={handleEmail}
+          onShare={() => void handleShare()}
+        />
         <button type="button" onClick={handleNew}>
           New count
         </button>

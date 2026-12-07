@@ -128,6 +128,14 @@ The worker answers OpenFreeMap requests from the network and, once the network f
 
 Rejected: saving tiles as the counter pans, which leaves parts of the area blank; a PMTiles extract per circle, which needs a build step and hosting; IndexedDB with a MapLibre custom protocol, which needs the style's URLs rewritten; the page telling the worker the active area, a message channel the build-free key makes unnecessary; downloading the whole circle, which can pass 50 MB in a dense city.
 
+### Each circle picks how counters send their effort
+
+Compilers collect party effort in different ways: some by email, some through a web form, some on paper. **Edit Circle Info** holds the choice, and the area link carries it, as it carries the results email, so CBC Scout needs no server to learn it. Email is the default and writes nothing into the link, so older links read as email.
+
+A web form gets the effort through placeholders in its address, such as `{hours}`, which Scout fills with URL-encoded values before it opens the address. Google Forms' pre-filled links, Microsoft Forms, JotForm, Survey123, and most sites read fields from the address, so one mechanism covers them without code for each. Only `https` addresses are accepted, in the manager and in the link reader, so a link can never open a script or a plain-HTTP page.
+
+Rejected: posting the effort to the form, which needs each form's field names and its site's consent to cross-origin posts; and one form for every circle, which serves one compiler.
+
 ## Code layout
 
 - `apps/cbc-manager`: the circle manager, laid out like the phone apps.
@@ -135,7 +143,7 @@ Rejected: saving tiles as the counter pans, which leaves parts of the area blank
   - `src/services`: pure functions and network clients.
   - `src/hooks` and `src/components`: state and UI, one component per tab.
 - `packages/birding-core`: the birding features with no Christmas Bird Count in them: the eBird client and its cache, nearby lists and suggestions, live location, the base map, install prompts, and the screens built on them, including the menu bar, Help, and About, so they read the same in every app. Each app passes in its name and its own storage keys, because apps on one origin share `localStorage`. The About text is one exception to the no-CBC rule: it is the author's bio, and the count she compiles is why the apps exist. The Audubon circle search is the other: CBC Scout needs it without the circle manager, so it lives here, and Birdspotter never imports it.
-- `apps/cbc-scout`: CBC Scout. It adds count areas, the count circle, and the count session to the core. It also imports the circle manager's area link, plain email, circle, and map text code through the `@birdspotter/cbc-manager` package, whose `exports` lists only those files, so the database code cannot be imported by package path.
+- `apps/cbc-scout`: CBC Scout. It adds count areas, the count circle, and the count session to the core. It also imports the circle manager's area link, plain email, effort share placeholders, pasted party reader (so a test checks the manager reads back what Scout shares), circle, and map text code through the `@birdspotter/cbc-manager` package, whose `exports` lists only those files, so the database code cannot be imported by package path.
 - `apps/birdspotter`: Birdspotter, for any birder. It uses the core alone, with no region: the lists follow the person, with a search radius from its settings. **Search here** pins the search to the map's center instead, and the lists measure from there, so a birder can plan a trip or look with location off. The place comes from moving the map rather than a tap, so panning never moves the lists. A place search by name sets the same place; it sends the typed name to OpenStreetMap's Nominatim on submit only, as Nominatim's usage policy asks, through the core's `placeSearch.ts`, which the circle manager's circle search also uses as its fallback. The core panels take the point rows are measured from apart from the live location, so the location state always means the phone, and CBC Scout passes the phone's position. It has no effort tracking, because birders record checklists and effort in eBird. It is a separate app rather than a mode of CBC Scout, so neither carries the other's screens. It is served from the same origin as the others, so the saved eBird key and eBird cache carry over; a separate domain would lose them and need its own DNS and Pages site.
 
 The repo is one npm workspace, so the core changes with its apps in one pull request and needs no release. Lint stops the core from importing an app, stops a phone app from importing the web app's database, and stops Birdspotter from importing anything but the core.
@@ -174,7 +182,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
 - `circleEbird.ts` and `useCircleEbird.ts`: a circle's eBird lists from the CBC data server, for a counter with no key.
-- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `scoutIdentity.ts`.
+- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `countEffortShare.ts` (the circle's share choice and the filled form address), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 

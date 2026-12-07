@@ -59,7 +59,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 ## Import boundaries
 
 - Allowed: CBC Scout imports core and web app. Birdspotter imports core only. Web app imports core. Core imports no app.
-- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
+- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/effortShare.ts`, `services/pastedParty.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
 - `apps/cbc-manager/package.json` `exports` lists only those files. A new shared file needs an `exports` entry.
 - `eslint.config.js` `no-restricted-imports` enforces:
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
@@ -104,16 +104,21 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **Area link format** (`areaLink.ts`).
   - Payload goes after `#`, never to a server.
   - Shape change bumps `AREA_LINK_FORMAT_VERSION`. Scout rejects unknown versions with `UnsupportedAreaLinkVersionError`.
-  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 and 2 readers stay.
+  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1, 2, and 3 readers stay.
   - Circles found by search sit in the same `cbc_scout_areas` list as `{ circle }` objects, checked by `storedCircleOrNull`. A shape change keeps a reader for the old shape.
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
-  - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`). Nothing else about people. Nothing from Audubon's leader list.
+  - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), the circle's results email (`saved_circles.results_email`), and its effort share choice (`saved_circles.effort_share`, `effort_form_url`). Nothing else about people. Nothing from Audubon's leader list.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
-  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout keeps it in the saved area and does not use it.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the first circle leader read live from the CBC data server with a plain email.
+  - The effort share choice is email (left out of the link), a form address, or none. A form address is always `https` (`isEffortFormUrl` in `effortShare.ts`): the manager refuses another on save, the encoder throws on one, and the decoder rejects the link.
 - **Audubon circle leaders** (names and emails from the CBC data server) are display only. They live in component state (`useCircleLeaders.ts`) and never reach the database, backups, area links, `localStorage`, or any cache.
-- **Shared effort.** Scout's **Share effort** is a link to the effort report form (`EFFORT_REPORT_FORM_URL` in `SessionPanel.tsx`), opened in a new tab with nothing from the count. The anchor, not `window.open`, lets an installed app open it in the phone's browser.
-- **Pasted effort text** (manager `pastedParty.ts`).
-  - Plain text lines in the count sheet's order, as older Scout versions shared them. `Area #: [fill in before sharing]` reads as an area the circle does not have, so the compiler picks one.
+- **Shared effort.** Scout's **Share effort** follows the circle's choice from the area link (`countEffortShare.ts`). A count with no area, or a link with no choice, shares by email.
+  - Web form: an anchor with `target="_blank" rel="noopener noreferrer"`, not `window.open`, so an installed app opens it in the phone's browser.
+  - Placeholders (`EFFORT_PLACEHOLDERS` in `effortShare.ts`) are filled braced or percent-encoded, each value through `encodeURIComponent`. A new placeholder edits that list; the manager's form and Help list them.
+- **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
+  - Plain text lines in the count sheet's order. No party code, route, or party ID.
+  - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.
+  - A count on a circle with no area writes `Area #: [fill in before sharing]` for the counter to replace by hand.
   - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.
   - Each paste adds a party with a new ID.
 - **Storage names never change.** `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
