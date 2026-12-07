@@ -248,7 +248,6 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         isRouteShown={settings.isEffortTrackingOn && settings.isRouteShown}
         isLocationShown={settings.isLocationShown}
         setError={setError}
-        setNotice={setNotice}
         distanceUnit={settings.distanceUnit}
         mapLook={settings.mapLook}
         layout={layout}

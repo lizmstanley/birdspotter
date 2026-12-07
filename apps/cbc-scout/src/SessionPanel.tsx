@@ -1,7 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Chevron } from '@birdspotter/birding-core/icons.tsx';
 import { DisclosureMarker } from '@birdspotter/birding-core/DisclosureMarker.tsx';
-import { describeError } from '@birdspotter/birding-core/describeError.ts';
 import {
   isParticipantCount,
   pauseReason,
@@ -53,8 +52,6 @@ interface SessionPanelProps {
   readonly onSetMode: (stretch: Stretch, mode: TravelMode) => void;
   readonly onSetModeFromNow: (mode: TravelMode) => void;
   readonly onSetParticipants: (participants: number) => void;
-  readonly setError: (message: string | null) => void;
-  readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
   readonly effortShare: CountEffortShare;
@@ -351,11 +348,10 @@ function StoppedBar({ session, details }: StoppedCountProps) {
 interface ShareButtonsProps {
   readonly share: CountEffortShare;
   readonly formUrl: (url: string) => string;
-  readonly onEmail: (email: ResultsEmail) => void;
-  readonly onShare: () => void;
+  readonly onEmail: (email: ResultsEmail | null) => void;
 }
 
-function ShareButtons({ share, formUrl, onEmail, onShare }: ShareButtonsProps) {
+function ShareButtons({ share, formUrl, onEmail }: ShareButtonsProps) {
   if (share.kind === 'none') return null;
   if (share.kind === 'form') {
     return (
@@ -365,29 +361,16 @@ function ShareButtons({ share, formUrl, onEmail, onShare }: ShareButtonsProps) {
       </a>
     );
   }
-  const { email } = share;
-  if (!email) {
-    return (
-      <button type="button" onClick={onShare}>
-        Share effort
-      </button>
-    );
-  }
   return (
-    <>
-      <button type="button" onClick={() => onEmail(email)}>
-        Share effort
-      </button>
-      <button type="button" onClick={onShare}>
-        Share another way
-      </button>
-    </>
+    <button type="button" onClick={() => onEmail(share.email)}>
+      Share effort
+    </button>
   );
 }
 
 function StoppedDetails(props: StoppedCountProps) {
   const { session, totals, stretches, details, onStart, onDiscard, onSetMode, onSetParticipants } = props;
-  const { setError, setNotice, distanceUnit, mapLook, effortShare } = props;
+  const { distanceUnit, mapLook, effortShare } = props;
 
   function totalsText(): string {
     // iOS may not blur a field on tap, so an invalid entry would stay on screen beside the saved value that is sent.
@@ -395,24 +378,8 @@ function StoppedDetails(props: StoppedCountProps) {
     return sessionSummaryText(session, totals, distanceUnit);
   }
 
-  function handleEmail(email: ResultsEmail): void {
+  function handleEmail(email: ResultsEmail | null): void {
     window.location.href = resultsMailto(email, totalsText());
-  }
-
-  async function handleShare(): Promise<void> {
-    const text = totalsText();
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'Count effort', text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setNotice('Effort copied. Paste it into a message to your compiler.');
-    } catch (err) {
-      // Closing the share sheet is not an error.
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setError(`Could not share the effort: ${describeError(err)}`);
-    }
   }
 
   function handleNew(): void {
@@ -438,7 +405,6 @@ function StoppedDetails(props: StoppedCountProps) {
           share={effortShare}
           formUrl={(url) => effortFormUrl(url, session, totals)}
           onEmail={handleEmail}
-          onShare={() => void handleShare()}
         />
         <button type="button" onClick={handleNew}>
           New count

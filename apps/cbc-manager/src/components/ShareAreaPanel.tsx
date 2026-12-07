@@ -54,7 +54,7 @@ function effortShareSummary(linkData: AreaLinkData): string {
   if (share?.kind === 'form') return "CBC Scout's Share effort opens your web form or site.";
   return linkData.resultsEmail
     ? `CBC Scout emails the party's effort to ${linkData.resultsEmail}.`
-    : 'No results email is set as one plain address, so counters share their effort another way.';
+    : 'No results email is set as one plain address, so CBC Scout opens an email with no address for counters to fill in.';
 }
 
 function withoutPhones(linkData: AreaLinkData): AreaLinkData {

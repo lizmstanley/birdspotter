@@ -85,7 +85,6 @@ interface ScoutMapProps {
   /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
   readonly isLocationShown: boolean;
   readonly setError: (message: string | null) => void;
-  readonly setNotice: (message: string | null) => void;
   readonly distanceUnit: DistanceUnit;
   readonly mapLook: MapLook;
   readonly layout: MapLayout;
@@ -109,7 +108,6 @@ export function ScoutMap({
   isRouteShown,
   isLocationShown,
   setError,
-  setNotice,
   distanceUnit,
   mapLook,
   layout,
@@ -237,8 +235,6 @@ export function ScoutMap({
         onSetMode={count.setStretchMode}
         onSetModeFromNow={count.setModeFromNow}
         onSetParticipants={count.setParticipants}
-        setError={setError}
-        setNotice={setNotice}
         distanceUnit={distanceUnit}
         mapLook={mapLook}
         effortShare={effortShareFor(count.session ?? { circleCode: null, areaCode: null }, savedAreas, liveLeaders)}

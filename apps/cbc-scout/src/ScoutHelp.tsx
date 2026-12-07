@@ -122,9 +122,8 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       <p>
         By email, the default, <strong>Share effort</strong> opens a new email to the results email in the link, in your
         mail app, with the circle and area in the subject and your party&apos;s line of the count sheet as the body.
-        Check it and tap send. <strong>Share another way</strong> sends the same text through your phone&apos;s share
-        sheet, or copies it. With no results email in the link, <strong>Share effort</strong> does that, to wherever you
-        send it.
+        Check it and tap send. With no results email in the link, the new email has no address and a plain
+        subject: type your compiler&apos;s address.
       </p>
       <p>
         When your compiler set a web form or site, <strong>Share effort</strong> opens it in your browser, with your
@@ -135,7 +134,7 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         A count on a circle you found by search, with no area link, shares by email with the line{' '}
         <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it. When Audubon
         lists an email for one of the circle&apos;s leaders, <strong>Share effort</strong> opens a new email to the
-        first one, with the circle in the subject.
+        first one, with the circle in the subject. Otherwise the new email has no address.
       </p>
       <p>
         The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed

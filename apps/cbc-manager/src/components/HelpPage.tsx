@@ -250,9 +250,8 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             sorts each stretch into travel by vehicle or by foot. After <strong>Stop count</strong>,{' '}
             <strong>Share effort</strong> sends the effort the way you chose in <strong>Edit Circle Info</strong>.
             By email, the message has the circle and area in the subject and the party&apos;s line of the count
-            sheet as the body, and the counter&apos;s own mail app sends it. <strong>Share another way</strong>, or
-            an area link with no results email, sends the same text through the phone&apos;s share sheet, or copies
-            it. Each distance line names its unit, miles or km, as the counter set it in CBC Scout; the web app
+            sheet as the body, and the counter&apos;s own mail app sends it. With no results email in the area link,
+            the email has no address and a plain subject, and the counter types the address. Each distance line names its unit, miles or km, as the counter set it in CBC Scout; the web app
             turns km into miles. Paste the whole
             message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
             party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message
