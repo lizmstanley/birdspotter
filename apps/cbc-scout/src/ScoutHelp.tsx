@@ -41,16 +41,10 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         line instead of a shape, both cover the whole circle.
       </p>
       <p>
-        eBird sends only the latest report of each species in a search. With an area shape loaded, CBC Scout also
-        searches just around your area and asks about each hotspot in it by its eBird ID, so a newer report elsewhere
-        in the circle usually does not hide a report in your area. A newer report just outside your area can still hide
-        one from a place that is not a hotspot, or from a hotspot eBird did not answer for.
-      </p>
-      <p>
-        On count day, an area from the circle the CBC circles service serves shows sightings and hotspots with no
-        eBird key: one copy of the last 7 days across the circle, read once that day and never refreshed. That copy
-        has no closer look, so a species whose newest report in the circle is outside your area does not show. Add
-        your own free eBird key for live updates.
+        eBird sends only the latest report of each species in a search. With an area shape loaded and an eBird key
+        saved, CBC Scout also searches just around your area and asks about each hotspot in it by its eBird ID, so a
+        newer report elsewhere in the circle usually does not hide a report in your area. A newer report just outside
+        your area can still hide one from a place that is not a hotspot, or from a hotspot eBird did not answer for.
       </p>
 
       <h2>Crossing your area&apos;s edge</h2>

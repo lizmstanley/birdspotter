@@ -1,12 +1,12 @@
 /**
- * Audubon's list of count circles, read from the CBC circles worker and kept on the device.
- * The worker's copy of https://cbc.audubon.org's list is refreshed by hand; the list holds no leader names or emails.
+ * Audubon's list of count circles, read from the CBC data server and kept on the device.
+ * The server's copy of https://cbc.audubon.org's list is refreshed by hand; the list holds no leader names or emails.
  */
 import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonCircleListError } from './errors.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
 
-export const CIRCLES_WORKER_URL = 'https://nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev';
+export const CBC_DATA_URL = 'https://nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev';
 
 export interface ListedCircle {
   readonly code: string;
@@ -23,11 +23,11 @@ interface SavedCopy {
   readonly savedAt: number;
 }
 
-const LIST_URL = `${CIRCLES_WORKER_URL}/circles`;
+const LIST_URL = `${CBC_DATA_URL}/circles`;
 // Cache names never change once shipped. CBC Scout's service worker deletes only `cbc-scout-*` caches.
 const CACHE_NAME = 'cbc-circle-list';
 const SAVED_AT_HEADER = 'X-Saved-At';
-// The worker's list is refreshed by hand about once a year, before count season.
+// The server's list is refreshed by hand about once a year, before count season.
 const REVALIDATE_AFTER_MS = 365 * 24 * 60 * 60 * 1000;
 
 let pendingRefresh: Promise<void> | null = null;
@@ -35,7 +35,7 @@ let pendingRefresh: Promise<void> | null = null;
 /**
  * Reads the circle list from the device copy. A copy a year old is still returned at once, and a new one is
  * asked for in the background, so a weak signal never holds up a search.
- * @throws AudubonCircleListError when there is no device copy and the worker cannot supply the list
+ * @throws AudubonCircleListError when there is no device copy and the server cannot supply the list
  */
 export async function loadCircleList(now: number = Date.now()): Promise<readonly ListedCircle[]> {
   const saved = await readSavedCopy();
@@ -66,7 +66,7 @@ function refreshInBackground(saved: SavedCopy, now: number): void {
 }
 
 /**
- * @throws AudubonCircleListError when the worker cannot supply the list
+ * @throws AudubonCircleListError when the server cannot supply the list
  */
 async function downloadList(saved: SavedCopy | null, now: number): Promise<readonly ListedCircle[]> {
   try {
@@ -126,7 +126,7 @@ function textOrNull(value: unknown): string | null {
 }
 
 // Cache Storage is missing outside a secure context and can be refused (private browsing); the list then comes
-// from the worker each time.
+// from the server each time.
 async function readSavedCopy(): Promise<SavedCopy | null> {
   if (typeof caches === 'undefined') return null;
   try {
