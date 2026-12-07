@@ -1,5 +1,6 @@
 import type { AreaBoundaryRow, AssignmentRow, SavedCircle } from '../db/types.ts';
 import { toAreaOutlineGeometry, type AreaLeader, type AreaLinkData } from './areaLink.ts';
+import { isEffortFormUrl, type EffortShare } from './effortShare.ts';
 import { isOuterCircleName } from './kmlParser.ts';
 import { isPlainEmail } from './plainEmail.ts';
 
@@ -24,6 +25,13 @@ export function circleResultsEmail(circle: Pick<SavedCircle, 'results_email'>): 
   return email && isPlainEmail(email) ? email : undefined;
 }
 
+/** @returns undefined for email, the default, which links leave out; a form address the link would refuse reads as email */
+export function circleEffortShare(circle: Pick<SavedCircle, 'effort_share' | 'effort_form_url'>): EffortShare | undefined {
+  if (circle.effort_share === 'none') return { kind: 'none' };
+  const url = circle.effort_form_url;
+  return circle.effort_share === 'form' && url && isEffortFormUrl(url) ? { kind: 'form', url } : undefined;
+}
+
 /** @returns the link data for the area, or null when the area has no outline a link can carry */
 export function buildAreaLinkData(
   circle: SavedCircle,
@@ -40,6 +48,7 @@ export function buildAreaLinkData(
   const areaLabel = presentText(boundary.label);
   const note = presentText(counterNote);
   const resultsEmail = circleResultsEmail(circle);
+  const effortShare = circleEffortShare(circle);
   return {
     circleCode: circle.code,
     circleName: circle.name,
@@ -50,5 +59,6 @@ export function buildAreaLinkData(
     leaders: assignments.filter((row) => row.is_area_leader && isSameArea(row.area, areaCode)).map(toLeader),
     ...(note ? { note } : {}),
     ...(resultsEmail ? { resultsEmail } : {}),
+    ...(effortShare ? { effortShare } : {}),
   };
 }

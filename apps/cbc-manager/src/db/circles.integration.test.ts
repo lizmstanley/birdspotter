@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CbcDb } from './cbcDb.ts';
 import { seasonInPreparation } from '../services/season.ts';
-import { CircleNotFoundError, CountDateOutsideSeasonError, DatabaseNotOpenError, CircleResultsEmailNotPlainError } from './errors.ts';
+import {
+  CircleEffortFormUrlMissingError,
+  CircleEffortFormUrlNotHttpsError,
+  CircleNotFoundError,
+  CountDateOutsideSeasonError,
+  DatabaseNotOpenError,
+  CircleResultsEmailNotPlainError,
+} from './errors.ts';
 import { migrations, openMemoryClient, openTestDb, scalar, viewsSql } from './testing/testDb.ts';
 
 const circle = (code: string, name: string, extra = {}) => ({
@@ -78,6 +85,50 @@ test('a results email that is not one plain address is refused and changes nothi
   }
   const [saved] = await db.getSavedCircles();
   assert.equal(saved.results_email, 'results@example.test');
+});
+
+const FORM_URL = 'https://forms.example.test/f?area={area}';
+
+test('a circle shares effort by email until another choice is saved', async () => {
+  const { db } = await openTestDb();
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
+  const shareOf = async () => (await db.getSavedCircles()).map((c) => [c.effort_share, c.effort_form_url])[0];
+  assert.deepEqual(await shareOf(), ['email', null]);
+
+  await db.updateCircleInfo('AAAA', { effort_share: 'form', effort_form_url: ` ${FORM_URL} ` });
+  assert.deepEqual(await shareOf(), ['form', FORM_URL]);
+
+  await db.updateCircleInfo('AAAA', { effort_share: 'none', effort_form_url: FORM_URL });
+  assert.deepEqual(await shareOf(), ['none', FORM_URL]);
+});
+
+test('another choice drops a form address it would refuse, since its field is hidden', async () => {
+  const { db } = await openTestDb();
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
+
+  await db.updateCircleInfo('AAAA', { effort_share: 'email', effort_form_url: 'forms.example.test/f' });
+
+  const [saved] = await db.getSavedCircles();
+  assert.deepEqual([saved.effort_share, saved.effort_form_url], ['email', null]);
+});
+
+test('a form address that is not https, or a form choice with none, is refused and changes nothing', async () => {
+  const { db } = await openTestDb();
+  await db.upsertFavoriteCircle(circle('AAAA', 'Alpha'));
+  await db.updateCircleInfo('AAAA', { effort_share: 'form', effort_form_url: FORM_URL });
+
+  for (const typed of ['http://forms.example.test/f', 'javascript:alert(1)', 'forms.example.test/f']) {
+    await assert.rejects(
+      db.updateCircleInfo('AAAA', { effort_share: 'form', effort_form_url: typed }),
+      (err) => err instanceof CircleEffortFormUrlNotHttpsError && err.url === typed && err.circleCode === 'AAAA'
+    );
+  }
+  await assert.rejects(
+    db.updateCircleInfo('AAAA', { effort_share: 'form', effort_form_url: '  ' }),
+    (err) => err instanceof CircleEffortFormUrlMissingError && err.circleCode === 'AAAA'
+  );
+  const [saved] = await db.getSavedCircles();
+  assert.deepEqual([saved.effort_share, saved.effort_form_url], ['form', FORM_URL]);
 });
 
 test('clearing the count date is allowed', async () => {

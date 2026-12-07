@@ -1442,3 +1442,58 @@ code {
   padding-left: 20px;
   line-height: 1.5;
 }
+
+.effort-share-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.effort-share-fields legend {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.circle-info-edit .effort-share-fields > label {
+  flex-direction: row;
+  flex: none;
+  align-items: center;
+  font-weight: 400;
+  color: var(--text-main);
+}
+
+.effort-share-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.effort-share-warning {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 0.85rem;
+}
+
+.effort-share-placeholders {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.effort-share-placeholders p {
+  margin: 0 0 6px;
+}
+
+.effort-share-placeholders ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -5,7 +5,7 @@ import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { decodeAreaLink, type AreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { areaName } from './areaName.ts';
-import type { SessionArea } from './countSession.ts';
+import type { CountSession, SessionArea } from './countSession.ts';
 
 export interface SavedArea {
   readonly kind: 'area';
@@ -70,6 +70,18 @@ function entryCircleCode(entry: SavedEntry): string {
 
 export function entryCircleCenter(entry: SavedEntry): LngLat {
   return entry.kind === 'area' ? entry.data.circleCenter : entry.circle.center;
+}
+
+/** @returns the saved link data of the area the count started in, or null for a count with no area or one no longer saved */
+export function countAreaData(
+  session: Pick<CountSession, 'circleCode' | 'areaCode'>,
+  entries: readonly SavedEntry[]
+): AreaLinkData | null {
+  const { circleCode, areaCode } = session;
+  if (circleCode === null || areaCode === null) return null;
+  const key = savedAreaKey({ circleCode, areaCode });
+  const saved = entries.find((entry) => entry.key === key);
+  return saved?.kind === 'area' ? saved.data : null;
 }
 
 /** The count records the circle code alone when it starts on a circle with no area. */

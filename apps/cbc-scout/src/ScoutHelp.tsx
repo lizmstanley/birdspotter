@@ -115,9 +115,27 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         area until you come back in, pause, or stop. With no area loaded, or with another area active, nothing pauses.
       </p>
       <p>
-        After <strong>Stop</strong>, the arrow on the count bar opens your effort. <strong>Share effort</strong> opens
-        the count-day effort report form in your browser. Fill it in from the effort on screen and submit it. Your route
-        stays on the phone.
+        After <strong>Stop</strong>, the arrow on the count bar opens your effort. <strong>Share effort</strong> sends it
+        the way your compiler chose, and the area link carries that choice. If your compiler changes it, load the
+        area&apos;s new link before you share. Your route stays on the phone.
+      </p>
+      <p>
+        By email, the default, <strong>Share effort</strong> opens a new email to the results email in the link, in your
+        mail app, with the circle and area in the subject and your party&apos;s line of the count sheet as the body.
+        Check it and tap send. <strong>Share another way</strong> sends the same text through your phone&apos;s share
+        sheet, or copies it. With no results email in the link, <strong>Share effort</strong> does that, to wherever you
+        send it.
+      </p>
+      <p>
+        When your compiler set a web form or site, <strong>Share effort</strong> opens it in your browser, with your
+        area, date, times, hours, miles, and participants filled in where the compiler asked for them. Check the form
+        and submit it. When your compiler chose not to share from the app, there is no <strong>Share effort</strong>.
+      </p>
+      <p>
+        A count on a circle you found by search, with no area link, shares by email with the line{' '}
+        <strong>Area #: [fill in before sharing]</strong>. Put your area number there before you send it. When Audubon
+        lists an email for one of the circle&apos;s leaders, <strong>Share effort</strong> opens a new email to the
+        first one, with the circle in the subject.
       </p>
       <p>
         The phone also keeps the saved areas and circles and the count session with its route, or the effort you typed

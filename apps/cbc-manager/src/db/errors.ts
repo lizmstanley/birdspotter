@@ -1,3 +1,5 @@
+import { EFFORT_FORM_URL_MAX_LENGTH } from '../services/effortShare.ts';
+
 export class MissingDefaultRsvpError extends Error {
   readonly email: string;
 
@@ -82,6 +84,28 @@ export class CircleResultsEmailNotPlainError extends Error {
     this.circleCode = circleCode;
     this.email = email;
     this.name = 'CircleResultsEmailNotPlainError';
+  }
+}
+
+export class CircleEffortFormUrlNotHttpsError extends Error {
+  readonly circleCode: string;
+  readonly url: string;
+
+  constructor(circleCode: string, url: string) {
+    super(`circles: the effort form address must start with https:// and be at most ${EFFORT_FORM_URL_MAX_LENGTH} characters.`);
+    this.circleCode = circleCode;
+    this.url = url;
+    this.name = 'CircleEffortFormUrlNotHttpsError';
+  }
+}
+
+export class CircleEffortFormUrlMissingError extends Error {
+  readonly circleCode: string;
+
+  constructor(circleCode: string) {
+    super('circles: paste the web form or site address counters should open.');
+    this.circleCode = circleCode;
+    this.name = 'CircleEffortFormUrlMissingError';
   }
 }
 

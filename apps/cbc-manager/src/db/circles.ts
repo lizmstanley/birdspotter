@@ -1,7 +1,14 @@
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle.ts';
 import { countDateInSeason } from '../services/countDay.ts';
+import { isEffortFormUrl } from '../services/effortShare.ts';
 import { isPlainEmail } from '../services/plainEmail.ts';
-import { CircleNotFoundError, CountDateOutsideSeasonError, CircleResultsEmailNotPlainError } from './errors.ts';
+import {
+  CircleEffortFormUrlMissingError,
+  CircleEffortFormUrlNotHttpsError,
+  CircleNotFoundError,
+  CountDateOutsideSeasonError,
+  CircleResultsEmailNotPlainError,
+} from './errors.ts';
 import { currentSeasonOf } from './seasons.ts';
 import type { CircleInfoInput, CircleInput, SavedCircle } from './types.ts';
 import type { DbClient } from './queryable.ts';
@@ -9,7 +16,7 @@ import type { DbClient } from './queryable.ts';
 export async function getSavedCircles(db: DbClient): Promise<SavedCircle[]> {
   const res = await db.query<SavedCircle>(
     `SELECT sc.code, sc.name, sc.state_province, sc.center_lat, sc.center_lng, sc.radius_miles,
-            sc.is_favorite, sc.is_active, sc.results_email, sc.count_date,
+            sc.is_favorite, sc.is_active, sc.results_email, sc.effort_share, sc.effort_form_url, sc.count_date,
             sc.audubon_url, cy.year AS current_year
      FROM public.saved_circles sc
      LEFT JOIN public.count_years cy ON cy.circle_code = sc.code AND cy.is_current
@@ -104,6 +111,8 @@ export async function renameCircle(db: DbClient, code: string, newName: string):
 /**
  * @throws CountDateOutsideSeasonError when the count date is not a real day in the season's window
  * @throws CircleResultsEmailNotPlainError when the results email is not one plain address, since area links carry only those
+ * @throws CircleEffortFormUrlNotHttpsError when the choice is the form and its address is not https, since area links carry only those
+ * @throws CircleEffortFormUrlMissingError when the choice is the form and no address is given
  */
 export async function updateCircleInfo(
   db: DbClient,
@@ -117,15 +126,27 @@ export async function updateCircleInfo(
     if (typedDate && !countDate) throw new CountDateOutsideSeasonError(code, typedDate, season);
     const resultsEmail = info.results_email?.trim() || null;
     if (resultsEmail && !isPlainEmail(resultsEmail)) throw new CircleResultsEmailNotPlainError(code, resultsEmail);
+    const effortShare = info.effort_share ?? 'email';
+    const typedUrl = info.effort_form_url?.trim() || null;
+    if (effortShare === 'form' && !typedUrl) throw new CircleEffortFormUrlMissingError(code);
+    if (effortShare === 'form' && typedUrl && !isEffortFormUrl(typedUrl)) {
+      throw new CircleEffortFormUrlNotHttpsError(code, typedUrl);
+    }
+    // The address field is hidden for the other choices, so an address it would refuse is dropped, not refused.
+    const formUrl = typedUrl && isEffortFormUrl(typedUrl) ? typedUrl : null;
 
     await tx.query(
       `UPDATE public.saved_circles
        SET results_email = $1,
-           count_date = $2,
-           audubon_url = $3
-       WHERE code = $4`,
+           effort_share = $2,
+           effort_form_url = $3,
+           count_date = $4,
+           audubon_url = $5
+       WHERE code = $6`,
       [
         resultsEmail,
+        effortShare,
+        formUrl,
         countDate,
         info.audubon_url?.trim() || null,
         code,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AreaBoundaryRow, AssignmentRow, SavedCircle } from '../db/types.ts';
-import { buildAreaLinkData, circleResultsEmail } from './areaShare.ts';
+import { buildAreaLinkData, circleEffortShare, circleResultsEmail } from './areaShare.ts';
 
 const CIRCLE: SavedCircle = {
   code: 'MNMI',
@@ -13,6 +13,8 @@ const CIRCLE: SavedCircle = {
   is_favorite: false,
   is_active: true,
   results_email: null,
+  effort_share: 'email',
+  effort_form_url: null,
   count_date: null,
   audubon_url: null,
   current_year: 2026,
@@ -93,6 +95,22 @@ test('a blank or missing results email leaves the link with none', () => {
 
 test('a results email that is not one plain address is left out of the link data', () => {
   assert.equal(circleResultsEmail({ results_email: 'chris@example.test; sam@example.test' }), undefined);
+});
+
+const FORM_URL = 'https://forms.example.test/f?a={area}';
+
+test('the link data carries a form or no-share choice, and leaves out email', () => {
+  const formCircle = { ...CIRCLE, effort_share: 'form' as const, effort_form_url: FORM_URL };
+  assert.deepEqual(buildAreaLinkData(formCircle, BOUNDARIES, [], '12', null)?.effortShare, { kind: 'form', url: FORM_URL });
+  assert.deepEqual(circleEffortShare({ effort_share: 'none', effort_form_url: FORM_URL }), { kind: 'none' });
+  assert.equal(circleEffortShare({ effort_share: 'email', effort_form_url: FORM_URL }), undefined);
+  const data = buildAreaLinkData(CIRCLE, BOUNDARIES, [], '12', null);
+  assert.equal(data && 'effortShare' in data, false);
+});
+
+test('a saved form address the link would refuse reads as email', () => {
+  assert.equal(circleEffortShare({ effort_share: 'form', effort_form_url: 'http://forms.example.test/f' }), undefined);
+  assert.equal(circleEffortShare({ effort_share: 'form', effort_form_url: null }), undefined);
 });
 
 test('a blank note is left out of the link data', () => {

@@ -48,6 +48,15 @@ function leaderSummary(count: number, isPhoneLeftOut: boolean): string {
   return count === 1 ? `Includes the area leader's ${contact}.` : `Includes the ${contact} of ${count} area leaders.`;
 }
 
+function effortShareSummary(linkData: AreaLinkData): string {
+  const share = linkData.effortShare;
+  if (share?.kind === 'none') return 'CBC Scout shows counters no Share effort button.';
+  if (share?.kind === 'form') return "CBC Scout's Share effort opens your web form or site.";
+  return linkData.resultsEmail
+    ? `CBC Scout emails the party's effort to ${linkData.resultsEmail}.`
+    : 'No results email is set as one plain address, so counters share their effort another way.';
+}
+
 function withoutPhones(linkData: AreaLinkData): AreaLinkData {
   const leaders = linkData.leaders.map(({ name, email }) => (email ? { name, email } : { name }));
   return { ...linkData, leaders };
@@ -71,7 +80,7 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
       <p className="muted">
         Send this link to the area&apos;s counters. It opens the area in CBC Scout.{' '}
         {leaderSummary(linkData.leaders.length, isPhoneLeftOut)}
-        {linkData.note && ' Includes the note for counters.'}
+        {linkData.note && ' Includes the note for counters.'} {effortShareSummary(linkData)}
       </p>
       {linkData.leaders.some((leader) => leader.phone) && (
         <label className="share-area-option">

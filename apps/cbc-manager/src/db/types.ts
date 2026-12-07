@@ -1,3 +1,5 @@
+import type { EffortShareKind } from '../services/effortShare.ts';
+
 export interface SavedCircle {
   code: string;
   name: string;
@@ -9,6 +11,10 @@ export interface SavedCircle {
   is_active: boolean;
   /** Where counters send effort. Null means the area link carries none. */
   results_email: string | null;
+  /** How CBC Scout counters send their effort. Area links carry it. */
+  effort_share: EffortShareKind;
+  /** Kept whatever the choice, so switching back to the form keeps it; links carry it only with `form`. */
+  effort_form_url: string | null;
   count_date: string | null;
   audubon_url: string | null;
   current_year: number | null;
@@ -282,6 +288,9 @@ export interface CircleInput {
 
 export interface CircleInfoInput {
   results_email?: string | null;
+  /** Absent means email. */
+  effort_share?: EffortShareKind;
+  effort_form_url?: string | null;
   count_date?: string | null;
   audubon_url?: string | null;
 }
