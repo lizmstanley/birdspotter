@@ -9,6 +9,7 @@ import {
   withCorrection,
   withFix,
   withModeFrom,
+  typedSession,
   type CountSession,
 } from './countSession.ts';
 import { currentMode, sessionStretches, sessionTotals } from './sessionStretches.ts';
@@ -206,4 +207,10 @@ test('a clock behind the start counts no time', () => {
   const session = startSession(START_TIME, null);
   const totals = sessionTotals(session, sessionStretches(session), START_TIME - 60 * MINUTE_MS);
   assert.equal(totals.totalHours, 0);
+});
+
+test('a typed count totals its typed effort, not its empty route', () => {
+  const totals = { carHours: 5.25, footHours: 4, carMiles: 41.86, footMiles: 3.2 };
+  const effort = { startTime: START_TIME, stopTime: START_TIME + 570 * MINUTE_MS, participants: 1, totals };
+  assert.deepEqual(sessionTotals(typedSession(effort, null), [], effort.stopTime), { ...totals, totalHours: 9.25, gapMiles: 0 });
 });

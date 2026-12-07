@@ -175,6 +175,24 @@ body,
   margin: var(--birding-space-2) 0;
 }
 
+/* A link that looks like the plain buttons beside it. */
+.scout-link-button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--birding-space-2) var(--birding-space-3);
+  border: 1px solid var(--birding-control-border);
+  border-radius: 6px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+  text-decoration: none;
+}
+
+.scout-link-button:active {
+  background: var(--birding-divider);
+}
+
 .scout-paste label {
   display: block;
   margin-bottom: var(--birding-space-1);

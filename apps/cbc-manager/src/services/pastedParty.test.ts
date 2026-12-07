@@ -66,6 +66,12 @@ test('a message from an older CBC Scout reads from its lines and ignores the par
   });
 });
 
+test('an area left as the older CBC Scout placeholder reads with no area picked', () => {
+  const result = read(withLine('Area #', 'Area #: [fill in before sharing]'));
+  assert.ok(result.status === 'read');
+  assert.equal(result.areaCode, null);
+});
+
 test('kilometers are stored as miles, to the hundredth', () => {
   const text = MESSAGE.replace('Miles by vehicle: 41.86', 'Km by vehicle: 67.36').replace(
     'Miles by foot: 3.20',

@@ -197,7 +197,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           </li>
           <li>
             <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
-            <strong>Results Email</strong> to the inbox where you want party effort. Area links and QR codes carry
+            <strong>Results Email</strong> to your results inbox. Area links and QR codes carry
             this address, so share an area again after you change it. Leave it empty and the links carry none. It
             must be one plain address, like <code>results@example.com</code>.
           </li>
@@ -224,13 +224,10 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           <li>
             <strong>Party hours and distance:</strong> <strong>Start count</strong> records the route and
             sorts each stretch into travel by vehicle or by foot. After <strong>Stop count</strong>,{' '}
-            <strong>Share effort</strong> opens a new email to your results email, with the circle and area in
-            the subject and the party&apos;s line of the count sheet as the body. The counter&apos;s own mail app
-            sends it. <strong>Share another way</strong>, or an area link with no results email, sends the same
-            text through the phone&apos;s share sheet, or copies it. Each distance
-            line names its unit, miles or km, as the counter set it in CBC Scout; the web app turns km into
-            miles. Paste the whole message under <strong>Add Party From CBC Scout</strong> on the Awaiting
-            Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
+            <strong>Share effort</strong> opens the count-day effort report form in the counter&apos;s browser.
+            A party that sends its effort as a message instead, with one count sheet field per line, can be pasted
+            in. Each distance line names its unit, miles or km; the web app turns km into miles. Paste the whole
+            message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
             party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message
             missing a line the count sheet needs is refused, and the error names the line. The area&apos;s page
             sums the area&apos;s parties.
