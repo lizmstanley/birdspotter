@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.3](https://github.com/lizmstanley/birdspotter/compare/v0.2.2...v0.2.3) (2026-12-07)
+
+
+### Features
+
+* **cbc-manager:** use the shared two-step eBird key form ([#268](https://github.com/lizmstanley/birdspotter/issues/268)) ([fa3dbdf](https://github.com/lizmstanley/birdspotter/commit/fa3dbdf1260a090c1cb397f23bb852717ad3defe)), closes [#265](https://github.com/lizmstanley/birdspotter/issues/265)
+* keep phone setup and warning messages short and closable ([#270](https://github.com/lizmstanley/birdspotter/issues/270)) ([91051b3](https://github.com/lizmstanley/birdspotter/commit/91051b30f51befb8c4160b9153727f3fb3898d2c))
+* walk new users through getting and checking an eBird key ([#266](https://github.com/lizmstanley/birdspotter/issues/266)) ([6eab69a](https://github.com/lizmstanley/birdspotter/commit/6eab69af3cf9c208f476178fd44fa3f87dfcf556)), closes [#264](https://github.com/lizmstanley/birdspotter/issues/264)
+
+
+### Documentation
+
+* reword a changelog entry ([#271](https://github.com/lizmstanley/birdspotter/issues/271)) ([b84eb89](https://github.com/lizmstanley/birdspotter/commit/b84eb89005a7152a18ff797e1614bf58e0a30140))
+
 ## [0.2.2](https://github.com/lizmstanley/birdspotter/compare/v0.2.1...v0.2.2) (2026-12-03)
 
 
