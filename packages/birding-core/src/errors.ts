@@ -60,6 +60,17 @@ export class UnexpectedResponseError extends Error {
   }
 }
 
+/** OpenStreetMap's Nominatim answered the place search with an error status. */
+export class PlaceSearchRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super('placeSearch: the place search request failed.');
+    this.status = status;
+    this.name = 'PlaceSearchRequestError';
+  }
+}
+
 /** The circle list could not be read from the CBC data server, and the device has no copy. */
 export class AudubonCircleListError extends Error {
   readonly status: number | null;

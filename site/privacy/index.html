@@ -68,8 +68,8 @@
       </p>
       <p>
         In Birdspotter, the place is where you are. It moves only once you are half the search radius away from the
-        last place searched. After you tap <strong>Search here</strong>, the place is the middle of the map instead, until
-        you tap <strong>Near me</strong>. The search then moves back to you once you are half the search radius from that
+        last place searched. After you tap <strong>Search here</strong>, the place is the middle of the map instead, and
+        after you pick a place from a place search, it is that place, until you tap <strong>Near me</strong>. The search then moves back to you once you are half the search radius from that
         place. Birdspotter does not open on that place again, but the saved eBird results below hold it, as they hold
         every place searched. In CBC Scout with an area or a found circle active, the place is the center of the count
         circle, not your location. With neither, it is where you are. With an area shape loaded, not a route line, CBC Scout
@@ -106,6 +106,13 @@
         the map you are looking at. With location on, the map follows you, so the tiles requested show roughly where
         you are. In CBC Scout, <strong>Save street map</strong> downloads the map style, icons, fonts, and every tile over
         a rectangle around the active area's outline.
+      </p>
+
+      <h3>OpenStreetMap's place search, Nominatim, at <code>nominatim.openstreetmap.org</code></h3>
+      <p>
+        In Birdspotter, when you type a place name in the box above the map and tap <strong>Search</strong>, the app
+        sends Nominatim, run by the OpenStreetMap Foundation, the text you typed. Nothing else about you goes with it.
+        Nothing is sent as you type. CBC Scout has no place search.
       </p>
 
       <h3>GitHub Pages, at <code>lizstanley.com</code></h3>
@@ -200,6 +207,10 @@
         <li><a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/">eBird API Terms of Use</a></li>
         <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>, for the CBC data server</li>
         <li><a href="https://openfreemap.org/privacy/">OpenFreeMap Privacy Policy</a></li>
+        <li>
+          <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation Privacy Policy</a>, for
+          Nominatim
+        </li>
         <li>
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
             >GitHub General Privacy Statement</a

@@ -13,6 +13,7 @@ import {
   followLocationControl,
   followPersonAgain,
   NOT_TRACKING,
+  stopFollowingPerson,
   takeOverLocationButton,
   type LiveLocation,
 } from './locationTracking.ts';
@@ -241,6 +242,39 @@ test('leaves location off and a followed person alone when asked to follow again
   following.locate(-93.25, 44.95);
   followPersonAgain(following as unknown as GeolocateControl);
   assert.equal(following._watchState, 'ACTIVE_LOCK');
+});
+
+test('a first fix after the map stopped following while location started moves only the dot', () => {
+  const control = new FakeLocationControl();
+  control.trigger();
+  stopFollowingPerson(control as unknown as GeolocateControl);
+  control.locate(-93.25, 44.95);
+  assert.equal(control._watchState, 'BACKGROUND');
+  assert.ok(control.buttonClasses.has('maplibregl-ctrl-geolocate-background'));
+});
+
+test('a fix after the map stopped following past a location error moves only the dot', () => {
+  const control = new FakeLocationControl();
+  control.trigger();
+  control.fail(3);
+  stopFollowingPerson(control as unknown as GeolocateControl);
+  assert.ok(control.buttonClasses.has('maplibregl-ctrl-geolocate-background-error'));
+  control.locate(-93.25, 44.95);
+  assert.equal(control._watchState, 'BACKGROUND');
+});
+
+test('the map stops following a person it follows', () => {
+  const control = new FakeLocationControl();
+  control.trigger();
+  control.locate(-93.25, 44.95);
+  stopFollowingPerson(control as unknown as GeolocateControl);
+  assert.equal(control._watchState, 'BACKGROUND');
+});
+
+test('stopping following leaves location off', () => {
+  const control = new FakeLocationControl();
+  stopFollowingPerson(control as unknown as GeolocateControl);
+  assert.equal(control._watchState, 'OFF');
 });
 
 function tapButton(control: FakeLocationControl): void {

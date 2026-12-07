@@ -52,6 +52,24 @@ export function followPersonAgain(control: GeolocateControl): void {
   if (control._watchState === 'BACKGROUND') control.trigger();
 }
 
+/**
+ * Stops the map following the person, as a hand pan does, so a later fix moves only the dot. MapLibre does that
+ * itself for a move while it follows, but not while it waits for the first fix or after an error.
+ */
+export function stopFollowingPerson(control: GeolocateControl): void {
+  const state = control._watchState;
+  const classes = control._geolocateButton.classList;
+  if (state === 'WAITING_ACTIVE' || state === 'ACTIVE_LOCK') {
+    control._watchState = 'BACKGROUND';
+    classes.remove('maplibregl-ctrl-geolocate-active');
+    classes.add('maplibregl-ctrl-geolocate-background');
+  } else if (state === 'ACTIVE_ERROR') {
+    control._watchState = 'BACKGROUND_ERROR';
+    classes.remove('maplibregl-ctrl-geolocate-active-error');
+    classes.add('maplibregl-ctrl-geolocate-background-error');
+  }
+}
+
 /** Brings the map to the person: centers on them and follows, or starts location when it is off or failed. Never turns it off. */
 function bringMapToPerson(control: GeolocateControl): void {
   const state = control._watchState;
