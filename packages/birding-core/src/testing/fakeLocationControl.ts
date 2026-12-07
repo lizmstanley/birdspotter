@@ -27,6 +27,14 @@ export class FakeLocationControl {
   _watchState: WatchState | undefined = 'OFF';
   _lastKnownPosition: GeolocationPosition | undefined;
   readonly _container = new FakeElement();
+  /** The location button's classes, which show the watch state. */
+  readonly buttonClasses = new Set<string>();
+  readonly _geolocateButton = {
+    classList: {
+      add: (...names: string[]) => names.forEach((name) => this.buttonClasses.add(name)),
+      remove: (...names: string[]) => names.forEach((name) => this.buttonClasses.delete(name)),
+    },
+  };
   triggerCount = 0;
   /** Each position the camera was moved to, in order. */
   readonly cameraMoves: GeolocationPosition[] = [];
@@ -59,7 +67,8 @@ export class FakeLocationControl {
   }
 
   locate(lng: number, lat: number, timestamp = 0, accuracy = 10): void {
-    if (this._watchState === 'WAITING_ACTIVE') this._watchState = 'ACTIVE_LOCK';
+    if (this._watchState === 'WAITING_ACTIVE' || this._watchState === 'ACTIVE_ERROR') this._watchState = 'ACTIVE_LOCK';
+    if (this._watchState === 'BACKGROUND_ERROR') this._watchState = 'BACKGROUND';
     const position = { coords: { longitude: lng, latitude: lat, accuracy }, timestamp };
     this._lastKnownPosition = position as GeolocationPosition;
     this.fire('geolocate', position);

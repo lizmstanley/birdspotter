@@ -83,6 +83,13 @@ test('search text shorter than two letters looks up no places', async (t) => {
   assert.deepEqual(hosts, []);
 });
 
+test('a place search that answers with an error status shows no places', async (t) => {
+  const hosts = mockServices(t, { nominatim: () => new Response('busy', { status: 503 }) });
+
+  assert.deepEqual(await searchCircles('Isabella'), []);
+  assert.ok(hosts.includes('nominatim.openstreetmap.org'));
+});
+
 test('a place list in an unexpected shape is reported instead of shown', async (t) => {
   mockServices(t, { nominatim: () => Response.json([{ ...NOMINATIM_PLACE, lat: 'north' }]) });
 

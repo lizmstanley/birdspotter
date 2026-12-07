@@ -141,3 +141,41 @@ body,
     white-space: normal;
   }
 }
+
+.birdspotter-place-search {
+  display: grid;
+  gap: var(--birding-space-2);
+  padding: var(--birding-space-2) var(--birding-space-3);
+  border-bottom: 1px solid var(--birding-divider);
+}
+
+.birdspotter-place-search-row {
+  display: flex;
+  gap: var(--birding-space-2);
+}
+
+.birdspotter-place-search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.birdspotter-place-search p {
+  margin: 0;
+}
+
+.birdspotter-place-search .birdspotter-error {
+  margin: 0 calc(-1 * var(--birding-space-3));
+}
+
+.birdspotter-place-results {
+  display: grid;
+  gap: var(--birding-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.birdspotter-place-results button {
+  width: 100%;
+  text-align: start;
+}

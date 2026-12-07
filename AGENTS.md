@@ -33,12 +33,12 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 - Phone apps keep manifest, icons, service worker, and screenshots in `apps/<app>/public/`.
 - CBC Scout: identity and keys in `scoutIdentity.ts`. Birdspotter: in `appIdentity.ts`.
-- Birdspotter has no region, areas, count session, or effort tracking. Its Search here place lives in React state only; the eBird cache still holds it in its request addresses.
+- Birdspotter has no region, areas, count session, or effort tracking. The place it searches around, from Search here or a place search, lives in React state only; the eBird cache still holds it in its request addresses.
 - CBC Scout count session (`countSession.ts`): a format change bumps `SESSION_FORMAT_VERSION` and keeps a reader for the old version, so a count in progress survives an update.
 
 ## Birding core rules
 
-- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC data server (`CBC_DATA_URL`), never `cbc.audubon.org` directly. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
+- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC data server (`CBC_DATA_URL`), never `cbc.audubon.org` directly. The OpenStreetMap place search is the core's `placeSearch.ts`: Birdspotter's place search and the manager's `circleSearch.ts` fallback both use it.
 - An app passes in a `BirdingApp` (name, per-app storage keys), a region test, a pinned query, and the search radius around the person when nothing is pinned. eBird fetchers take the radius as a required argument.
 - `package.json` exports every file by path (`"./*": "./src/*"`). No index file.
 - Help takes app sections as children. `SettingsForm` takes app controls. Privacy page address comes from each app's `BASE_URL`.

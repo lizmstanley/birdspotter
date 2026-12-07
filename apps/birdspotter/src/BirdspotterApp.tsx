@@ -16,6 +16,7 @@ import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { LngLat } from '@birdspotter/birding-core/nearby.ts';
 import { NearbyPanel } from '@birdspotter/birding-core/NearbyPanel.tsx';
+import type { FoundPlace } from '@birdspotter/birding-core/placeSearch.ts';
 import type { Screen } from '@birdspotter/birding-core/screens.ts';
 import {
   isRadiusBelowWidest,
@@ -29,19 +30,23 @@ import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx';
 import { tabMarkerStyle } from '@birdspotter/birding-core/tabMarker.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
-import { followPersonAgain, startTracking } from '@birdspotter/birding-core/locationTracking.ts';
+import { followPersonAgain, startTracking, stopFollowingPerson } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
 import { BirdspotterMark } from './BirdspotterMark.tsx';
 import { waitForFirstFix } from './nearMe.ts';
+import { PlaceSearch } from './PlaceSearch.tsx';
+import { placeBounds, placeLngLat } from './placeSearch.ts';
 import { useChosenPlaceMarker } from './useChosenPlaceMarker.ts';
 import { useSearchHere } from './useSearchHere.ts';
 
 type Panel = 'sightings' | 'hotspots';
 
 const PANELS: readonly Panel[] = ['sightings', 'hotspots'];
+
+const PLACE_SEARCH_SENDS = "A place name you search for goes to OpenStreetMap's place search, Nominatim.";
 
 // The privacy page sits at the site root, one folder above app/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../privacy/`;
@@ -102,6 +107,19 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     setIsFindingPerson(false);
     setChosenPlace([lng, lat]);
     isNearMeFocusDue.current = true;
+    if (locationControl) stopFollowingPerson(locationControl);
+  }
+
+  function goToFoundPlace(place: FoundPlace): void {
+    if (!map) return;
+    const center = placeLngLat(place);
+    setIsFindingPerson(false);
+    setChosenPlace(center);
+    isNearMeFocusDue.current = true;
+    if (locationControl) stopFollowingPerson(locationControl);
+    const bounds = placeBounds(center, searchRadiusMiles(settings));
+    if (bounds) map.fitBounds(bounds, { animate: false });
+    else map.jumpTo({ center: { lng: place.lng, lat: place.lat } });
   }
 
   function focusNearMeIfDue(button: HTMLButtonElement | null): void {
@@ -133,7 +151,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           Change search radius
         </button>
       )}
-      <p>Or move the map and tap Search here.</p>
+      <p>Or search for a place, or move the map and tap Search here.</p>
     </>
   );
 
@@ -160,6 +178,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
       {ebirdApiKey ? (
         <>
           {live.error && <LocationMessage problem={live.error} className="birdspotter-error" />}
+          {layout !== 'list' && <PlaceSearch isReady={map !== null} onPick={goToFoundPlace} />}
           <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
             <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
             <div className="birdspotter-map-overlay">
@@ -242,7 +261,12 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
             />
           )}
           {screen === 'help' && (
-            <Help appName={BIRDSPOTTER.name} privacyUrl={PRIVACY_URL} distanceUnit={settings.distanceUnit}>
+            <Help
+              appName={BIRDSPOTTER.name}
+              privacyUrl={PRIVACY_URL}
+              distanceUnit={settings.distanceUnit}
+              appSends={PLACE_SEARCH_SENDS}
+            >
               <BirdspotterHelp />
             </Help>
           )}
