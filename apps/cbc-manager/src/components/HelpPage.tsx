@@ -207,7 +207,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <ul>
               <li>
                 <strong>Email</strong>, the default: <strong>Share effort</strong> opens a new email to your
-                results email with the party&apos;s effort as text.
+                results email with the party&apos;s effort as text. With no results email, it opens the
+                counter&apos;s share sheet with the same text, and the counter picks mail, a text message, or another
+                app.
               </li>
               <li>
                 <strong>Web form or site:</strong> paste an address that starts with <code>https://</code>.{' '}
@@ -251,7 +253,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <strong>Share effort</strong> sends the effort the way you chose in <strong>Edit Circle Info</strong>.
             By email, the message has the circle and area in the subject and the party&apos;s line of the count
             sheet as the body, and the counter&apos;s own mail app sends it. With no results email in the area link,
-            the email has no address and a plain subject, and the counter types the address. Each distance line names its unit, miles or km, as the counter set it in CBC Scout; the web app
+            the counter&apos;s share sheet sends the same text by any app they pick. Each distance line names its unit, miles or km, as the counter set it in CBC Scout; the web app
             turns km into miles. Paste the whole
             message under <strong>Add Party From CBC Scout</strong> on the Awaiting Results page (click the Awaiting Results card), check what it read, and save it. Each paste adds a
             party, so if a party sent its effort twice, remove the older copy on the area&apos;s page. A message

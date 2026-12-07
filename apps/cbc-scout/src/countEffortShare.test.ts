@@ -17,18 +17,26 @@ function savedAreas(...areas: ReturnType<typeof areaData>[]) {
 
 test('the count area link picks the form or no share', () => {
   const form = { kind: 'form', url: FORM_URL } as const;
-  assert.deepEqual(effortShareFor(SESSION, savedAreas(areaData({ effortShare: form })), []), form);
-  assert.deepEqual(effortShareFor(SESSION, savedAreas(areaData({ effortShare: { kind: 'none' } })), []), { kind: 'none' });
+  assert.deepEqual(effortShareFor(SESSION, savedAreas(areaData({ effortShare: form }))), form);
+  assert.deepEqual(effortShareFor(SESSION, savedAreas(areaData({ effortShare: { kind: 'none' } }))), { kind: 'none' });
 });
 
 test('a link with no choice shares by email to its results email', () => {
-  const share = effortShareFor(SESSION, savedAreas(areaData({ resultsEmail: 'results@example.test' })), []);
-  assert.equal(share.kind === 'email' && share.email?.address, 'results@example.test');
+  const share = effortShareFor(SESSION, savedAreas(areaData({ resultsEmail: 'results@example.test' })));
+  assert.equal(share.kind === 'email' && share.email.address, 'results@example.test');
 });
 
-test('a count on a circle with no area shares by email, even when an area of the circle has a form', () => {
-  const areas = savedAreas(areaData({ effortShare: { kind: 'form', url: FORM_URL } }));
-  assert.deepEqual(effortShareFor({ circleCode: 'MNMI', areaCode: null }, areas, []), { kind: 'email', email: null });
+test('a link with no choice and no results email shares through the share sheet', () => {
+  assert.deepEqual(effortShareFor(SESSION, savedAreas(areaData())), { kind: 'sheet' });
+});
+
+test('a count with no area shares through the share sheet, even when an area of the circle has a form or email', () => {
+  const areas = savedAreas(
+    areaData({ effortShare: { kind: 'form', url: FORM_URL } }),
+    areaData({ areaCode: '7', resultsEmail: 'results@example.test' })
+  );
+  assert.deepEqual(effortShareFor({ circleCode: 'MNMI', areaCode: null }, areas), { kind: 'sheet' });
+  assert.deepEqual(effortShareFor({ circleCode: null, areaCode: null }, areas), { kind: 'sheet' });
 });
 
 test('the form address gets the count, with local date and 24-hour times, miles, and each value encoded', () => {

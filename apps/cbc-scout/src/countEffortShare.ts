@@ -1,4 +1,3 @@
-import type { CircleLeader } from '@birdspotter/birding-core/audubonCirclePage.ts';
 import { fillEffortForm, type EffortValues } from '@birdspotter/cbc-manager/services/effortShare.ts';
 import type { CountSession } from './countSession.ts';
 import { resultsEmailFor, type ResultsEmail } from './resultsEmail.ts';
@@ -7,25 +6,25 @@ import type { SessionTotals } from './sessionStretches.ts';
 import { formatAmount, type StoppedSession } from './sessionSummary.ts';
 import { dateFieldValue } from './typedEffort.ts';
 
-/** How Share effort sends this count's effort. Email with no address opens an email with no address. */
+/** How Share effort sends this count's effort. `sheet` opens the phone's share sheet, for a link that names no destination. */
 export type CountEffortShare =
-  | { readonly kind: 'email'; readonly email: ResultsEmail | null }
+  | { readonly kind: 'email'; readonly email: ResultsEmail }
+  | { readonly kind: 'sheet' }
   | { readonly kind: 'form'; readonly url: string }
   | { readonly kind: 'none' };
 
 /**
  * Read at share time from the saved copy of the area the count started in, so a newer link loaded before sharing
- * wins. A count with no area, or a link with no choice, shares by email.
- * @param circleLeaders the circle's leaders as read live; empty while unread or unreadable
+ * wins. A count with no area, or a link with neither a choice nor a results email, shares through the share sheet.
  */
 export function effortShareFor(
   session: Pick<CountSession, 'circleCode' | 'areaCode'>,
-  entries: readonly SavedEntry[],
-  circleLeaders: readonly CircleLeader[]
+  entries: readonly SavedEntry[]
 ): CountEffortShare {
   const share = countAreaData(session, entries)?.effortShare;
   if (share?.kind === 'form' || share?.kind === 'none') return share;
-  return { kind: 'email', email: resultsEmailFor(session, entries, circleLeaders) };
+  const email = resultsEmailFor(session, entries);
+  return email ? { kind: 'email', email } : { kind: 'sheet' };
 }
 
 /** `HH:MM` on a 24-hour clock, in local time, as form time questions take it. */

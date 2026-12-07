@@ -130,7 +130,9 @@ Rejected: saving tiles as the counter pans, which leaves parts of the area blank
 
 ### Each circle picks how counters send their effort
 
-Compilers collect party effort in different ways: some by email, some through a web form, some on paper. **Edit Circle Info** holds the choice, and the area link carries it, as it carries the results email, so CBC Scout needs no server to learn it. Email is the default and writes nothing into the link, so older links read as email.
+Compilers collect party effort in different ways: some by email, some through a web form, some on paper. **Edit Circle Info** holds the choice, and the area link carries it, as it carries the results email, so CBC Scout needs no server to learn it. Email is the default and writes nothing into the link, so older links read as email. A link with no results email names no destination, so Share effort opens the phone's share sheet (`navigator.share`) and the counter picks mail, a text message, or any app; with no share sheet it copies the text. A count with no area, such as one on a found circle, has no link and shares the same way.
+
+Rejected: mailing the first leader Audubon lists for a found circle, which sends effort to an address the compiler never chose; and a new email with no address, which leaves out counters who send effort by text.
 
 A web form gets the effort through placeholders in its address, such as `{hours}`, which Scout fills with URL-encoded values before it opens the address. Google Forms' pre-filled links, Microsoft Forms, JotForm, Survey123, and most sites read fields from the address, so one mechanism covers them without code for each. Only `https` addresses are accepted, in the manager and in the link reader, so a link can never open a script or a plain-HTTP page.
 
@@ -182,7 +184,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
 - `circleEbird.ts` and `useCircleEbird.ts`: a circle's eBird lists from the CBC data server, for a counter with no key.
-- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `countEffortShare.ts` (the circle's share choice and the filled form address), `scoutIdentity.ts`.
+- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `countEffortShare.ts` (the circle's share choice, the share sheet when the link names no destination, and the filled form address), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 
