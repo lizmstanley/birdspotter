@@ -25,7 +25,7 @@ import { CBC_CIRCLE_RADIUS_MILES } from '@birdspotter/cbc-manager/services/cbcCi
 import { AreaDetails, AreaPanel } from './AreaPanel.tsx';
 import { areaCloserLook, countCircle, countCircleQuery, inAreaOnly, isInAreaTest } from './areaRegion.ts';
 import type { AreaStartup } from './areaStartup.ts';
-import { COUNT_DAY_COPY_BACK_DAYS } from './countDayCopy.ts';
+import { CIRCLE_EBIRD_BACK_DAYS } from './circleEbird.ts';
 import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { EffortIntro } from './EffortIntro.tsx';
 import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
@@ -36,7 +36,7 @@ import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
 import { ScoutMark } from './ScoutMark.tsx';
-import { useCountDayCopy } from './useCountDayCopy.ts';
+import { useCircleEbird } from './useCircleEbird.ts';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
@@ -50,7 +50,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle downloads Audubon's list of count circles from the CBC circles service on Cloudflare, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same service to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same service for its count day eBird copy.";
+  "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle, or a stopped count on one, sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists.";
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -140,13 +140,13 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     settings.refreshMinutes * 60 * 1000,
     closerLook
   );
-  // Only an area link gets the copy, and only while there is no key.
-  const countDayCopy = useCountDayCopy(!ebirdApiKey && area ? area.circleCode : null);
-  const ebirdData = ebirdApiKey ? nearby : countDayCopy;
+  // Only an area link reads the circle's eBird lists, and only while there is no key.
+  const circleEbird = useCircleEbird(!ebirdApiKey && area ? area.circleCode : null);
+  const ebirdData = ebirdApiKey ? nearby : circleEbird;
   const shownData = ebirdData ?? nearby;
-  const isCountDayCopy = !ebirdApiKey && countDayCopy !== null;
-  const backDays = isCountDayCopy ? COUNT_DAY_COPY_BACK_DAYS : settings.backDays;
-  const refreshMinutes = isCountDayCopy ? null : settings.refreshMinutes;
+  const isShowingCircleEbird = !ebirdApiKey && circleEbird !== null;
+  const backDays = isShowingCircleEbird ? CIRCLE_EBIRD_BACK_DAYS : settings.backDays;
+  const refreshMinutes = isShowingCircleEbird ? null : settings.refreshMinutes;
   // A route has no inside, so its places are grouped against the circle instead of kept to the area.
   const isRoute = area?.outline.type === 'LineString';
   const areaShapeTest = isRoute ? null : isInArea;

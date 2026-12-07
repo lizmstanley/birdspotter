@@ -15,7 +15,7 @@ interface Read {
 const LOADING: CircleLeaders = { status: 'loading' };
 
 /**
- * Reads a circle's visible leaders from the circles worker each time the code changes. A failed read tries again
+ * Reads a circle's visible leaders from the CBC data server each time the code changes. A failed read tries again
  * when the phone comes back online or the app comes back into view, since a weak signal never fires `online`. They live only in this component state, never in storage.
  * @returns null when there is no circle
  */

@@ -60,7 +60,7 @@ export class UnexpectedResponseError extends Error {
   }
 }
 
-/** The circle list could not be read from the CBC circles worker, and the device has no copy. */
+/** The circle list could not be read from the CBC data server, and the device has no copy. */
 export class AudubonCircleListError extends Error {
   readonly status: number | null;
 

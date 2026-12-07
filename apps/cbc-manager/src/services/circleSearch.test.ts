@@ -1,7 +1,7 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { searchCircles, withCirclePageDetails, type PlaceResult } from './circleSearch.ts';
-import { CIRCLES_WORKER_URL } from '@birdspotter/birding-core/audubonCircleList.ts';
+import { CBC_DATA_URL } from '@birdspotter/birding-core/audubonCircleList.ts';
 import { AudubonCircleListError, UnexpectedResponseError } from '@birdspotter/birding-core/errors.ts';
 import { FETCH_TIMEOUT_MS } from '@birdspotter/birding-core/http.ts';
 
@@ -24,13 +24,13 @@ interface FakeServices {
   readonly nominatim?: () => Response;
 }
 
-/** Serves the circle list from the circles worker and Nominatim; returns the host of each request. */
+/** Serves the circle list from the CBC data server and Nominatim; returns the host of each request. */
 function mockServices(t: TestContext, services: FakeServices): string[] {
   const hosts: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string) => {
     const url = new URL(input);
     hosts.push(url.hostname);
-    if (input === `${CIRCLES_WORKER_URL}/circles`) return services.circles ? services.circles() : Response.json([BLOOMINGTON]);
+    if (input === `${CBC_DATA_URL}/circles`) return services.circles ? services.circles() : Response.json([BLOOMINGTON]);
     if (url.hostname === 'nominatim.openstreetmap.org') {
       return services.nominatim ? services.nominatim() : Response.json([]);
     }
@@ -68,7 +68,7 @@ for (const [why, circles] of [
   ['answers with an error status', () => new Response('busy', { status: 503 })],
   ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
 ] as const) {
-  test(`the search reports the circle list instead of showing places when the worker ${why}`, async (t) => {
+  test(`the search reports the circle list instead of showing places when the data server ${why}`, async (t) => {
     const hosts = mockServices(t, { circles, nominatim: () => Response.json([NOMINATIM_PLACE]) });
 
     await assert.rejects(searchCircles('Isabella'), AudubonCircleListError);

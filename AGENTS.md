@@ -38,7 +38,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 ## Birding core rules
 
-- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC circles worker (`CIRCLES_WORKER_URL`), never `cbc.audubon.org` directly. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
+- Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC data server (`CBC_DATA_URL`), never `cbc.audubon.org` directly. Its OpenStreetMap place fallback stays in the manager's `circleSearch.ts`.
 - An app passes in a `BirdingApp` (name, per-app storage keys), a region test, a pinned query, and the search radius around the person when nothing is pinned. eBird fetchers take the radius as a required argument.
 - `package.json` exports every file by path (`"./*": "./src/*"`). No index file.
 - Help takes app sections as children. `SettingsForm` takes app controls. Privacy page address comes from each app's `BASE_URL`.
@@ -109,8 +109,8 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), and the circle's results email (`saved_circles.results_email`). Nothing else about people. Nothing from Audubon's leader list.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
-  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the first circle leader read live from the circles worker with a plain email.
-- **Audubon circle leaders** (names and emails from the circles worker) are display only. They live in component state (`useCircleLeaders.ts`) and never reach the database, backups, area links, `localStorage`, or any cache.
+  - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in. A count on a circle with no area goes to the first circle leader read live from the CBC data server with a plain email.
+- **Audubon circle leaders** (names and emails from the CBC data server) are display only. They live in component state (`useCircleLeaders.ts`) and never reach the database, backups, area links, `localStorage`, or any cache.
 - **Shared effort text** (Scout `sessionSummary.ts`, manager `pastedParty.ts`).
   - Plain text lines in the count sheet's order. No party code, route, or party ID.
   - The manager's paste card reads those lines back. A label or format change edits both; `sessionSummary.test.ts` round-trips them.

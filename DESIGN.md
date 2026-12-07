@@ -63,9 +63,9 @@ Rejected: checking for columns in application code on every start. Each schema c
 
 The key stays in the browser and goes only to eBird. No key is stored by the app's host, and there is no shared quota to exhaust. Scouting a circle does not need a key.
 
-One exception, for count day. With no key and an area link loaded, CBC Scout asks the CBC circles worker for `GET /ebird/<circle code>`. The worker answers only for the one circle it serves, and only on that circle's count date, with hotspots, sightings, and notable sightings across the circle over the last 7 days, read from eBird with the owner's key once that day and stored for every later caller. The owner's key never reaches the phone. The app saves the copy under the same `cbc_ebird_cache:` rules, for 6 hours at most, and trims it to the area as it does keyed data. It has no refresh timer. It asks again once the phone's copy is 6 hours old or the local day ends, and after a "no copy" answer at midnight, so an app left open never shows a copy past either and picks up count day when it begins. It has no closer look, days-back choice, or places of one species, since each needs eBird calls the copy does not hold: a species whose newest report in the circle is outside the area does not show. Any other answer leaves the panels asking for a key; a failed read tries again when the phone comes back online or into view. A counter with a key never asks for the copy.
+One exception. With no key and an area link loaded, CBC Scout asks the CBC data server for `GET /ebird/<circle code>`. The server answers for the circles it serves, on any day, with hotspots, sightings, and notable sightings across the circle over the last 7 days. The app saves the lists under the same `cbc_ebird_cache:` rules, for 6 hours at most, and trims them to the area as it does keyed data. It has no refresh timer. It asks again once the phone's lists are 6 hours old or the local day ends, and after a "none" answer at midnight, so an app left open never shows lists past either. It has no closer look, days-back choice, or places of one species, since each needs eBird calls the lists do not hold: a species whose newest report in the circle is outside the area does not show. Any other answer leaves the panels asking for a key; a failed read tries again when the phone comes back online or into view. A counter with a key never asks for the lists.
 
-Rejected: the copy in the area link, which must fit one QR code and would be stale by count day. The owner's key in the link, which anyone with the link could read, against eBird's terms.
+Rejected: the lists in the area link, which must fit one QR code and would be stale by count day.
 
 ### eBird hotspots are kept for the day, sightings for 6 hours
 
@@ -100,7 +100,7 @@ Awaiting Results starts tracking on count day. If no count date is set yet, it s
 
 ### Static hosting
 
-The site is static files on GitHub Pages. The home page at the site root leads with Birdspotter at `app/`; the CBC page at `cbc/` links to the circle manager at `cbc/manager/` and CBC Scout at `cbc/scout/`. An installed app's scope covers every path under it, so no app sits at the root or at `cbc/`: Birdspotter installed at the root would cover CBC Scout, and an area link could open in Birdspotter's window on Android. The two pages are plain HTML with no manifest, so neither installs. Each app builds into its own folder with its own base, so `import.meta.env.BASE_URL` is the app's address and each service worker's scope is that folder. Audubon's site sends no CORS headers, so both CBC apps read circles from the CBC circles worker on Cloudflare, which reads Audubon's site.
+The site is static files on GitHub Pages. The home page at the site root leads with Birdspotter at `app/`; the CBC page at `cbc/` links to the circle manager at `cbc/manager/` and CBC Scout at `cbc/scout/`. An installed app's scope covers every path under it, so no app sits at the root or at `cbc/`: Birdspotter installed at the root would cover CBC Scout, and an area link could open in Birdspotter's window on Android. The two pages are plain HTML with no manifest, so neither installs. Each app builds into its own folder with its own base, so `import.meta.env.BASE_URL` is the app's address and each service worker's scope is that folder. Audubon's site sends no CORS headers, so both CBC apps read circles from the CBC data server, which reads Audubon's site.
 
 ### CBC Scout opens with no signal
 
@@ -173,7 +173,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaLinkText.ts`: finds the payload in pasted text or a scanned QR code.
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
-- `countDayCopy.ts` and `useCountDayCopy.ts`: the count day eBird copy from the CBC circles worker, for a counter with no key.
+- `circleEbird.ts` and `useCircleEbird.ts`: a circle's eBird lists from the CBC data server, for a counter with no key.
 - `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
@@ -185,8 +185,8 @@ Birding core (`packages/birding-core/src/`):
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
 - `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
-- `audubonCircleList.ts`: Audubon's circle list from the CBC circles worker, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
-- `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the worker through `audubonCirclePage.ts`. Circles only, never places.
+- `audubonCircleList.ts`: Audubon's circle list from the CBC data server, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
+- `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the CBC data server through `audubonCirclePage.ts`. Circles only, never places.
 
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.
 

@@ -1,34 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import {
-  countDayNearbyData,
-  CountDayCopyError,
-  fetchCountDayCopy,
+  circleEbirdNearbyData,
+  CircleEbirdError,
+  fetchCircleEbird,
   readAgainAt,
-  type CountDayCopy,
-} from './countDayCopy.ts';
+  type CircleEbird,
+} from './circleEbird.ts';
 
-type CopyRead =
-  | { readonly status: 'loaded'; readonly copy: CountDayCopy; readonly againAt: number }
+type ListsRead =
+  | { readonly status: 'loaded'; readonly lists: CircleEbird; readonly againAt: number }
   | { readonly status: 'none'; readonly againAt: number }
   | { readonly status: 'failed' };
 
 interface Read {
   readonly circleCode: string;
-  readonly copy: CopyRead;
+  readonly lists: ListsRead;
 }
 
 /**
- * Reads a circle's count day eBird copy with no refresh timer. It reads again once the copy is 6 hours old or the
- * local day ends, so a copy is never shown past either. A failed read tries again when the phone comes back online or
- * the app comes back into view, since a weak signal never fires `online`.
+ * Reads a circle's eBird lists from the CBC data server with no refresh timer. It reads again once the saved lists
+ * are 6 hours old or the local day ends, so they are never shown past either. A failed read tries again when the
+ * phone comes back online or the app comes back into view, since a weak signal never fires `online`.
  * @param circleCode the active area's circle, or null to read nothing
- * @returns the lists while the copy loads and once it has; null with no circle code, no copy today, or a failed read
+ * @returns the lists while they load and once they have; null with no circle code, no lists, or a failed read
  */
-export function useCountDayCopy(circleCode: string | null): NearbyData | null {
+export function useCircleEbird(circleCode: string | null): NearbyData | null {
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const current = read?.circleCode === circleCode ? read.copy : null;
+  const current = read?.circleCode === circleCode ? read.lists : null;
   const isFailed = current?.status === 'failed';
   const againAt = current && current.status !== 'failed' ? current.againAt : null;
 
@@ -63,18 +63,18 @@ export function useCountDayCopy(circleCode: string | null): NearbyData | null {
   useEffect(() => {
     if (circleCode === null) return;
     let isCurrent = true;
-    fetchCountDayCopy(circleCode).then(
-      (phoneCopy) => {
+    fetchCircleEbird(circleCode).then(
+      (saved) => {
         if (!isCurrent) return;
-        const copy: CopyRead = phoneCopy
-          ? { status: 'loaded', copy: phoneCopy.copy, againAt: readAgainAt(phoneCopy.savedAt, Date.now()) }
+        const lists: ListsRead = saved
+          ? { status: 'loaded', lists: saved.lists, againAt: readAgainAt(saved.savedAt, Date.now()) }
           : { status: 'none', againAt: readAgainAt(null, Date.now()) };
-        setRead({ circleCode, copy });
+        setRead({ circleCode, lists });
       },
       (err: unknown) => {
         if (!isCurrent) return;
-        if (err instanceof CountDayCopyError) {
-          setRead({ circleCode, copy: { status: 'failed' } });
+        if (err instanceof CircleEbirdError) {
+          setRead({ circleCode, lists: { status: 'failed' } });
         } else {
           // Rethrown inside a state update so the error boundary sees it.
           setRead(() => {
@@ -90,7 +90,7 @@ export function useCountDayCopy(circleCode: string | null): NearbyData | null {
 
   return useMemo(() => {
     if (circleCode === null) return null;
-    if (current === null) return countDayNearbyData(null);
-    return current.status === 'loaded' ? countDayNearbyData(current.copy) : null;
+    if (current === null) return circleEbirdNearbyData(null);
+    return current.status === 'loaded' ? circleEbirdNearbyData(current.lists) : null;
   }, [circleCode, current]);
 }
