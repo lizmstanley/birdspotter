@@ -34,7 +34,7 @@
   <body>
     <main>
       <h1>Privacy: Birdspotter and CBC Scout</h1>
-      <p>Last changed December 5, 2026.</p>
+      <p>Last changed December 6, 2026.</p>
       <p>
         This page covers the two phone apps on this site, <a href="../app/">Birdspotter</a> and
         <a href="../cbc/scout/">CBC Scout</a>. It does not cover the CBC Circle Manager, the compiler's tool; its Help
@@ -77,9 +77,9 @@
         the area with a report in the days back, by its location ID.
       </p>
 
-      <h3>The CBC circles service, at <code>nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev</code></h3>
+      <h3>The CBC data server, at <code>nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev</code></h3>
       <p>
-        A small service on Cloudflare, run by this site's author, keeps a copy of Audubon's list of count circles from
+        A small server on Cloudflare, run by this site's author, keeps a copy of Audubon's list of count circles from
         the Christmas Bird Count site (<code>cbc.audubon.org</code>), updated by hand about once a year. The first time you tap
         <strong>Search</strong> or <strong>Circles near me</strong> under <strong>Find circle</strong> in CBC Scout, the
         app downloads that list: each circle's code, name, region, country, state or province, center, count date, and whether it is open for sign-up. The request
@@ -91,14 +91,13 @@
       </p>
       <p>
         When <strong>Your areas</strong> shows a circle you found, or a count on one stops, the app
-        sends the service that circle's code to read its leaders' names and emails from Audubon. Nothing else goes
+        sends the server that circle's code to read its leaders' names and emails from Audubon. Nothing else goes
         with it.
       </p>
       <p>
-        In CBC Scout with no eBird key and an area loaded, the app sends the service the area's circle code to ask for
-        that day's copy of eBird hotspots and sightings in the circle. Nothing else goes with it. The service answers
-        only for its own circle on its count day, reading eBird once that day with its owner's key, and the phone saves
-        the copy with the other eBird results.
+        In CBC Scout with no eBird key and an area loaded, the app sends the server the area's circle code to ask for
+        eBird hotspots and sightings in the circle. Nothing else goes with it. The server answers only for the circles
+        it serves, and the phone saves its lists with the other eBird results.
       </p>
 
       <h3>OpenFreeMap, at <code>tiles.openfreemap.org</code></h3>
@@ -159,8 +158,8 @@
         <li>
           saved eBird results. The app shows a saved hotspot list for the rest of the day, and saved sightings for 6
           hours at most. Each is saved under its request address, which holds the place searched, and for the places of
-          one species, that species. CBC Scout's count day copy from the CBC circles service is saved for 6 hours at
-          most, under its address, which holds the circle code. Older copies, with their places, stay on the phone until the app next saves eBird
+          one species, that species. CBC Scout's eBird lists for a circle from the CBC data server are saved for 6 hours at
+          most, under their address, which holds the circle code. Older copies, with their places, stay on the phone until the app next saves eBird
           data. That removes yesterday's copies once they are 6 hours old, and every copy from earlier days.
         </li>
         <li>each app's settings, including how many days back its Sightings list goes, whether CBC Scout buzzes or beeps at your area's edge and shows your route and your location on the map, whether effort tracking is on and you have seen its notice, and whether location is on</li>
@@ -180,7 +179,7 @@
       </p>
       <p>
         A found circle holds the circle's code, name, and center, and its count date when Audubon lists it. The
-        circle's leaders are read from the CBC circles service each time the circle is shown, with only the circle
+        circle's leaders are read from the CBC data server each time the circle is shown, with only the circle
         code in the request, and are never kept.
       </p>
       <p>
@@ -199,7 +198,7 @@
       <p>This page says only what the apps send. What each service does with it is in its own terms:</p>
       <ul>
         <li><a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/">eBird API Terms of Use</a></li>
-        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>, for the CBC circles service</li>
+        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>, for the CBC data server</li>
         <li><a href="https://openfreemap.org/privacy/">OpenFreeMap Privacy Policy</a></li>
         <li>
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"

@@ -79,7 +79,7 @@ It also works in a plain browser tab. On iPhone, the home screen app keeps its o
 
 ### Add an eBird key
 
-CBC Scout shows the area, the map, notes, and the count session without an eBird key. Sightings and hotspots need one, except on count day for the circle the CBC circles service serves: there, an area link with no key shows one copy of the circle's eBird data, read once that day, kept to your area, and never refreshed. Otherwise, until a key is saved, the **Sightings** and **Hotspots** tabs show **Add eBird key**. The key screen has two steps. **Get your free eBird key** opens eBird's key page: sign in or create a free eBird account, and copy the key eBird shows. Back in the app, tap **Paste key**, or paste the key into the box and tap **Save key**. The app checks the key with eBird before saving it. A key eBird turns down stays on the screen with a message. If eBird can't answer, such as with no signal, the app saves the key and says it could not check it yet.
+CBC Scout shows the area, the map, notes, and the count session without an eBird key. Live sightings and hotspots need one. Without a key, the **Sightings** and **Hotspots** tabs usually show **Add eBird key**. The key screen has two steps. **Get your free eBird key** opens eBird's key page: sign in or create a free eBird account, and copy the key eBird shows. Back in the app, tap **Paste key**, or paste the key into the box and tap **Save key**. The app checks the key with eBird before saving it. A key eBird turns down stays on the screen with a message. If eBird can't answer, such as with no signal, the app saves the key and says it could not check it yet.
 
 To change the key later, open the menu at the top and tap **eBird key**. If eBird rejects the key, or the key has a character an eBird key can't have, such as a curly quote, the lists show a **Fix eBird key** button that opens the same screen. The key forms refuse to save such a key.
 
@@ -154,9 +154,9 @@ It sends:
 
 - the key, the place to search, and the days back to eBird. The place is the circle's center when an area is loaded, or your location when none is. With an area shape loaded, it also sends the area's middle with a distance that covers it, and the eBird ID of each hotspot in the area with a report in the days back.
 - map views to OpenFreeMap, for the map tiles, and the area's map tiles when you tap **Save street map**.
-- nothing about you to the CBC circles service on Cloudflare, which sends Audubon's list of count circles for **Find circle**. Searching it and **Circles near me** run on the phone.
+- nothing about you to the CBC data server, which sends Audubon's list of count circles for **Find circle**. Searching it and **Circles near me** run on the phone.
 
-GitHub Pages, which hosts the site, sends CBC Scout's files. eBird, OpenFreeMap, the CBC circles service, and GitHub each see the phone's IP address. Nothing goes to any other server. The area data sits after the `#` in the link, so it never reaches a server, and CBC Scout removes it from the address bar once it's read. The directions button and checklist links open Apple Maps, Google Maps, or eBird only when tapped. **Share effort** goes to the results email in the counter's own mail app, or wherever the counter sends it. The route stays on the phone.
+GitHub Pages, which hosts the site, sends CBC Scout's files. eBird, OpenFreeMap, the CBC data server, and GitHub each see the phone's IP address. Nothing goes to any other server. The area data sits after the `#` in the link, so it never reaches a server, and CBC Scout removes it from the address bar once it's read. The directions button and checklist links open Apple Maps, Google Maps, or eBird only when tapped. **Share effort** goes to the results email in the counter's own mail app, or wherever the counter sends it. The route stays on the phone.
 
 The [privacy page](https://lizstanley.com/birdspotter/privacy/) has the full list for CBC Scout and Birdspotter. Each app's Help links to it.
 
@@ -233,7 +233,7 @@ npm run build
 
 It writes the home page to `dist/index.html`, the CBC page to `dist/cbc/index.html`, and each app to the folder it is served from: `dist/app/`, `dist/cbc/manager/`, and `dist/cbc/scout/`. You can deploy `dist/` to any static host. Each visitor gets their own private database in their own browser.
 
-Audubon's Christmas Bird Count site sends no CORS headers (the browser refuses to read it from another site), so both CBC apps read circles from the CBC circles service, a Cloudflare Worker that reads Audubon's site (repo `lizmstanley/nas-cbc-circles-worker`). It allows requests from the hosted site and from the local dev and preview addresses.
+Audubon's Christmas Bird Count site sends no CORS headers (the browser refuses to read it from another site), so both CBC apps read circles from the CBC data server, which reads Audubon's site. It allows requests from the hosted site and from the local dev and preview addresses.
 
 Each address (`localhost:5173` for dev, `localhost:4173` for preview) has its own browser database. `npm run preview` serves the home page at `/`, Birdspotter at `/app/`, the CBC page at `/cbc/`, the circle manager at `/cbc/manager/`, and CBC Scout at `/cbc/scout/`.
 

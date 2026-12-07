@@ -1,6 +1,6 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { CIRCLES_WORKER_URL } from './audubonCircleList.ts';
+import { CBC_DATA_URL } from './audubonCircleList.ts';
 import { fetchAudubonCircleDetails } from './audubonCirclePage.ts';
 import { AudubonRequestError, AudubonUnreachableError } from './errors.ts';
 import { FETCH_TIMEOUT_MS } from './http.ts';
@@ -21,7 +21,7 @@ const TESTVILLE = {
   ],
 };
 
-function mockWorker(t: TestContext, answer: () => Response | Promise<Response>): string[] {
+function mockDataServer(t: TestContext, answer: () => Response | Promise<Response>): string[] {
   const urls: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string) => {
     urls.push(url);
@@ -30,12 +30,12 @@ function mockWorker(t: TestContext, answer: () => Response | Promise<Response>):
   return urls;
 }
 
-test('reads count date, center, and the visible leaders from the worker', async (t) => {
-  const urls = mockWorker(t, () => Response.json(TESTVILLE));
+test('reads count date, center, and the visible leaders from the data server', async (t) => {
+  const urls = mockDataServer(t, () => Response.json(TESTVILLE));
 
   const details = await fetchAudubonCircleDetails(' test ');
 
-  assert.deepEqual(urls, [`${CIRCLES_WORKER_URL}/circles/TEST`]);
+  assert.deepEqual(urls, [`${CBC_DATA_URL}/circles/TEST`]);
   assert.deepEqual(details, {
     code: 'TEST',
     name: 'Testville',
@@ -52,7 +52,7 @@ test('reads count date, center, and the visible leaders from the worker', async 
 });
 
 test('a leader with no name is left out, and one with no email keeps the name', async (t) => {
-  mockWorker(t, () =>
+  mockDataServer(t, () =>
     Response.json({ ...TESTVILLE, leaders: [{ fullName: ' ', email: 'x@example.com' }, { fullName: 'Pat Compiler', email: '' }, 'junk'] })
   );
 
@@ -62,33 +62,33 @@ test('a leader with no name is left out, and one with no email keeps the name', 
 });
 
 test('a malformed code sends no request', async (t) => {
-  const urls = mockWorker(t, () => Response.json(TESTVILLE));
+  const urls = mockDataServer(t, () => Response.json(TESTVILLE));
 
   assert.equal(await fetchAudubonCircleDetails('M/../x'), null);
   assert.equal(urls.length, 0);
 });
 
 test('an unknown circle is null', async (t) => {
-  mockWorker(t, () => new Response(null, { status: 404 }));
+  mockDataServer(t, () => new Response(null, { status: 404 }));
 
   assert.equal(await fetchAudubonCircleDetails('ZZZZ'), null);
 });
 
 test('a failed request throws with its status', async (t) => {
-  mockWorker(t, () => new Response(null, { status: 502 }));
+  mockDataServer(t, () => new Response(null, { status: 502 }));
 
   await assert.rejects(fetchAudubonCircleDetails('TEST'), (err) => err instanceof AudubonRequestError && err.status === 502);
 });
 
 test('an answer for another circle is a failed request', async (t) => {
-  mockWorker(t, () => Response.json({ ...TESTVILLE, code: 'OTHR' }));
+  mockDataServer(t, () => Response.json({ ...TESTVILLE, code: 'OTHR' }));
 
   await assert.rejects(fetchAudubonCircleDetails('TEST'), AudubonRequestError);
 });
 
 test('a network failure or timeout is unreachable, with the shared timeout', async (t) => {
   const timeout = t.mock.method(AbortSignal, 'timeout');
-  mockWorker(t, () => Promise.reject(new DOMException('timed out', 'TimeoutError')));
+  mockDataServer(t, () => Promise.reject(new DOMException('timed out', 'TimeoutError')));
 
   await assert.rejects(fetchAudubonCircleDetails('TEST'), AudubonUnreachableError);
   assert.deepEqual(timeout.mock.calls.map((call) => call.arguments), [[FETCH_TIMEOUT_MS]]);

@@ -1,11 +1,11 @@
 import { test, type TestContext } from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import { CIRCLES_WORKER_URL, loadCircleList } from './audubonCircleList.ts';
+import { CBC_DATA_URL, loadCircleList } from './audubonCircleList.ts';
 import { AudubonCircleListError } from './errors.ts';
 import { FETCH_TIMEOUT_MS } from './http.ts';
 
-const LIST_URL = `${CIRCLES_WORKER_URL}/circles`;
+const LIST_URL = `${CBC_DATA_URL}/circles`;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 
@@ -52,7 +52,7 @@ interface Sent {
   readonly signal: AbortSignal | undefined;
 }
 
-function mockWorker(t: TestContext, answer: () => Response | Promise<Response>): Sent[] {
+function mockDataServer(t: TestContext, answer: () => Response | Promise<Response>): Sent[] {
   const sent: Sent[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
     sent.push({ url, ifNoneMatch: new Headers(init?.headers).get('If-None-Match'), signal: init?.signal ?? undefined });
@@ -61,9 +61,9 @@ function mockWorker(t: TestContext, answer: () => Response | Promise<Response>):
   return sent;
 }
 
-test('a copy saved less than a year ago is used without asking the worker', async (t) => {
+test('a copy saved less than a year ago is used without asking the data server', async (t) => {
   installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW - YEAR_MS + 1000));
-  const sent = mockWorker(t, () => Response.json([BLOOMINGTON]));
+  const sent = mockDataServer(t, () => Response.json([BLOOMINGTON]));
 
   const circles = await loadCircleList(NOW);
 
@@ -79,7 +79,7 @@ async function settle(): Promise<void> {
 test('a year-old copy is returned at once and checked with its ETag; a 304 keeps it for another year', async (t) => {
   const entries = installCaches(t);
   entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - YEAR_MS));
-  const sent = mockWorker(t, () => new Response(null, { status: 304 }));
+  const sent = mockDataServer(t, () => new Response(null, { status: 304 }));
 
   const circles = await loadCircleList(NOW);
   await settle();
@@ -91,7 +91,7 @@ test('a year-old copy is returned at once and checked with its ETag; a 304 keeps
 
 test('a copy saved in the future is checked, since the clock was wrong when it was saved', async (t) => {
   installCaches(t).set(LIST_URL, savedCopy(OLD_LIST, NOW + YEAR_MS));
-  const sent = mockWorker(t, () => new Response(null, { status: 304 }));
+  const sent = mockDataServer(t, () => new Response(null, { status: 304 }));
 
   await loadCircleList(NOW);
   await settle();
@@ -102,7 +102,7 @@ test('a copy saved in the future is checked, since the clock was wrong when it w
 test('a new list replaces a stale copy for the next search', async (t) => {
   const entries = installCaches(t);
   entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * YEAR_MS));
-  mockWorker(t, () => Response.json([BLOOMINGTON], { headers: { ETag: '"new"' } }));
+  mockDataServer(t, () => Response.json([BLOOMINGTON], { headers: { ETag: '"new"' } }));
 
   assert.equal((await loadCircleList(NOW))[0].name, 'Old name');
   await settle();
@@ -119,7 +119,7 @@ test('searches during one slow check share its request', async (t) => {
   const answered = new Promise<Response>((resolve) => {
     answer = resolve;
   });
-  const sent = mockWorker(t, () => answered);
+  const sent = mockDataServer(t, () => answered);
 
   const circles = await Promise.all([loadCircleList(NOW), loadCircleList(NOW), loadCircleList(NOW)]);
   answer(new Response(null, { status: 304 }));
@@ -134,10 +134,10 @@ for (const [why, answer] of [
   ['cannot be reached', () => Promise.reject(new TypeError('network down'))],
   ['sends something that is not a list', () => Response.json({ oops: true })],
 ] as const) {
-  test(`a stale copy stays, to be checked again, when the worker ${why}`, async (t) => {
+  test(`a stale copy stays, to be checked again, when the data server ${why}`, async (t) => {
     const entries = installCaches(t);
     entries.set(LIST_URL, savedCopy(OLD_LIST, NOW - 2 * YEAR_MS));
-    const sent = mockWorker(t, answer);
+    const sent = mockDataServer(t, answer);
 
     assert.equal((await loadCircleList(NOW))[0].name, 'Old name');
     await settle();
@@ -151,7 +151,7 @@ for (const [why, answer] of [
 
 test('with no copy, a failed list request throws with its status', async (t) => {
   installCaches(t);
-  mockWorker(t, () => new Response('not ready', { status: 503 }));
+  mockDataServer(t, () => new Response('not ready', { status: 503 }));
 
   await assert.rejects(loadCircleList(NOW), (err) => err instanceof AudubonCircleListError && err.status === 503);
 });
@@ -159,14 +159,14 @@ test('with no copy, a failed list request throws with its status', async (t) => 
 test('with no copy and no network, the list error keeps the cause', async (t) => {
   installCaches(t);
   const cause = new TypeError('network down');
-  mockWorker(t, () => Promise.reject(cause));
+  mockDataServer(t, () => Promise.reject(cause));
 
   await assert.rejects(loadCircleList(NOW), (err) => err instanceof AudubonCircleListError && err.status === null && err.cause === cause);
 });
 
 test('circles with no code or no usable center are left out', async (t) => {
   installCaches(t);
-  mockWorker(t, () =>
+  mockDataServer(t, () =>
     Response.json([
       BLOOMINGTON,
       { ...BLOOMINGTON, abbreviation: '' },
@@ -178,9 +178,9 @@ test('circles with no code or no usable center are left out', async (t) => {
   assert.deepEqual((await loadCircleList(NOW)).map((c) => c.code), ['MNBL']);
 });
 
-test('without Cache Storage the list comes from the worker each time', async (t) => {
+test('without Cache Storage the list comes from the server each time', async (t) => {
   setCaches(t, undefined);
-  const sent = mockWorker(t, () => Response.json([BLOOMINGTON]));
+  const sent = mockDataServer(t, () => Response.json([BLOOMINGTON]));
 
   await loadCircleList(NOW);
   await loadCircleList(NOW);
@@ -191,7 +191,7 @@ test('without Cache Storage the list comes from the worker each time', async (t)
 test('the list request uses the shared fetch timeout', async (t) => {
   installCaches(t);
   const timeout = t.mock.method(AbortSignal, 'timeout');
-  const sent = mockWorker(t, () => Response.json([BLOOMINGTON]));
+  const sent = mockDataServer(t, () => Response.json([BLOOMINGTON]));
 
   await loadCircleList(NOW);
 
@@ -201,7 +201,7 @@ test('the list request uses the shared fetch timeout', async (t) => {
 
 test('an error that is not a request failure is not hidden', async (t) => {
   installCaches(t);
-  mockWorker(t, () => {
+  mockDataServer(t, () => {
     throw new RangeError('bug');
   });
 

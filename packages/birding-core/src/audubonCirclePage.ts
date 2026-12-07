@@ -1,11 +1,11 @@
 /**
- * Reads one circle's details (count date, visible leaders, center) from the CBC circles worker,
- * which reads the circle's Audubon page live. The worker sends only leaders Audubon shows publicly.
+ * Reads one circle's details (count date, visible leaders, center) from the CBC data server,
+ * which reads the circle's Audubon page live. The server sends only leaders Audubon shows publicly.
  * Leaders are for display only: never save them.
  */
 import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonRequestError, AudubonUnreachableError } from './errors.ts';
-import { CIRCLES_WORKER_URL } from './audubonCircleList.ts';
+import { CBC_DATA_URL } from './audubonCircleList.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
 
 export interface CircleLeader {
@@ -42,7 +42,7 @@ export async function fetchAudubonCircleDetails(code: string): Promise<AudubonCi
   let res: Response;
   let body: unknown;
   try {
-    res = await fetch(`${CIRCLES_WORKER_URL}/circles/${normalized}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    res = await fetch(`${CBC_DATA_URL}/circles/${normalized}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (res.status === 404) return null;
     if (!res.ok) throw new AudubonRequestError(normalized, res.status);
     body = await res.json();
