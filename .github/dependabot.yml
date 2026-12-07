@@ -11,6 +11,8 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    # labels.yml skips Dependabot PRs. These match what it gives a build PR that changes the root lock file.
+    labels: ['type:build', 'area:tooling']
     groups:
       security:
         applies-to: security-updates
@@ -41,6 +43,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
+    labels: ['type:ci', 'area:ci']
     groups:
       actions:
         patterns: ['*']
