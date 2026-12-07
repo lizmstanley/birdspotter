@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.4](https://github.com/lizmstanley/birdspotter/compare/v0.2.3...v0.2.4) (2026-12-07)
+
+
+### Features
+
+* **birdspotter:** search for a place by name ([#275](https://github.com/lizmstanley/birdspotter/issues/275)) ([62ebbe6](https://github.com/lizmstanley/birdspotter/commit/62ebbe63ee3bc10cbf18eec006b81beda90e6053))
+* **cbc-scout:** drop Share another way from email sharing ([#284](https://github.com/lizmstanley/birdspotter/issues/284)) ([768c877](https://github.com/lizmstanley/birdspotter/commit/768c877eab023277309c3ac23f56d697c0d411b1))
+* **cbc-scout:** let each circle choose how counters send effort ([#282](https://github.com/lizmstanley/birdspotter/issues/282)) ([2411c9a](https://github.com/lizmstanley/birdspotter/commit/2411c9acf63225ce4801dc95c260b50394725e92))
+* **cbc-scout:** share effort through the effort report form ([#277](https://github.com/lizmstanley/birdspotter/issues/277)) ([95bf870](https://github.com/lizmstanley/birdspotter/commit/95bf87001027ed0bf4eae01cee322c3b1bc62f74))
+* **cbc-scout:** share effort through the share sheet when the link names no destination ([#285](https://github.com/lizmstanley/birdspotter/issues/285)) ([d580565](https://github.com/lizmstanley/birdspotter/commit/d5805655bf329d8c6a18903c0baef7aa765d1c06))
+* **cbc-scout:** show sightings and hotspots without location ([#273](https://github.com/lizmstanley/birdspotter/issues/273)) ([c1255f3](https://github.com/lizmstanley/birdspotter/commit/c1255f38597c0decdb9b5bd46155ed9ae3e351f1))
+
+
+### Bug Fixes
+
+* **ci:** run PR labels on pull_request ([#283](https://github.com/lizmstanley/birdspotter/issues/283)) ([452a64e](https://github.com/lizmstanley/birdspotter/commit/452a64e3d29ac4231939750374b8cb3dbe699807))
+
 ## [0.2.3](https://github.com/lizmstanley/birdspotter/compare/v0.2.2...v0.2.3) (2026-12-07)
 
 
