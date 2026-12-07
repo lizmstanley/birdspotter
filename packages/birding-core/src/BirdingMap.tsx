@@ -36,7 +36,7 @@ interface BirdingMapProps {
   readonly onReady: (ready: ReadyMap | null) => void;
   /** The eBird data the lists show, drawn as places. */
   readonly data: Pick<NearbyData, 'hotspots' | 'regular' | 'notable'>;
-  /** The point the lists measure from, which the popup measures from too; with none, no places show, as the lists show no rows. */
+  /** The point the lists measure from, which the popup measures from too, or null to show no distance. */
   readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
 }
@@ -51,12 +51,8 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const [pickedLocId, setPickedLocId] = useState<string | null>(null);
   const [popupNode] = useState(() => document.createElement('div'));
-  const hasOrigin = origin !== null;
   const { hotspots, regular, notable } = data;
-  const places = useMemo(
-    () => (hasOrigin ? mapPlaces(hotspots, regular, notable) : []),
-    [hasOrigin, hotspots, regular, notable]
-  );
+  const places = useMemo(() => mapPlaces(hotspots, regular, notable), [hotspots, regular, notable]);
   const picked = places.find((place) => place.locId === pickedLocId) ?? null;
   // A refresh that drops the picked place closes its popup.
   if (pickedLocId !== null && !picked) setPickedLocId(null);
@@ -131,7 +127,6 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
     <>
       <div ref={containerRef} className="birding-map" />
       {picked &&
-        origin &&
         createPortal(<PlacePopup place={picked} origin={origin} distanceUnit={distanceUnit} />, popupNode)}
     </>
   );

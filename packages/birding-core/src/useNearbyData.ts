@@ -166,15 +166,20 @@ export function useNearbyData(
     sightings?.request.backDays === backDays &&
     sightings.request.closerLook === closerLook;
   const isHotspotsLoaded = isLoadedFor(hotspots?.request ?? null, query, hotspotsFetchCount);
+  // The lists show without a position, so a search that ended, such as a removed circle, must not leave its lists or errors.
+  const heldSightings = hasQuery ? sightings : null;
+  const heldHotspots = hasQuery ? hotspots : null;
+  const heldSightingsOutcome = heldSightings ?? NO_OUTCOME;
+  const heldHotspotsOutcome = heldHotspots ?? NO_OUTCOME;
   return {
-    hotspots: hotspots?.data ?? NO_HOTSPOTS,
-    ...(sightings?.data ?? NO_SIGHTINGS),
-    error: shownError(sightingsOutcome) ?? shownError(hotspotsOutcome),
-    keyProblem: sightingsOutcome.keyProblem ?? hotspotsOutcome.keyProblem,
+    hotspots: heldHotspots?.data ?? NO_HOTSPOTS,
+    ...(heldSightings?.data ?? NO_SIGHTINGS),
+    error: shownError(heldSightingsOutcome) ?? shownError(heldHotspotsOutcome),
+    keyProblem: heldSightingsOutcome.keyProblem ?? heldHotspotsOutcome.keyProblem,
     isLoading: query !== null && !(isSightingsLoaded && isHotspotsLoaded),
-    hasNoSignal: sightingsOutcome.hasNoSignal || hotspotsOutcome.hasNoSignal,
-    sightingsFetchedAt: sightings?.fetchedAt ?? null,
-    hotspotsFetchedAt: hotspots?.fetchedAt ?? null,
+    hasNoSignal: heldSightingsOutcome.hasNoSignal || heldHotspotsOutcome.hasNoSignal,
+    sightingsFetchedAt: heldSightings?.fetchedAt ?? null,
+    hotspotsFetchedAt: heldHotspots?.fetchedAt ?? null,
     fetchSpeciesPlaces: hasQuery ? fetchSpeciesPlaces : null,
     refreshSightings: hasQuery ? refreshSightings : null,
   };

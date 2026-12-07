@@ -25,7 +25,8 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
     <div className="birding-help">
       <h2>What the lists show</h2>
       <p>
-        <strong>Sightings</strong> lists notable sightings, then recent sightings, nearest first.
+        <strong>Sightings</strong> lists notable sightings, then recent sightings, nearest first, or newest first
+        when there is no place to measure from, such as with location off.
         Pick how many days back: 1, 3, 7, 14, or 30. {appName} keeps that choice until you change it. Notable sightings
         include reports still waiting for review. One an eBird reviewer has confirmed is marked{' '}
         <strong>Notable, confirmed</strong>. Each sighting says how long ago it was reported and links to its eBird checklist. To
@@ -36,7 +37,8 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
       </p>
       <p>
         A sighting shows the species&apos; latest report. Tap its name to open that checklist. Tap the place and time
-        under the name to see each place it was reported in those days, nearest first, with the latest report there.
+        under the name to see each place it was reported in those days, nearest first or newest first, with the
+        latest report there.
         Tap it again to close the list. For a notable species,
         that is every place with a notable report. For any other species, {appName} asks eBird when you open it, so it
         needs a signal, unless you opened that species in the last 6 hours.
@@ -48,21 +50,21 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
         only the hotspots with that name or with that species in their species list.
       </p>
       <p>
-        Every place shows its distance from you, its direction once it&apos;s more than{' '}
-        {DIRECTION_MIN_TEXT[distanceUnit]} away, and
+        Once location is on, every place shows its distance from you and its direction once it&apos;s more than{' '}
+        {DIRECTION_MIN_TEXT[distanceUnit]} away. Every place has
         a directions button (an arrow). It opens Apple Maps on iPhone and iPad, and Google Maps everywhere else.
       </p>
 
       <h2>What the map shows</h2>
       <p>
-        Once location is on, the map shows a dot for each place in the lists: green for a hotspot, blue for a place
+        The map shows a dot for each place in the lists: green for a hotspot, blue for a place
         with sightings, and a larger amber dot with a dark ring for a place with a notable sighting. Close places
         join into one larger gray dot until you zoom in. Tap it to zoom in. It is amber when it holds a notable place.
       </p>
       <p>
         Tap a place to see its name, the notable species there, how many other species were reported, its distance
-        and direction, and a directions button (an arrow). The dots stay with no signal for as long as the lists
-        keep their data.
+        and direction once location is on, and a directions button (an arrow). The dots stay with no signal for as
+        long as the lists keep their data.
       </p>
       <p>
         The map and the lists share the screen. Tap the down arrow at the bottom of the map to give the map the whole
@@ -95,7 +97,7 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
 
       <h2>Location</h2>
       <p>
-        Tap the location button on the map to show where you are. The lists show once location is on. Tap it again any
+        Tap the location button on the map to show where you are. Tap it again any
         time to bring the map back to you; a tap never turns location off. Location is on again the next time you open{' '}
         {appName}. To turn location off, block it for {appName} in the phone&apos;s settings. If the phone blocks location,{' '}
         {appName} says so above the map. Tap that line for the steps, or tap the X to put it away.

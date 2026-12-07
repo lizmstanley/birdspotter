@@ -20,9 +20,9 @@ const KEY_PROBLEM_TEXT: Readonly<Record<KeyProblem, string>> = {
   unsendable: "Your eBird API key has a character an eBird key can't have. Fix it under eBird key in the menu.",
 };
 
-/** The eBird load's errors, and why no rows show yet. */
+/** The eBird load's errors, and why no rows or no distances show yet. */
 export function NearbyStatus({ data, live, origin, onFixKey }: NearbyStatusProps) {
-  const progressText = nearbyProgressText(origin, live, data.isLoading);
+  const progressText = nearbyProgressText(origin, live, data);
   return (
     <>
       {data.keyProblem && (

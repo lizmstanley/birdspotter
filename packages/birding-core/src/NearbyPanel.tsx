@@ -8,7 +8,7 @@ import {
   groupSightings,
   isRecentSightingsHidden,
   noRecentSightingsText,
-  sortNearby,
+  sortReports,
   speciesSearchKey,
   type LngLat,
   type NearbyRow,
@@ -20,7 +20,7 @@ import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
 import { ListSearch } from './ListSearch.tsx';
-import { isSightingsSkeletonShown } from './nearbyProgress.ts';
+import { isListShown, isSightingsSkeletonShown } from './nearbyProgress.ts';
 import { SkeletonRows } from './SkeletonRows.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
 import type { NearbyData } from './useNearbyData.ts';
@@ -37,7 +37,7 @@ interface NearbyPanelProps {
   readonly groupTitles: GroupTitles | null;
   readonly data: NearbyData;
   readonly live: LiveLocation;
-  /** The point the rows are measured from, or null to show no rows yet. */
+  /** The point the rows are measured from, or null to show them unmeasured. */
   readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
   readonly backDays: number;
@@ -71,7 +71,7 @@ function RowGroups<T extends Place>({ rows, titles, renderRow }: RowGroupsProps<
 
 interface SightingContext {
   readonly placesSource: PlacesSource | null;
-  readonly origin: LngLat;
+  readonly origin: LngLat | null;
   readonly isInRegion: RegionTest | null;
   readonly now: Date;
   readonly distanceUnit: DistanceUnit;
@@ -105,7 +105,10 @@ function regularPlacesSource(data: NearbyData): PlacesSource | null {
   return data.fetchSpeciesPlaces && { kind: 'fetched', fetchPlaces: data.fetchSpeciesPlaces };
 }
 
-/** Notable sightings, then other recent sightings, each nearest first, with those in the region ahead of the rest. */
+/**
+ * Notable sightings, then other recent sightings, each nearest first, or newest first with no origin, with those in the
+ * region ahead of the rest.
+ */
 export function NearbyPanel({
   isInRegion,
   groupTitles,
@@ -121,16 +124,17 @@ export function NearbyPanel({
 }: NearbyPanelProps) {
   const now = useMinuteClock();
   const backDaysName = useId();
-  const sightings = useMemo(() => {
-    if (!origin) return groupSightings<EbirdObservation>([], []);
-    return groupSightings(sortNearby(data.regular, origin, isInRegion), sortNearby(data.notable, origin, isInRegion));
-  }, [data.regular, data.notable, origin, isInRegion]);
+  const sightings = useMemo(
+    () => groupSightings(sortReports(data.regular, origin, isInRegion), sortReports(data.notable, origin, isInRegion)),
+    [data.regular, data.notable, origin, isInRegion]
+  );
   const [search, setSearch] = useState('');
   const searchKey = speciesSearchKey(search);
   const shown = useMemo(() => findSpecies(sightings, searchKey), [sightings, searchKey]);
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
   const isOneCopy = refreshMinutes === null;
+  const isShown = isListShown(origin, data);
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Sightings">
@@ -153,7 +157,7 @@ export function NearbyPanel({
             </div>
           </fieldset>
         )}
-        {origin && (
+        {isShown && (
           <ListSearch
             label="Find a species"
             matchingText="Species matching"
@@ -169,7 +173,7 @@ export function NearbyPanel({
         )}
       </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
-      {origin && (
+      {isShown && (
         <>
           {shown.notable.length > 0 && (
             <>
@@ -196,7 +200,7 @@ export function NearbyPanel({
                   {emptyActions}
                 </EmptyState>
               )}
-              {isSightingsSkeletonShown(origin, data) ? (
+              {isSightingsSkeletonShown(data) ? (
                 <SkeletonRows />
               ) : (
                 <RowGroups
