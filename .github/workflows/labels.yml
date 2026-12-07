@@ -1,8 +1,9 @@
 name: PR labels
 
 on:
-  # Dependabot and fork PRs get a read-only token on pull_request. No job here checks out or runs PR code.
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout; reads only the event payload and the API
+  # Dependabot and fork PRs get a read-only token here, so they cannot be labeled.
+  # The job skips both. Dependabot PRs take their labels from dependabot.yml. Fork PRs go unlabeled.
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions: {}
@@ -13,6 +14,9 @@ concurrency:
 
 jobs:
   label:
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

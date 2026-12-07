@@ -157,7 +157,7 @@ Other workflows:
 
 - `pr-title.yml` requires a Conventional Commits prefix (`feat:`, `fix(scope):`).
 - `pages.yml` builds without deploying on a PR that changes it.
-- `labels.yml` labels every PR: area from paths (`.github/labeler.yml`), one `type:` label (plus `breaking` for `!`) from the title. It runs on `pull_request_target` so Dependabot PRs get labels, and never checks out PR code.
+- `labels.yml` labels every PR: area from paths (`.github/labeler.yml`), one `type:` label (plus `breaking` for `!`) from the title. It runs on `pull_request` and never checks out PR code. Dependabot and fork PRs get a read-only token there, so the job skips them. Dependabot labels come from `labels:` in `dependabot.yml`; fork PRs go unlabeled.
 - The label set is `.github/labels.json`; `npm run labels` creates or updates it in the repo. A label change edits the file, then reruns it.
 
 ## Dependabot
