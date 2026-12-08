@@ -1,3 +1,4 @@
+import type { EbirdHotspot, EbirdObservation } from '@lizmstanley/birding-schema/types';
 import { circle } from '@turf/circle';
 import { forgetRecentCopies, readRecentCopy, readTodaysCopy, saveTodaysCopy, type SavedItems } from './ebirdCache.ts';
 import { isLatitude, isLongitude } from './coordinates.ts';
@@ -17,31 +18,10 @@ export const EBIRD_KEY_REQUEST_URL = 'https://ebird.org/api/keygen';
 
 const EBIRD_KEY_REJECTED_STATUS = 403;
 
+export type { EbirdHotspot, EbirdObservation };
+
 /** eBird's API terms allow observations only a short-term cache, of 1 to 6 hours. */
 export const EBIRD_DATA_LIFETIME_MS = 6 * 60 * 60 * 1000;
-
-export interface EbirdHotspot {
-  locId: string;
-  locName: string;
-  lat: number;
-  lng: number;
-  numSpeciesAllTime?: number;
-  latestObsDt?: string;
-}
-
-export interface EbirdObservation {
-  speciesCode: string;
-  comName: string;
-  sciName: string;
-  locId: string;
-  locName: string;
-  obsDt: string;
-  howMany?: number;
-  lat: number;
-  lng: number;
-  subId: string;
-  obsValid?: boolean;
-}
 
 export function buildCirclePolygon(lng: number, lat: number, radiusMiles: number) {
   return circle([lng, lat], radiusMiles, {
@@ -54,17 +34,26 @@ function hasStrings(value: Record<string, unknown>, keys: readonly string[]): bo
   return keys.every((key) => typeof value[key] === 'string');
 }
 
-function isOptional(value: unknown, type: 'boolean' | 'number' | 'string'): boolean {
+function hasNonEmptyStrings(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return keys.every((key) => typeof value[key] === 'string' && value[key] !== '');
+}
+
+function isOptional(value: unknown, type: 'boolean' | 'string'): boolean {
   return value === undefined || typeof value === type;
+}
+
+function isOptionalCount(value: unknown): boolean {
+  return value === undefined || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
 }
 
 export function isHotspot(value: unknown): value is EbirdHotspot {
   return (
     isRecord(value) &&
-    hasStrings(value, ['locId', 'locName']) &&
+    hasNonEmptyStrings(value, ['locId']) &&
+    hasStrings(value, ['locName']) &&
     isLatitude(value.lat) &&
     isLongitude(value.lng) &&
-    isOptional(value.numSpeciesAllTime, 'number') &&
+    isOptionalCount(value.numSpeciesAllTime) &&
     isOptional(value.latestObsDt, 'string')
   );
 }
@@ -72,10 +61,11 @@ export function isHotspot(value: unknown): value is EbirdHotspot {
 export function isObservation(value: unknown): value is EbirdObservation {
   return (
     isRecord(value) &&
-    hasStrings(value, ['speciesCode', 'comName', 'sciName', 'locId', 'locName', 'obsDt', 'subId']) &&
+    hasNonEmptyStrings(value, ['speciesCode', 'locId', 'subId']) &&
+    hasStrings(value, ['comName', 'sciName', 'locName', 'obsDt']) &&
     isLatitude(value.lat) &&
     isLongitude(value.lng) &&
-    isOptional(value.howMany, 'number') &&
+    isOptionalCount(value.howMany) &&
     isOptional(value.obsValid, 'boolean')
   );
 }

@@ -8,6 +8,7 @@
     "./*": "./src/*"
   },
   "dependencies": {
+    "@lizmstanley/birding-schema": "github:lizmstanley/birding-schema#v0.1.0",
     "@turf/circle": "^7.2.0"
   },
   "devDependencies": {

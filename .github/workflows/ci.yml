@@ -48,10 +48,11 @@ jobs:
           allow-licenses: >-
             MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0,
             Unlicense, CC0-1.0, CC-BY-4.0, Python-2.0, MPL-2.0
+          # birding-schema is dual licensed; its PolyForm-Noncommercial-1.0.0 side is this repo's own license.
           allow-dependencies-licenses: >-
             pkg:npm/@birdspotter/birding-core, pkg:npm/@birdspotter/birdspotter,
             pkg:npm/@birdspotter/cbc-manager, pkg:npm/@birdspotter/cbc-scout,
-            pkg:npm/@lizmstanley/cbc-local-db
+            pkg:npm/@lizmstanley/cbc-local-db, pkg:npm/@lizmstanley/birding-schema
 
   # Runs on every PR rather than behind a path filter: it takes seconds, and ci-ok must always report.
   workflow-lint:
