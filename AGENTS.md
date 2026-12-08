@@ -39,6 +39,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 ## Birding core rules
 
 - Nothing in the core names count circles, count areas, count sessions, the CBC radius, or an app. Exceptions: the About text (author bio), and the Audubon circle search (`audubonCircleList.ts`, `audubonCircles.ts`, `audubonCirclePage.ts`, the `Audubon` errors) that CBC Manager and CBC Scout use. It reads the CBC data server (`CBC_DATA_URL`), never `cbc.audubon.org` directly. The OpenStreetMap place search is the core's `placeSearch.ts`: Birdspotter's place search and the manager's `circleSearch.ts` fallback both use it.
+- `EbirdHotspot` and `EbirdObservation` come from `@lizmstanley/birding-schema` (a git dependency on a release tag), shared with the QBird QGIS plugin. `isHotspot` and `isObservation` follow its schemas. `sharedSchemaCases.test.ts` in the core and the manager run every case in the package: payloads, the circle builder, and `findAreaAt`. Move to a new tag in both `package.json` files at once; never copy the cases into this repo.
 - An app passes in a `BirdingApp` (name, per-app storage keys), a region test, a pinned query, and the search radius around the person when nothing is pinned. eBird fetchers take the radius as a required argument.
 - `package.json` exports every file by path (`"./*": "./src/*"`). No index file.
 - Help takes app sections as children. `SettingsForm` takes app controls. Privacy page address comes from each app's `BASE_URL`.
