@@ -31,7 +31,7 @@ import { EffortIntro } from './EffortIntro.tsx';
 import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
 import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
-import { CBC_SCOUT } from './scoutIdentity.ts';
+import { BIRDSPOTTER_SIBLING, CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
@@ -320,7 +320,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               <ScoutHelp distanceUnit={settings.distanceUnit} />
             </Help>
           )}
-          {screen === 'about' && <About />}
+          {screen === 'about' && <About siblingApp={BIRDSPOTTER_SIBLING} />}
         </BirdingScreen>
       )}
     </div>

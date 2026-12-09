@@ -33,7 +33,7 @@ import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { followPersonAgain, startTracking, stopFollowingPerson } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
-import { BIRDSPOTTER } from './appIdentity.ts';
+import { BIRDSPOTTER, CBC_SCOUT_SIBLING } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
 import { BirdspotterMark } from './BirdspotterMark.tsx';
 import { waitForFirstFix } from './nearMe.ts';
@@ -270,7 +270,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               <BirdspotterHelp />
             </Help>
           )}
-          {screen === 'about' && <About />}
+          {screen === 'about' && <About siblingApp={CBC_SCOUT_SIBLING} />}
         </BirdingScreen>
       )}
     </div>
