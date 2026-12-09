@@ -222,27 +222,42 @@ export function speciesSearchKey(text: string): string {
   return text.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-/**
- * @param searchKey from speciesSearchKey; empty keeps every row
- * @returns only the rows whose common name holds the key, in the same order
- */
-export function findSpecies<T extends Sighting & { readonly comName: string }>(
-  groups: SightingGroups<T>,
-  searchKey: string
-): SightingGroups<T> {
-  if (searchKey === '') return groups;
-  const isMatch = (row: NearbyRow<T>): boolean => speciesSearchKey(row.item.comName).includes(searchKey);
-  return { notable: groups.notable.filter(isMatch), regular: groups.regular.filter(isMatch) };
+export interface SpeciesChoice {
+  readonly speciesCode: string;
+  readonly comName: string;
 }
 
-/** A search that matches only notable sightings hides Recent sightings, so the tab does not say nothing was reported. */
-export function isRecentSightingsHidden(shown: SightingGroups<Sighting>, search: string): boolean {
-  return speciesSearchKey(search) !== '' && shown.regular.length === 0 && shown.notable.length > 0;
+/** @returns the species in both lists, by common name */
+export function speciesChoices(groups: SightingGroups<Sighting & { readonly comName: string }>): SpeciesChoice[] {
+  return [...groups.notable, ...groups.regular]
+    .map(({ item }) => ({ speciesCode: item.speciesCode, comName: item.comName }))
+    .sort((a, b) => a.comName.localeCompare(b.comName));
+}
+
+/** @returns the choices whose common name holds the typed text anywhere, none for text with no letters or digits */
+export function matchingSpecies(choices: readonly SpeciesChoice[], text: string): SpeciesChoice[] {
+  const searchKey = speciesSearchKey(text);
+  if (searchKey === '') return [];
+  return choices.filter((choice) => speciesSearchKey(choice.comName).includes(searchKey));
+}
+
+/**
+ * @param speciesCode the picked species, or null for every row
+ * @returns only that species' rows
+ */
+export function onlySpecies<T extends Sighting>(groups: SightingGroups<T>, speciesCode: string | null): SightingGroups<T> {
+  if (speciesCode === null) return groups;
+  const isPicked = (row: NearbyRow<T>): boolean => row.item.speciesCode === speciesCode;
+  return { notable: groups.notable.filter(isPicked), regular: groups.regular.filter(isPicked) };
+}
+
+/** A picked notable species hides Recent sightings, so the tab does not say nothing was reported. */
+export function isRecentSightingsHidden(shown: SightingGroups<Sighting>, isOneSpecies: boolean): boolean {
+  return isOneSpecies && shown.regular.length === 0 && shown.notable.length > 0;
 }
 
 /** The line Recent sightings shows when it has no rows. */
-export function noRecentSightingsText(shown: SightingGroups<Sighting>, search: string): string {
-  if (speciesSearchKey(search) !== '') return `No species matching "${search.trim()}" reported here in that time.`;
+export function noRecentSightingsText(shown: SightingGroups<Sighting>): string {
   return `${shown.notable.length > 0 ? 'No other' : 'No'} sightings reported here in that time.`;
 }
 

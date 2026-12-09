@@ -4,24 +4,25 @@ import type { EbirdObservation } from './ebird.ts';
 import type { LiveLocation } from './locationTracking.ts';
 import { BACK_DAY_CHOICES, MAX_BACK_DAYS, type RefreshMinutes } from './settings.ts';
 import {
-  findSpecies,
   groupSightings,
   isRecentSightingsHidden,
   noRecentSightingsText,
+  onlySpecies,
   sortReports,
-  speciesSearchKey,
+  speciesChoices,
   type LngLat,
   type NearbyRow,
   type Place,
   type RegionTest,
+  type SpeciesChoice,
 } from './nearby.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
-import { ListSearch } from './ListSearch.tsx';
 import { isListShown, isSightingsSkeletonShown } from './nearbyProgress.ts';
 import { SkeletonRows } from './SkeletonRows.tsx';
+import { SpeciesPicker } from './SpeciesPicker.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
 import type { NearbyData } from './useNearbyData.ts';
 
@@ -128,9 +129,10 @@ export function NearbyPanel({
     () => groupSightings(sortReports(data.regular, origin, isInRegion), sortReports(data.notable, origin, isInRegion)),
     [data.regular, data.notable, origin, isInRegion]
   );
-  const [search, setSearch] = useState('');
-  const searchKey = speciesSearchKey(search);
-  const shown = useMemo(() => findSpecies(sightings, searchKey), [sightings, searchKey]);
+  const choices = useMemo(() => speciesChoices(sightings), [sightings]);
+  const [picked, setPicked] = useState<SpeciesChoice | null>(null);
+  if (picked && !choices.some((choice) => choice.speciesCode === picked.speciesCode)) setPicked(null);
+  const shown = useMemo(() => onlySpecies(sightings, picked?.speciesCode ?? null), [sightings, picked]);
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
   const isOneCopy = refreshMinutes === null;
@@ -157,15 +159,7 @@ export function NearbyPanel({
             </div>
           </fieldset>
         )}
-        {isShown && (
-          <ListSearch
-            label="Find a species"
-            matchingText="Species matching"
-            placeholder="Bird name"
-            search={search}
-            onSearchChange={setSearch}
-          />
-        )}
+        {isShown && <SpeciesPicker choices={choices} picked={picked} onPick={setPicked} />}
         {data.refreshSightings && (
           <button type="button" onClick={data.refreshSightings} disabled={data.isLoading}>
             Refresh sightings
@@ -187,11 +181,11 @@ export function NearbyPanel({
               />
             </>
           )}
-          {!isRecentSightingsHidden(shown, search) && (
+          {!isRecentSightingsHidden(shown, picked !== null) && (
             <>
               <h2>Recent sightings</h2>
               {shown.regular.length === 0 && !data.isLoading && data.sightingsFetchedAt !== null && (
-                <EmptyState text={noRecentSightingsText(shown, search)}>
+                <EmptyState text={noRecentSightingsText(shown)}>
                   {!isOneCopy && backDays < MAX_BACK_DAYS && (
                     <button type="button" onClick={() => onBackDaysChange(MAX_BACK_DAYS)}>
                       Show last {MAX_BACK_DAYS} days
