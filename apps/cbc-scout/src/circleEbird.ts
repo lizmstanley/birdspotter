@@ -6,8 +6,14 @@ import {
   type EbirdHotspot,
   type EbirdObservation,
 } from '@birdspotter/birding-core/ebird.ts';
-import { readTodaysCopy, saveTodaysCopy } from '@birdspotter/birding-core/ebirdCache.ts';
+import {
+  readRecentCopy,
+  readTodaysCopy,
+  saveTodaysCopy,
+  type SavedItems,
+} from '@birdspotter/birding-core/ebirdCache.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from '@birdspotter/birding-core/http.ts';
+import { lifetimeEnd, nextLocalMidnight } from '@birdspotter/birding-core/nearbyRefresh.ts';
 import type { NearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 
 /** The CBC data server's eBird lists reach this many days back. */
@@ -29,6 +35,8 @@ export interface SavedCircleEbird {
   readonly lists: CircleEbird;
   /** When the phone saved the lists, in epoch milliseconds. */
   readonly savedAt: number;
+  /** The server could not be reached, so these are saved lists past their usual 6 hours. */
+  readonly isNoSignalCopy: boolean;
 }
 
 /** The CBC data server could not be reached, failed, or sent lists in another shape. */
@@ -36,7 +44,9 @@ export class CircleEbirdError extends Error {
   readonly status: number | null;
 
   constructor(status: number | null, cause?: unknown) {
-    super("circleEbird: the circle's eBird lists could not be read.", { cause });
+    super("circleEbird: the circle's eBird lists could not be read.", {
+      cause,
+    });
     this.status = status;
     this.name = 'CircleEbirdError';
   }
@@ -62,46 +72,63 @@ function isCircleEbirdBody(value: unknown): value is object {
   return parseCircleEbird(value) !== null;
 }
 
+function savedCircleEbird(saved: SavedItems<object> | null, isNoSignalCopy: boolean): SavedCircleEbird | null {
+  const lists = saved?.items.length === 1 ? parseCircleEbird(saved.items[0]) : null;
+  return saved && lists ? { lists, savedAt: saved.savedAt, isNoSignalCopy } : null;
+}
+
 /**
  * Reads a count circle's eBird lists: the ones saved on the phone in the last 6 hours, else the CBC data server's.
  * The server sends lists only for the circles it serves, on any day of the year.
+ * @param holdDate a local date, as YYYY-MM-DD, whose saved lists stand in at any age when the server cannot be reached;
+ *   null for none
  * @returns the lists, or null when the server has none for this circle
- * @throws CircleEbirdError when the server cannot be reached, fails, or sends something other than the lists
+ * @throws CircleEbirdError when the server fails, sends something other than the lists, or cannot be reached with no
+ *   saved lists to stand in
  */
-export async function fetchCircleEbird(circleCode: string): Promise<SavedCircleEbird | null> {
+export async function fetchCircleEbird(circleCode: string, holdDate: string | null): Promise<SavedCircleEbird | null> {
   const url = circleEbirdUrl(circleCode);
-  const saved = readTodaysCopy(url, isCircleEbirdBody, EBIRD_DATA_LIFETIME_MS);
-  const savedLists = saved?.items.length === 1 ? parseCircleEbird(saved.items[0]) : null;
-  if (saved && savedLists) return { lists: savedLists, savedAt: saved.savedAt };
-  const body = await requestCircleEbird(url);
+  const saved = savedCircleEbird(readTodaysCopy(url, isCircleEbirdBody, EBIRD_DATA_LIFETIME_MS), false);
+  if (saved) return saved;
+  let body: unknown;
+  try {
+    body = await requestCircleEbird(url);
+  } catch (err) {
+    const held =
+      err instanceof CircleEbirdError && err.status === null
+        ? savedCircleEbird(readRecentCopy(url, isCircleEbirdBody, EBIRD_DATA_LIFETIME_MS, holdDate), true)
+        : null;
+    if (held) return held;
+    throw err;
+  }
   if (body === null) return null;
   const lists = parseCircleEbird(body);
   if (!lists) throw new CircleEbirdError(null);
-  // eBird's terms allow observations a cache of 6 hours at most, the limit keyed responses keep too.
-  saveTodaysCopy(url, [body], EBIRD_DATA_LIFETIME_MS, null, EBIRD_DATA_LIFETIME_MS);
-  return { lists, savedAt: Date.now() };
-}
-
-function nextLocalMidnight(at: number): number {
-  const day = new Date(at);
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+  // Kept 6 hours at most, the freshness limit keyed responses keep too, or on the hold date the whole day.
+  saveTodaysCopy(url, [body], EBIRD_DATA_LIFETIME_MS, holdDate, EBIRD_DATA_LIFETIME_MS);
+  return { lists, savedAt: Date.now(), isNoSignalCopy: false };
 }
 
 /**
  * When to ask again after a read, as eBird data is dropped once 6 hours old: saved lists once that old or at local
- * midnight, whichever is first, and after no lists, at local midnight.
- * @param savedAt when the phone saved the lists, or null when the server had none
+ * midnight, whichever is first, and after no lists, at local midnight. Lists held with no signal are asked for again
+ * when they leave the screen.
+ * @param saved the lists read, or null when the server had none
  * @param readAt when the read settled
+ * @param holdDate see `fetchCircleEbird`
  */
-export function readAgainAt(savedAt: number | null, readAt: number): number {
-  if (savedAt === null) return nextLocalMidnight(readAt);
-  return Math.min(savedAt + EBIRD_DATA_LIFETIME_MS, nextLocalMidnight(savedAt));
+export function readAgainAt(saved: SavedCircleEbird | null, readAt: number, holdDate: string | null): number {
+  if (saved === null) return nextLocalMidnight(readAt);
+  if (saved.isNoSignalCopy) return lifetimeEnd(saved.savedAt, holdDate);
+  return Math.min(saved.savedAt + EBIRD_DATA_LIFETIME_MS, nextLocalMidnight(saved.savedAt));
 }
 
 /** @returns the parsed body, or null when the server has no lists for the circle */
 async function requestCircleEbird(url: string): Promise<unknown> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (res.status === NOT_SERVED_STATUS) return null;
     if (!res.ok) throw new CircleEbirdError(res.status);
     const body: unknown = await res.json();
@@ -133,11 +160,13 @@ const LOADING_DATA: NearbyData = {
  * The lists the Sightings and Hotspots panels show from a circle's eBird lists. They hold no closer look, and the
  * places of one species and a refresh each need an eBird key, so neither is offered.
  * @param lists null while the lists are still being read
+ * @param hasNoSignal the lists are held because the server could not be reached
  */
-export function circleEbirdNearbyData(lists: CircleEbird | null): NearbyData {
+export function circleEbirdNearbyData(lists: CircleEbird | null, hasNoSignal = false): NearbyData {
   if (!lists) return LOADING_DATA;
   return {
     ...LOADING_DATA,
+    hasNoSignal,
     regular: lists.sightings,
     notable: lists.notableSightings,
     hotspots: lists.hotspots,

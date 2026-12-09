@@ -57,7 +57,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           </li>
           <li>
             This web app saves eBird results in this browser: hotspots for the rest of the day and
-            sightings for up to 6 hours, as eBird&apos;s terms allow. CBC Scout checks for new sightings
+            sightings for up to 6 hours, so they stay fresh. CBC Scout checks for new sightings
             more often (see section 4). Bird data comes from{' '}
             <a href="https://ebird.org" target="_blank" rel="noreferrer">eBird.org</a> under the{' '}
             <a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/" target="_blank" rel="noreferrer">
@@ -272,7 +272,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             since its last update. It shows the active area, your location, and the count session. The
             street map may be blank, and checking eBird needs a signal. With no signal, the lists show
             the eBird data last loaded for the active area, with the time it was fetched, until it is 6
-            hours old, as eBird&apos;s terms allow. Older data is not shown.
+            hours old. Data loaded today stays until a signal returns or the day ends.
           </li>
           <li>
             <strong>Privacy:</strong> the phone keeps the eBird key, saved areas, settings, whether

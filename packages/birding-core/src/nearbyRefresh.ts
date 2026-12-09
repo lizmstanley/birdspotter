@@ -33,7 +33,8 @@ export function hotspotsDelayMs(outcome: FetchOutcome, refreshMs: number): numbe
   return outcome.keyProblem === null ? null : refreshMs;
 }
 
-function nextLocalMidnight(at: number): number {
+/** @returns the start of the local day after the one holding `at`, in epoch milliseconds */
+export function nextLocalMidnight(at: number): number {
   const day = new Date(at);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
 }
@@ -41,7 +42,7 @@ function nextLocalMidnight(at: number): number {
 /**
  * @param holdDate a local date, as YYYY-MM-DD, whose data stays to the day's end; null for none. Pass it only for data
  *   held with no signal.
- * @returns when data eBird sent at `fetchedAt` leaves the screen: 6 hours on, under eBird's cache terms, or the end of
+ * @returns when data eBird sent at `fetchedAt` leaves the screen: 6 hours on, to keep sightings fresh, or the end of
  *   the hold date for data sent that day, whichever is later
  */
 export function lifetimeEnd(fetchedAt: number, holdDate: string | null): number {
@@ -66,7 +67,7 @@ export interface Held<Data> {
 }
 
 /**
- * A dropped signal should not empty a list, but eBird's cache terms cap how long its data is shown, and data fetched
+ * A dropped signal should not empty a list, but its data is shown only while fresh, and data fetched
  * under an earlier key is not shown after a key problem.
  * @param holdDate see `lifetimeEnd`; null unless the fetch failed for lack of signal
  * @returns the data held before a failed fetch, while within its lifetime, else null

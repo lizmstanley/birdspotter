@@ -20,7 +20,7 @@ const EBIRD_KEY_REJECTED_STATUS = 403;
 
 export type { EbirdHotspot, EbirdObservation };
 
-/** eBird's API terms allow observations only a short-term cache, of 1 to 6 hours. */
+/** How long eBird data is shown with a signal, so the sightings shown stay fresh. */
 export const EBIRD_DATA_LIFETIME_MS = 6 * 60 * 60 * 1000;
 
 export function buildCirclePolygon(lng: number, lat: number, radiusMiles: number) {

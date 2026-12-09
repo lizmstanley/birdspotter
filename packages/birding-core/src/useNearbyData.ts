@@ -328,10 +328,10 @@ function loadInto<Request, Data>(
 }
 
 /**
- * Fetches again a while after each load, or once the data loaded reaches eBird's cache limit, or when the page is next
+ * Fetches again a while after each load, or once the data loaded reaches its lifetime, or when the page is next
  * shown if it was hidden then. A phone can pause timers while the page is hidden, so the visibility check covers a
  * timer that never fired.
- * @param delayMs how long after the load to fetch again; null to wait for a new load or the cache limit
+ * @param delayMs how long after the load to fetch again; null to wait for a new load or the lifetime end
  * @param holdDate see `useNearbyData`
  * @param fetchAgain the same function on every render, so each render does not restart the timer
  */
