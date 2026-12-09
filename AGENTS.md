@@ -126,7 +126,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **PGlite version.** `@electric-sql/pglite` is pinned exactly, because `@electric-sql/pglite-socket` peers on one exact version. The store name carries the Postgres major version (`pg19`), because Postgres can't open another major's data folder. A major bump renames the store; data moves by Export Backup before and Restore Backup after. Turn Auto-Save off before the update and back on after the restore, or its first save writes the empty new store over the Auto-Save file. The old store stays until the user clears it.
 - **Shared `localStorage`.** All apps share one origin.
   - eBird key is `cbc_ebird_api_key` in every app.
-  - eBird cache (`ebirdCache.ts`) uses prefix `cbc_ebird_cache:`. Hotspots keep for the local day, sightings 6 hours max or the caller's max age. With no signal on a caller's hold date (CBC Scout: a found circle's count date), today's copy stands in at any age. On write it drops yesterday's entries once 6 hours old and all older ones, and expired ones except today's on the hold date.
+  - eBird cache (`ebirdCache.ts`) uses prefix `cbc_ebird_cache:`. Hotspots keep for the local day, sightings 6 hours max or the caller's max age. With no signal on a caller's hold date (CBC Scout: today, every day), today's copy stands in at any age. On write it drops yesterday's entries once 6 hours old and all older ones, and expired ones except today's on the hold date.
   - Per-app state goes under keys from the app's `BirdingApp`, never shared.
 - **Migrations.**
   - Add a new numbered file in `apps/cbc-manager/db/migrations/`. Never edit a shipped one. `parseMigrationFiles` throws on a numbering gap.

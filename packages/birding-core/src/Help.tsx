@@ -114,8 +114,8 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         {appName} opens with no signal once it has opened with a signal since its last update. It needs a signal to
         check eBird.
         If the signal drops, the lists keep the eBird data they last loaded and say when it was fetched. Once that
-        data is 6 hours old, eBird&apos;s terms no longer allow showing it, so it leaves the screen until a signal
-        returns.{noSignalNote && ` ${noSignalNote}`}
+        data is 6 hours old, it leaves the screen until a signal returns, so the sightings shown stay
+        fresh.{noSignalNote && ` ${noSignalNote}`}
       </p>
 
       <h2>Install it</h2>

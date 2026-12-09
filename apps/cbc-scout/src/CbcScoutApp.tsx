@@ -30,13 +30,14 @@ import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { EffortIntro } from './EffortIntro.tsx';
 import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
-import { activeSavedArea, entryCircleCenter, entryCountDate } from './savedAreas.ts';
+import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
 import { BIRDSPOTTER_SIBLING, CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
 import { ScoutMark } from './ScoutMark.tsx';
 import { useCircleEbird } from './useCircleEbird.ts';
+import { useLocalDate } from './useLocalDate.ts';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
@@ -52,8 +53,8 @@ const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'You
 const CIRCLE_SEARCH_SENDS =
   "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Share effort opens the compiler's web form or site, with the count's effort in its address, only when the area link names one and the counter taps it.";
 
-const COUNT_DAY_NO_SIGNAL_NOTE =
-  'On the count date of a circle found with Find circle, data loaded that day stays until a signal returns or the day ends. An area link carries no count date, so an area keeps the 6-hour limit.';
+const NO_SIGNAL_DAY_NOTE =
+  'CBC Scout keeps data it loaded today past 6 hours, until a signal returns or the day ends, so a count out of signal keeps its lists all day.';
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -133,6 +134,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   const circleQuery = useMemo(() => (circleCenter ? countCircleQuery(circleCenter) : null), [circleCenter]);
   const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area.circleCenter)) : null), [area]);
   const closerLook = useMemo(() => (area && isInArea ? areaCloserLook(area, isInArea) : null), [area, isInArea]);
+  // With no signal, data loaded today stays until the signal returns or the day ends.
+  const today = useLocalDate();
   // Above the tabs, so Sightings and Hotspots share one load. With nothing active, the search is the size of a count circle.
   const nearby = useNearbyData(
     ebirdApiKey,
@@ -142,10 +145,10 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     settings.backDays,
     settings.refreshMinutes * 60 * 1000,
     closerLook,
-    entryCountDate(activeArea)
+    today
   );
   // Only an area link reads the circle's eBird lists, and only while there is no key.
-  const circleEbird = useCircleEbird(!ebirdApiKey && area ? area.circleCode : null);
+  const circleEbird = useCircleEbird(!ebirdApiKey && area ? area.circleCode : null, today);
   const ebirdData = ebirdApiKey ? nearby : circleEbird;
   const shownData = ebirdData ?? nearby;
   const isShowingCircleEbird = !ebirdApiKey && circleEbird !== null;
@@ -320,7 +323,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               privacyUrl={PRIVACY_URL}
               distanceUnit={settings.distanceUnit}
               appSends={CIRCLE_SEARCH_SENDS}
-              noSignalNote={COUNT_DAY_NO_SIGNAL_NOTE}
+              noSignalNote={NO_SIGNAL_DAY_NOTE}
             >
               <ScoutHelp distanceUnit={settings.distanceUnit} />
             </Help>
