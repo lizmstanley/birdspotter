@@ -6,6 +6,8 @@ I've been the compiler for the Bloomington, MN count since 2020, and I wrote thi
 
 The roster lives in a PostgreSQL database that runs inside your browser ([PGlite](https://pglite.dev)) and is saved to IndexedDB. There's no server. Your roster never leaves your computer unless you export it. If you'd rather keep it in a folder on your computer, see [Keep your data in a folder](#keep-your-data-in-a-folder).
 
+> **For engineers:** This monorepo holds three apps (`CBC Circle Manager`, `CBC Scout`, `Birdspotter`), a shared TypeScript core, and an optional local database server (`@lizmstanley/cbc-local-db`) packaged as single-file binaries. See [DESIGN.md](DESIGN.md) for the architecture, PostgreSQL schema and migration design, transaction gating, and trade-offs.
+
 ## What it looks like
 
 This is the Bloomington, MN circle. I drew the 26 count areas in Google My Maps and imported them as a KML file. The hotspots and recent sightings came from eBird with my own API key.
