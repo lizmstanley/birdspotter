@@ -78,7 +78,7 @@ export async function fetchCircleEbird(circleCode: string): Promise<SavedCircleE
   const lists = parseCircleEbird(body);
   if (!lists) throw new CircleEbirdError(null);
   // eBird's terms allow observations a cache of 6 hours at most, the limit keyed responses keep too.
-  saveTodaysCopy(url, [body], EBIRD_DATA_LIFETIME_MS, EBIRD_DATA_LIFETIME_MS);
+  saveTodaysCopy(url, [body], EBIRD_DATA_LIFETIME_MS, null, EBIRD_DATA_LIFETIME_MS);
   return { lists, savedAt: Date.now() };
 }
 

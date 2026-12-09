@@ -72,6 +72,11 @@ export function entryCircleCenter(entry: SavedEntry): LngLat {
   return entry.kind === 'area' ? entry.data.circleCenter : entry.circle.center;
 }
 
+/** @returns the count date as Audubon lists it; null for an area, since an area link carries no count date */
+export function entryCountDate(entry: SavedEntry | null): string | null {
+  return entry?.kind === 'circle' ? entry.circle.countDate : null;
+}
+
 /** @returns the saved link data of the area the count started in, or null for a count with no area or one no longer saved */
 export function countAreaData(
   session: Pick<CountSession, 'circleCode' | 'areaCode'>,

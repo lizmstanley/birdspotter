@@ -16,6 +16,7 @@ import { nearbyQuery, recentlyVisitedInside, withNewestInside, type CloserLook, 
 import {
   fetchAgainAt,
   heldAfterFailure,
+  holdDateWhen,
   hotspotsDelayMs,
   sightingsDelayMs,
   type FetchOutcome,
@@ -86,7 +87,8 @@ const FIRST_SIGHTINGS_FETCH: SightingsFetch = { count: 0, skipsSavedCopy: false 
  * Fetches the eBird data for the Nearby and Suggestions lists, nothing while the key is empty. Regular and notable sightings are fetched together, and again at each
  * interval while the page is shown; hotspots change rarely, so they use a copy saved in the last 6 hours and are
  * fetched again only for a new query or key, after a failure, or when 6 hours old. With no signal, each list shows a
- * saved copy or the last data it held, until that data is 6 hours old.
+ * saved copy or the last data it held, until that data is 6 hours old, or on the hold date, until the day ends for data
+ * fetched that day.
  * @param pinnedQuery the search the app holds in place, or null to search around the person
  * @param searchRadiusMiles how far around the person to search when nothing is pinned
  * @param refreshMs both the sightings refresh interval and their saved-copy age limit. A copy just short of this age
@@ -94,6 +96,8 @@ const FIRST_SIGHTINGS_FETCH: SightingsFetch = { count: 0, skipsSavedCopy: false 
  *   the person asks for skips the saved copies.
  * @param closerLook a smaller search whose reports, and those of each hotspot inside it, replace the regular sightings
  *   species by species; null for none
+ * @param holdDate a local date, as YYYY-MM-DD, on which data fetched that day stays with no signal until the day ends;
+ *   null for none
  */
 export function useNearbyData(
   apiKey: string,
@@ -102,7 +106,8 @@ export function useNearbyData(
   searchRadiusMiles: number,
   backDays: number,
   refreshMs: number,
-  closerLook: CloserLook | null
+  closerLook: CloserLook | null,
+  holdDate: string | null
 ): NearbyData {
   const [query, setQuery] = useState<NearbyQuery | null>(null);
   const [sightingsFetch, setSightingsFetch] = useState(FIRST_SIGHTINGS_FETCH);
@@ -127,9 +132,11 @@ export function useNearbyData(
   useEffect(() => {
     if (!hasQuery) return;
     const request = { query: { center: [lng, lat] as const, radiusMiles }, fetchCount: hotspotsFetchCount };
-    const fetched = fetchHotspotsInCircle(apiKey, lat, lng, radiusMiles, EBIRD_DATA_LIFETIME_MS).then(fromList);
-    return loadInto(setHotspots, request, fetched, NO_HOTSPOTS);
-  }, [apiKey, hasQuery, lng, lat, radiusMiles, hotspotsFetchCount]);
+    const fetched = fetchHotspotsInCircle(apiKey, lat, lng, radiusMiles, EBIRD_DATA_LIFETIME_MS, holdDate).then(
+      fromList
+    );
+    return loadInto(setHotspots, request, fetched, NO_HOTSPOTS, holdDate);
+  }, [apiKey, hasQuery, lng, lat, radiusMiles, hotspotsFetchCount, holdDate]);
 
   const { count: sightingsFetchCount, skipsSavedCopy } = sightingsFetch;
   const sightingsMaxAgeMs = skipsSavedCopy ? 0 : refreshMs;
@@ -138,16 +145,28 @@ export function useNearbyData(
     const searched = { center: [lng, lat] as const, radiusMiles };
     const request = { query: searched, backDays, closerLook, fetchCount: sightingsFetchCount };
     const placeIds = insideHotspotIds === '' ? [] : insideHotspotIds.split(',');
-    const fetched = fetchSightings(apiKey, searched, backDays, closerLook, placeIds, sightingsMaxAgeMs);
-    return loadInto(setSightings, request, fetched, NO_SIGHTINGS);
-  }, [apiKey, hasQuery, lng, lat, radiusMiles, backDays, sightingsFetchCount, sightingsMaxAgeMs, closerLook, insideHotspotIds]);
+    const fetched = fetchSightings(apiKey, searched, backDays, closerLook, placeIds, sightingsMaxAgeMs, holdDate);
+    return loadInto(setSightings, request, fetched, NO_SIGHTINGS, holdDate);
+  }, [
+    apiKey,
+    hasQuery,
+    lng,
+    lat,
+    radiusMiles,
+    backDays,
+    sightingsFetchCount,
+    sightingsMaxAgeMs,
+    closerLook,
+    insideHotspotIds,
+    holdDate,
+  ]);
 
   const fetchSpeciesPlaces = useCallback(
     (speciesCode: string) =>
-      fetchRecentSpeciesSightingsInCircle(apiKey, speciesCode, lat, lng, radiusMiles, backDays, refreshMs),
+      fetchRecentSpeciesSightingsInCircle(apiKey, speciesCode, lat, lng, radiusMiles, backDays, refreshMs, holdDate),
     // sightingsFetchCount is not read, but a new count must give a new function, so open places refresh with the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [apiKey, lat, lng, radiusMiles, backDays, refreshMs, sightingsFetchCount]
+    [apiKey, lat, lng, radiusMiles, backDays, refreshMs, holdDate, sightingsFetchCount]
   );
   const fetchSightingsAgain = useCallback(() => setSightingsFetch(nextSightingsFetch(false)), []);
   const refreshSightings = useCallback(() => setSightingsFetch(nextSightingsFetch(true)), []);
@@ -158,8 +177,8 @@ export function useNearbyData(
   const sightingsDelay = sightingsDelayMs(sightingsOutcome, refreshMs);
   const hotspotsDelay = hotspotsDelayMs(hotspotsOutcome, refreshMs);
   // No timer while a newer fetch is out, so a timed fetch never cancels a refresh the person asked for.
-  useFetchAgainWhileShown(settledOnly(sightings, sightingsFetchCount), sightingsDelay, fetchSightingsAgain);
-  useFetchAgainWhileShown(settledOnly(hotspots, hotspotsFetchCount), hotspotsDelay, fetchHotspotsAgain);
+  useFetchAgainWhileShown(settledOnly(sightings, sightingsFetchCount), sightingsDelay, holdDate, fetchSightingsAgain);
+  useFetchAgainWhileShown(settledOnly(hotspots, hotspotsFetchCount), hotspotsDelay, holdDate, fetchHotspotsAgain);
 
   const isSightingsLoaded =
     isLoadedFor(sightings?.request ?? null, query, sightingsFetchCount) &&
@@ -201,6 +220,7 @@ function nextSightingsFetch(skipsSavedCopy: boolean): (last: SightingsFetch) => 
  * Regular and notable sightings together, with the closer look's reports in place of the regular ones species by
  * species.
  * @param maxAgeMs the saved-copy age limit for every list; 0 to ask eBird for each
+ * @param holdDate see `useNearbyData`
  */
 export async function fetchSightings(
   apiKey: string,
@@ -208,13 +228,14 @@ export async function fetchSightings(
   backDays: number,
   closerLook: CloserLook | null,
   placeIds: readonly string[],
-  maxAgeMs: number
+  maxAgeMs: number,
+  holdDate: string | null
 ): Promise<Fetched<Sightings>> {
   const [lng, lat] = query.center;
   const [regular, notable, closeLists] = await Promise.all([
-    fetchRecentSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs),
-    fetchRecentNotableSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs),
-    fetchCloserLook(apiKey, closerLook, placeIds, backDays, maxAgeMs),
+    fetchRecentSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs, holdDate),
+    fetchRecentNotableSightingsInCircle(apiKey, lat, lng, query.radiusMiles, backDays, maxAgeMs, holdDate),
+    fetchCloserLook(apiKey, closerLook, placeIds, backDays, maxAgeMs, holdDate),
   ]);
   const lists = [regular, notable, ...closeLists];
   const close = closeLists.flatMap((list) => list.items);
@@ -238,13 +259,14 @@ export async function fetchCloserLook(
   closerLook: CloserLook | null,
   placeIds: readonly string[],
   backDays: number,
-  refreshMs: number
+  refreshMs: number,
+  holdDate: string | null
 ): Promise<EbirdList<EbirdObservation>[]> {
   if (!closerLook) return [];
   const [lng, lat] = closerLook.query.center;
   const settled = await Promise.allSettled([
-    fetchRecentSightingsInCircle(apiKey, lat, lng, closerLook.query.radiusMiles, backDays, refreshMs),
-    ...placeIds.map((locId) => fetchRecentSightingsAtPlace(apiKey, locId, backDays, refreshMs)),
+    fetchRecentSightingsInCircle(apiKey, lat, lng, closerLook.query.radiusMiles, backDays, refreshMs, holdDate),
+    ...placeIds.map((locId) => fetchRecentSightingsAtPlace(apiKey, locId, backDays, refreshMs, holdDate)),
   ]);
   const loaded: EbirdList<EbirdObservation>[] = [];
   for (const result of settled) {
@@ -271,13 +293,15 @@ function shownError(outcome: FetchOutcome): string | null {
 
 /**
  * Stores what a fetch settles to, unless the effect that started it is cleaned up first.
+ * @param holdDate see `useNearbyData`
  * @returns the effect cleanup
  */
 function loadInto<Request, Data>(
   setLoaded: Dispatch<SetStateAction<Loaded<Request, Data> | null>>,
   request: Request,
   fetched: Promise<Fetched<Data>>,
-  empty: Data
+  empty: Data,
+  holdDate: string | null
 ): () => void {
   let isCurrent = true;
   fetched
@@ -288,12 +312,14 @@ function loadInto<Request, Data>(
       if (!isCurrent) return;
       const failedAt = Date.now();
       const keyProblem = keyProblemOf(err);
+      const hasNoSignal = err instanceof EbirdUnreachableError;
+      const heldDate = holdDateWhen(hasNoSignal, holdDate);
       setLoaded((last) => ({
         request,
-        ...(heldAfterFailure(last, failedAt, keyProblem !== null) ?? { data: empty, fetchedAt: null }),
+        ...(heldAfterFailure(last, failedAt, keyProblem !== null, heldDate) ?? { data: empty, fetchedAt: null }),
         error: describeError(err),
         keyProblem,
-        hasNoSignal: err instanceof EbirdUnreachableError,
+        hasNoSignal,
       }));
     });
   return () => {
@@ -306,18 +332,21 @@ function loadInto<Request, Data>(
  * shown if it was hidden then. A phone can pause timers while the page is hidden, so the visibility check covers a
  * timer that never fired.
  * @param delayMs how long after the load to fetch again; null to wait for a new load or the cache limit
+ * @param holdDate see `useNearbyData`
  * @param fetchAgain the same function on every render, so each render does not restart the timer
  */
 function useFetchAgainWhileShown(
-  loaded: { readonly request: object; readonly fetchedAt: number | null } | null,
+  loaded: { readonly request: object; readonly fetchedAt: number | null; readonly hasNoSignal: boolean } | null,
   delayMs: number | null,
+  holdDate: string | null,
   fetchAgain: () => void
 ): void {
   const loadedRequest = loaded?.request ?? null;
   const fetchedAt = loaded?.fetchedAt ?? null;
+  const heldDate = holdDateWhen(loaded?.hasNoSignal ?? false, holdDate);
   useEffect(() => {
     if (!loadedRequest) return;
-    const dueAt = fetchAgainAt(Date.now(), delayMs, fetchedAt);
+    const dueAt = fetchAgainAt(Date.now(), delayMs, fetchedAt, heldDate);
     if (dueAt === null) return;
     const fetchAgainIfDue = (): void => {
       if (document.visibilityState === 'visible' && Date.now() >= dueAt) fetchAgain();
@@ -328,7 +357,7 @@ function useFetchAgainWhileShown(
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', fetchAgainIfDue);
     };
-  }, [loadedRequest, fetchedAt, delayMs, fetchAgain]);
+  }, [loadedRequest, fetchedAt, delayMs, heldDate, fetchAgain]);
 }
 
 function isSameQuery(a: NearbyQuery | null, b: NearbyQuery | null): boolean {

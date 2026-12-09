@@ -1,4 +1,4 @@
-/** A saved copy is from the last 6 hours, so the time of day alone is clear. */
+/** A saved copy is from today or the last 6 hours, so the time of day alone is clear. */
 export function fetchedTimeText(fetchedAt: number): string {
   return new Date(fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }

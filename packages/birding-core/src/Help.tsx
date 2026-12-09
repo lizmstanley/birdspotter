@@ -10,6 +10,8 @@ interface HelpProps {
   readonly distanceUnit: DistanceUnit;
   /** A sentence naming what only this app sends, and to whom, before the shared line on IP addresses. */
   readonly appSends?: string;
+  /** A sentence ending the no-signal section, on when this app keeps eBird data longer. */
+  readonly noSignalNote?: string;
   /** The app's own sections, after the shared ones. */
   readonly children?: ReactNode;
 }
@@ -20,7 +22,7 @@ const DIRECTION_MIN_TEXT: Readonly<Record<DistanceUnit, string>> = {
   km: '160 meters',
 };
 
-export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: HelpProps) {
+export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote, children }: HelpProps) {
   return (
     <div className="birding-help">
       <h2>What the lists show</h2>
@@ -111,7 +113,7 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, children }: 
         check eBird.
         If the signal drops, the lists keep the eBird data they last loaded and say when it was fetched. Once that
         data is 6 hours old, eBird&apos;s terms no longer allow showing it, so it leaves the screen until a signal
-        returns.
+        returns.{noSignalNote && ` ${noSignalNote}`}
       </p>
 
       <h2>Install it</h2>
