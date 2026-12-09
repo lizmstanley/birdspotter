@@ -16,13 +16,16 @@ import {
   onlySpecies,
   recentlyVisitedInside,
   measureFrom,
+  sightingOrder,
   sortNearby,
   sortReports,
+  sortSightings,
   speciesChoices,
   speciesSearchKey,
   withNewestInside,
   type NearbyQuery,
   type RegionTest,
+  type SightingOrder,
   type SightingGroups,
 } from './nearby.ts';
 
@@ -379,4 +382,60 @@ test('only hotspots inside with a report in the days back, or with no report dat
   ];
 
   assert.deepEqual(recentlyVisitedInside(places, isInside, 7, new Date(2026, 10, 29, 12)), ['recent', 'undated']);
+});
+
+test('with no order picked, sightings sort by distance with an origin and by date without one', () => {
+  assert.equal(sightingOrder(null, true), 'distance');
+  assert.equal(sightingOrder(null, false), 'date');
+});
+
+test('distance falls back to date when there is no origin, and other picks stay', () => {
+  assert.equal(sightingOrder('distance', false), 'date');
+  assert.equal(sightingOrder('distance', true), 'distance');
+  assert.equal(sightingOrder('place', false), 'place');
+});
+
+function sighting(comName: string, locName: string, obsDt: string, lat: number) {
+  return { speciesCode: comName.toLowerCase(), comName, locName, obsDt, lng: -93.25, lat };
+}
+
+// Each field orders these differently.
+const crow = sighting('American Crow', 'A Lake', '2026-12-08 09:00', 45.05);
+const owl = sighting('Snowy Owl', 'C Park', '2026-12-09 07:00', 45.1);
+const wren = sighting('Winter Wren', 'B Marsh', '2026-12-07 15:30', 45.03);
+const unsorted = sortNearby([owl, wren, crow], here, null);
+
+function speciesInOrder(order: SightingOrder): string[] {
+  return sortSightings({ notable: [], regular: unsorted }, order).regular.map(({ item }) => item.comName);
+}
+
+test('sorts sightings by name, place, newest date, or nearest', () => {
+  assert.deepEqual(speciesInOrder('name'), ['American Crow', 'Snowy Owl', 'Winter Wren']);
+  assert.deepEqual(speciesInOrder('place'), ['American Crow', 'Winter Wren', 'Snowy Owl']);
+  assert.deepEqual(speciesInOrder('date'), ['Snowy Owl', 'American Crow', 'Winter Wren']);
+  assert.deepEqual(speciesInOrder('distance'), ['Winter Wren', 'American Crow', 'Snowy Owl']);
+});
+
+test('the sort keeps rows in the region ahead of the rest, in both lists', () => {
+  const inside = sighting('Bald Eagle', 'Z River', '2026-12-01', 44.95);
+  const rows = sortNearby([crow, inside], here, isInRegion);
+  const sorted = sortSightings({ notable: rows, regular: rows }, 'name');
+  assert.deepEqual(sorted.notable.map(({ item }) => item.comName), ['Bald Eagle', 'American Crow']);
+  assert.deepEqual(sorted.regular.map(({ item }) => item.comName), ['Bald Eagle', 'American Crow']);
+});
+
+test('sightings at the same place break the tie by name, then nearest', () => {
+  const nearJay = sighting('Blue Jay', 'Same Park', '2026-12-08', 45.03);
+  const farJay = { ...sighting('Blue Jay', 'Same Park', '2026-12-08', 45.1), speciesCode: 'blujay2' };
+  const cardinal = sighting('Northern Cardinal', 'Same Park', '2026-12-08', 45.02);
+  const farthestFirst = sortNearby([cardinal, farJay, nearJay], here, null).reverse();
+  const sorted = sortSightings({ notable: farthestFirst, regular: [] }, 'place').notable;
+  assert.deepEqual(
+    sorted.map(({ item }) => [item.comName, item.lat]),
+    [
+      ['Blue Jay', 45.03],
+      ['Blue Jay', 45.1],
+      ['Northern Cardinal', 45.02],
+    ]
+  );
 });

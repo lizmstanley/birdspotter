@@ -35,7 +35,9 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         find one bird, type part of its name in the <strong>Species</strong> field, such as &quot;hawk&quot; or
         &quot;coopers&quot;, and pick it from the suggestions. Case, spaces, and punctuation don&apos;t matter. The
         suggestions hold only species in the lists, and both lists then show only that species. Tap the X in the field
-        to see every sighting again. Tap <strong>Refresh sightings</strong> to ask
+        to see every sighting again. Pick <strong>Sort</strong> to list sightings by name, place, date (newest
+        first), or distance (nearest first). Distance is offered only when there is a place to measure from. Tap{' '}
+        <strong>Refresh sightings</strong> to ask
         eBird for the latest sightings now instead of waiting for the next check. Hotspots don&apos;t refresh.
       </p>
       <p>
