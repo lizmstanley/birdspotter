@@ -5,18 +5,20 @@ import {
   compassPoint,
   directionTo,
   distanceMiles,
-  findSpecies,
   formatDistance,
   groupSightings,
   isRecentSightingsHidden,
   latestAtEachPlace,
+  matchingSpecies,
   NEARBY_RADIUS_MILES,
   nearbyQuery,
   noRecentSightingsText,
+  onlySpecies,
   recentlyVisitedInside,
   measureFrom,
   sortNearby,
   sortReports,
+  speciesChoices,
   speciesSearchKey,
   withNewestInside,
   type NearbyQuery,
@@ -202,58 +204,66 @@ test('a search key ignores case, spaces, and punctuation', () => {
   assert.equal(speciesSearchKey("Rüppell's Warbler"), speciesSearchKey('ruppells warbler'));
 });
 
-test('a species search keeps only the rows whose name holds the typed text, in both lists, in order', () => {
-  const report = (speciesCode: string, comName: string, lat: number) => ({ speciesCode, comName, lng: -93.25, lat });
-  const groups = groupSightings(
-    sortNearby(
-      [
-        report('rebnut', 'Red-breasted Nuthatch', 44.92),
-        report('coohaw', "Cooper's Hawk", 44.94),
-        report('bkcchi', 'Black-capped Chickadee', 44.95),
-        report('whbnut', 'White-breasted Nuthatch', 44.93),
-      ],
-      here,
-      null
-    ),
-    sortNearby([report('pygnut', 'Pygmy Nuthatch', 44.96)], here, null)
-  );
-  const names = (rows: SightingGroups<ReturnType<typeof report>>) => ({
-    notable: rows.notable.map((row) => row.item.comName),
-    regular: rows.regular.map((row) => row.item.comName),
-  });
+const speciesReport = (speciesCode: string, comName: string, lat: number) => ({ speciesCode, comName, lng: -93.25, lat });
+const speciesGroups = groupSightings(
+  sortNearby(
+    [
+      speciesReport('rebnut', 'Red-breasted Nuthatch', 44.92),
+      speciesReport('coohaw', "Cooper's Hawk", 44.94),
+      speciesReport('rethaw', 'Red-tailed Hawk', 44.97),
+      speciesReport('whbnut', 'White-breasted Nuthatch', 44.93),
+    ],
+    here,
+    null
+  ),
+  sortNearby([speciesReport('pygnut', 'Pygmy Nuthatch', 44.96)], here, null)
+);
 
-  assert.deepEqual(names(findSpecies(groups, speciesSearchKey('NUTH'))), {
-    notable: ['Pygmy Nuthatch'],
-    regular: ['White-breasted Nuthatch', 'Red-breasted Nuthatch'],
-  });
-  assert.deepEqual(names(findSpecies(groups, speciesSearchKey('coopers'))), { notable: [], regular: ["Cooper's Hawk"] });
-  assert.deepEqual(names(findSpecies(groups, speciesSearchKey('red breasted'))), {
-    notable: [],
-    regular: ['Red-breasted Nuthatch'],
-  });
-  assert.deepEqual(names(findSpecies(groups, speciesSearchKey('owl'))), { notable: [], regular: [] });
-  assert.equal(findSpecies(groups, ''), groups);
+test('the species choices are the species in both lists, by name', () => {
+  assert.deepEqual(
+    speciesChoices(speciesGroups).map((choice) => choice.speciesCode),
+    ['coohaw', 'pygnut', 'rebnut', 'rethaw', 'whbnut']
+  );
 });
 
-test('recent sightings hide only when a search matches notable sightings alone', () => {
+test('suggestions are the species whose name holds the typed text anywhere, ignoring case and punctuation', () => {
+  const choices = speciesChoices(speciesGroups);
+  const names = (text: string) => matchingSpecies(choices, text).map((choice) => choice.comName);
+
+  assert.deepEqual(names('hawk'), ["Cooper's Hawk", 'Red-tailed Hawk']);
+  assert.deepEqual(names('coopers'), ["Cooper's Hawk"]);
+  assert.deepEqual(names('NUTH'), ['Pygmy Nuthatch', 'Red-breasted Nuthatch', 'White-breasted Nuthatch']);
+  assert.deepEqual(names('red breasted'), ['Red-breasted Nuthatch']);
+  assert.deepEqual(names('owl'), []);
+  assert.deepEqual(names(" -' "), []);
+});
+
+test('a picked species keeps only its rows, in both lists', () => {
+  const codes = (groups: SightingGroups<ReturnType<typeof speciesReport>>) => ({
+    notable: groups.notable.map((row) => row.item.speciesCode),
+    regular: groups.regular.map((row) => row.item.speciesCode),
+  });
+
+  assert.deepEqual(codes(onlySpecies(speciesGroups, 'coohaw')), { notable: [], regular: ['coohaw'] });
+  assert.deepEqual(codes(onlySpecies(speciesGroups, 'pygnut')), { notable: ['pygnut'], regular: [] });
+  assert.equal(onlySpecies(speciesGroups, null), speciesGroups);
+});
+
+test('recent sightings hide only when the picked species is notable', () => {
   const row = sortNearby([{ speciesCode: 'snoowl', lng: -93.25, lat: 44.95 }], here, null);
   const onlyNotable = { notable: row, regular: [] };
 
-  assert.equal(isRecentSightingsHidden(onlyNotable, 'owl'), true);
-  assert.equal(isRecentSightingsHidden(onlyNotable, ' - '), false);
-  assert.equal(isRecentSightingsHidden({ notable: [], regular: [] }, 'owl'), false);
-  assert.equal(isRecentSightingsHidden({ notable: row, regular: row }, 'owl'), false);
+  assert.equal(isRecentSightingsHidden(onlyNotable, true), true);
+  assert.equal(isRecentSightingsHidden(onlyNotable, false), false);
+  assert.equal(isRecentSightingsHidden({ notable: [], regular: [] }, true), false);
+  assert.equal(isRecentSightingsHidden({ notable: row, regular: row }, true), false);
 });
 
-test('with no recent rows, the line names the search, or says whether anything else was reported', () => {
+test('with no recent rows, the line says whether anything else was reported', () => {
   const row = sortNearby([{ speciesCode: 'snoowl', lng: -93.25, lat: 44.95 }], here, null);
 
-  assert.equal(
-    noRecentSightingsText({ notable: [], regular: [] }, ' owl '),
-    'No species matching "owl" reported here in that time.'
-  );
-  assert.equal(noRecentSightingsText({ notable: row, regular: [] }, ''), 'No other sightings reported here in that time.');
-  assert.equal(noRecentSightingsText({ notable: [], regular: [] }, ' - '), 'No sightings reported here in that time.');
+  assert.equal(noRecentSightingsText({ notable: row, regular: [] }), 'No other sightings reported here in that time.');
+  assert.equal(noRecentSightingsText({ notable: [], regular: [] }), 'No sightings reported here in that time.');
 });
 
 test('with a pinned query, that query is used wherever the person is', () => {

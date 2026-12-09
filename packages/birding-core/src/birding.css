@@ -512,6 +512,11 @@ button {
   gap: var(--birding-space-1) var(--birding-space-2);
 }
 
+/* Level with the species field below its label. */
+.birding-species-picker + button {
+  align-self: flex-end;
+}
+
 .birding-nearby-head > p {
   flex: 1;
   min-width: 0;
@@ -532,7 +537,7 @@ button {
   font-size: var(--birding-font-size-small);
 }
 
-/* Five chips and the search button fit one line in a 320px phone's 288px of panel. */
+/* Five chips fit one line in a 320px phone's 288px of panel. */
 .birding-day-chips div {
   display: flex;
   gap: var(--birding-space-1);
@@ -592,6 +597,78 @@ button {
   border: 0;
   background: transparent;
   color: var(--birding-text);
+}
+
+.birding-species-picker {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: var(--birding-space-1);
+  min-width: 0;
+}
+
+.birding-species-picker label {
+  color: var(--birding-muted);
+  font-size: var(--birding-font-size-small);
+}
+
+.birding-species-field {
+  position: relative;
+}
+
+.birding-species-field input {
+  width: 100%;
+  padding-right: calc(44px + var(--birding-space-1));
+}
+
+.birding-species-field .birding-icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+}
+
+.birding-species-field [role='listbox'] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 2;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--birding-space-1) 0;
+  border: 1px solid var(--birding-border);
+  border-radius: 6px;
+  background: var(--birding-surface);
+  color: var(--birding-text);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.2);
+  list-style: none;
+}
+
+.birding-species-field [role='option'] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--birding-space-3);
+  cursor: pointer;
+}
+
+.birding-species-field [role='option'][aria-selected='true'] {
+  background: var(--birding-divider);
+}
+
+.birding-species-field [role='option'][aria-disabled='true'] {
+  color: var(--birding-muted);
+  cursor: default;
+}
+
+/* Forced colors drop the background, which alone marks the active suggestion. */
+@media (forced-colors: active) {
+  .birding-species-field [role='option'][aria-selected='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 .birding-search-popup {
