@@ -512,8 +512,8 @@ button {
   gap: var(--birding-space-1) var(--birding-space-2);
 }
 
-/* Level with the species field below its label. */
-.birding-species-picker + button {
+/* Level with the fields below their labels. */
+.birding-sort + button {
   align-self: flex-end;
 }
 
@@ -607,7 +607,14 @@ button {
   min-width: 0;
 }
 
-.birding-species-picker label {
+.birding-sort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--birding-space-1);
+}
+
+.birding-species-picker label,
+.birding-sort label {
   color: var(--birding-muted);
   font-size: var(--birding-font-size-small);
 }

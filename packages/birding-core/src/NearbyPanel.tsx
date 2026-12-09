@@ -8,12 +8,15 @@ import {
   isRecentSightingsHidden,
   noRecentSightingsText,
   onlySpecies,
+  sightingOrder,
   sortReports,
+  sortSightings,
   speciesChoices,
   type LngLat,
   type NearbyRow,
   type Place,
   type RegionTest,
+  type SightingOrder,
   type SpeciesChoice,
 } from './nearby.ts';
 import { EmptyState } from './EmptyState.tsx';
@@ -106,9 +109,46 @@ function regularPlacesSource(data: NearbyData): PlacesSource | null {
   return data.fetchSpeciesPlaces && { kind: 'fetched', fetchPlaces: data.fetchSpeciesPlaces };
 }
 
+const ORDER_LABELS: Record<SightingOrder, string> = {
+  name: 'Name',
+  place: 'Place',
+  date: 'Date',
+  distance: 'Distance',
+};
+
+interface SortPickerProps {
+  readonly order: SightingOrder;
+  readonly hasOrigin: boolean;
+  readonly onChange: (order: SightingOrder) => void;
+}
+
+function SortPicker({ order, hasOrigin, onChange }: SortPickerProps) {
+  const selectId = useId();
+  const orders: readonly SightingOrder[] = hasOrigin
+    ? ['name', 'place', 'date', 'distance']
+    : ['name', 'place', 'date'];
+  function onPick(value: string) {
+    const picked = orders.find((option) => option === value);
+    if (picked) onChange(picked);
+  }
+
+  return (
+    <div className="birding-sort">
+      <label htmlFor={selectId}>Sort</label>
+      <select id={selectId} value={order} onChange={(event) => onPick(event.target.value)}>
+        {orders.map((option) => (
+          <option key={option} value={option}>
+            {ORDER_LABELS[option]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /**
- * Notable sightings, then other recent sightings, each nearest first, or newest first with no origin, with those in the
- * region ahead of the rest.
+ * Notable sightings, then other recent sightings, each in the order picked, nearest first by default, or newest first
+ * with no origin, with those in the region ahead of the rest.
  */
 export function NearbyPanel({
   isInRegion,
@@ -130,9 +170,14 @@ export function NearbyPanel({
     [data.regular, data.notable, origin, isInRegion]
   );
   const choices = useMemo(() => speciesChoices(sightings), [sightings]);
+  const [chosenOrder, setChosenOrder] = useState<SightingOrder | null>(null);
+  const order = sightingOrder(chosenOrder, origin !== null);
   const [picked, setPicked] = useState<SpeciesChoice | null>(null);
   if (picked && !choices.some((choice) => choice.speciesCode === picked.speciesCode)) setPicked(null);
-  const shown = useMemo(() => onlySpecies(sightings, picked?.speciesCode ?? null), [sightings, picked]);
+  const shown = useMemo(
+    () => sortSightings(onlySpecies(sightings, picked?.speciesCode ?? null), order),
+    [sightings, picked, order]
+  );
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
   const isOneCopy = refreshMinutes === null;
@@ -160,6 +205,7 @@ export function NearbyPanel({
           </fieldset>
         )}
         {isShown && <SpeciesPicker choices={choices} picked={picked} onPick={setPicked} />}
+        {isShown && <SortPicker order={order} hasOrigin={origin !== null} onChange={setChosenOrder} />}
         {data.refreshSightings && (
           <button type="button" onClick={data.refreshSightings} disabled={data.isLoading}>
             Refresh sightings

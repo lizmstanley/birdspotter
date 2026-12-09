@@ -251,6 +251,53 @@ export function onlySpecies<T extends Sighting>(groups: SightingGroups<T>, speci
   return { notable: groups.notable.filter(isPicked), regular: groups.regular.filter(isPicked) };
 }
 
+export type SightingOrder = 'name' | 'place' | 'date' | 'distance';
+
+interface SortableSighting extends Sighting, Pick<PlaceReport, 'obsDt'> {
+  readonly comName: string;
+  readonly locName: string;
+}
+
+/**
+ * @param chosen the order the person picked, or null for none
+ * @returns the order to show: Distance falls back to Date with nothing to measure from
+ */
+export function sightingOrder(chosen: SightingOrder | null, hasOrigin: boolean): SightingOrder {
+  if (chosen === 'distance' || chosen === null) return hasOrigin ? 'distance' : 'date';
+  return chosen;
+}
+
+function byName(a: NearbyRow<SortableSighting>, b: NearbyRow<SortableSighting>): number {
+  return a.item.comName.localeCompare(b.item.comName);
+}
+
+function byOrder(order: SightingOrder, a: NearbyRow<SortableSighting>, b: NearbyRow<SortableSighting>): number {
+  switch (order) {
+    case 'name':
+      return byName(a, b);
+    case 'place':
+      return a.item.locName.localeCompare(b.item.locName);
+    case 'date':
+      return b.item.obsDt.localeCompare(a.item.obsDt);
+    case 'distance':
+      return nearestFirst(a, b);
+  }
+}
+
+/**
+ * Sorts after groupSightings, so the notable report kept per species does not change with the order.
+ * @returns each list in the region first, then the rest, each by the order, ties by name, then nearest
+ */
+export function sortSightings<T extends SortableSighting>(
+  groups: SightingGroups<T>,
+  order: SightingOrder
+): SightingGroups<T> {
+  const inOrder = (a: NearbyRow<T>, b: NearbyRow<T>): number =>
+    Number(b.isInRegion) - Number(a.isInRegion) || byOrder(order, a, b) || byName(a, b) || nearestFirst(a, b);
+  const sorted = (rows: readonly NearbyRow<T>[]): NearbyRow<T>[] => [...rows].sort(inOrder);
+  return { notable: sorted(groups.notable), regular: sorted(groups.regular) };
+}
+
 /** A picked notable species hides Recent sightings, so the tab does not say nothing was reported. */
 export function isRecentSightingsHidden(shown: SightingGroups<Sighting>, isOneSpecies: boolean): boolean {
   return isOneSpecies && shown.regular.length === 0 && shown.notable.length > 0;
