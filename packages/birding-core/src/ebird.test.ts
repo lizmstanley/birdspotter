@@ -310,6 +310,109 @@ test('with no signal after midnight, a copy saved late the evening before is use
   await assert.rejects(fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, 30 * 60 * 1000), EbirdUnreachableError);
 });
 
+const HOLD_DATE = '2026-12-19';
+const HALF_HOUR_MS = 30 * 60 * 1000;
+
+function fetchHeldLists(): Promise<readonly unknown[]> {
+  return Promise.all([
+    fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE),
+    fetchHotspotsInCircle('key', 44.8, -93.3, 15, HALF_HOUR_MS, HOLD_DATE),
+  ]);
+}
+
+function heldCopies(savedAt: number): readonly unknown[] {
+  return [
+    { items: [SIGHTING], fetchedAt: savedAt, isNoSignalCopy: true },
+    { items: [HOTSPOT], fetchedAt: savedAt, isNoSignalCopy: true },
+  ];
+}
+
+test('with no signal on the hold date, copies saved that day are used at any age until midnight', async (t) => {
+  const savedAt = new Date(2026, 11, 19, 7, 0).getTime();
+  t.mock.timers.enable({ apis: ['Date'], now: savedAt });
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url: string) =>
+    Response.json(url.includes('/hotspot/') ? [HOTSPOT] : [SIGHTING])
+  );
+  await fetchHeldLists();
+
+  fetchMock.mock.mockImplementation(noSignal);
+  t.mock.timers.setTime(new Date(2026, 11, 19, 8, 0).getTime());
+  assert.deepEqual(await fetchHeldLists(), heldCopies(savedAt));
+  t.mock.timers.setTime(new Date(2026, 11, 19, 23, 59).getTime());
+  assert.deepEqual(await fetchHeldLists(), heldCopies(savedAt));
+
+  t.mock.timers.setTime(new Date(2026, 11, 20, 0, 1).getTime());
+  await assert.rejects(fetchHeldLists(), EbirdUnreachableError);
+});
+
+test('with no signal on the hold date, a copy saved the evening before keeps the 6-hour limit', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 22, 0) });
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));
+  await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS);
+
+  fetchMock.mock.mockImplementation(noSignal);
+  t.mock.timers.setTime(new Date(2026, 11, 19, 4, 0).getTime());
+  await assert.rejects(
+    fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE),
+    EbirdUnreachableError
+  );
+});
+
+test('on the hold date, saving one list keeps the other lists\' expired copies for no signal', async (t) => {
+  const savedAt = new Date(2026, 11, 19, 7, 0).getTime();
+  t.mock.timers.enable({ apis: ['Date'], now: savedAt });
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));
+  await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE);
+  await fetchRecentNotableSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE);
+
+  t.mock.timers.setTime(new Date(2026, 11, 19, 14, 0).getTime());
+  await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE);
+
+  fetchMock.mock.mockImplementation(noSignal);
+  assert.deepEqual(await fetchRecentNotableSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE), {
+    items: [SIGHTING],
+    fetchedAt: savedAt,
+    isNoSignalCopy: true,
+  });
+});
+
+test('when the signal returns on the hold date, the fresh copy is shown and then held in its place', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 19, 7, 0) });
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));
+  await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE);
+
+  const laterSighting = { ...SIGHTING, subId: 'S2' };
+  const refetchedAt = new Date(2026, 11, 19, 15, 0).getTime();
+  fetchMock.mock.mockImplementation(respondWith([laterSighting]));
+  t.mock.timers.setTime(refetchedAt);
+  assert.deepEqual(await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE), {
+    items: [laterSighting],
+    fetchedAt: refetchedAt,
+    isNoSignalCopy: false,
+  });
+
+  fetchMock.mock.mockImplementation(noSignal);
+  t.mock.timers.setTime(new Date(2026, 11, 19, 22, 0).getTime());
+  assert.deepEqual(await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE), {
+    items: [laterSighting],
+    fetchedAt: refetchedAt,
+    isNoSignalCopy: true,
+  });
+});
+
+test('with no signal on another date, the 6-hour limit holds', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 7, 0) });
+  const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));
+  await fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE);
+
+  fetchMock.mock.mockImplementation(noSignal);
+  t.mock.timers.setTime(new Date(2026, 11, 18, 13, 0).getTime());
+  await assert.rejects(
+    fetchRecentSightingsInCircle('key', 44.8, -93.3, 15, 7, HALF_HOUR_MS, HOLD_DATE),
+    EbirdUnreachableError
+  );
+});
+
 test('with no signal while the response body arrives, a saved copy is used', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 20, 9, 0) });
   const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([SIGHTING]));

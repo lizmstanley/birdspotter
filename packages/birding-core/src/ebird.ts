@@ -178,7 +178,8 @@ export async function checkEbirdKey(apiKey: string): Promise<EbirdKeyCheck> {
 
 /**
  * With no signal, falls back to a saved copy up to 6 hours old, whatever `maxAgeMs` is, including one saved before
- * midnight. An eBird error response does not fall back.
+ * midnight. On the hold date it falls back to that day's copy at any age. An eBird error response does not fall back.
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
  * @throws EbirdKeyUnsendableError when the key cannot be sent, even when a saved copy exists
  * @throws EbirdUnreachableError with no signal and no such copy
  */
@@ -188,6 +189,7 @@ async function fetchEbirdList<T>(
   apiKey: string,
   isItem: (value: unknown) => value is T,
   maxAgeMs: number | undefined,
+  holdDate: string | null,
   lifetimeMs?: number
 ): Promise<EbirdList<T>> {
   const headers = ebirdKeyHeaders(apiKey);
@@ -198,11 +200,11 @@ async function fetchEbirdList<T>(
     items = await requestEbirdList(endpoint, url, headers, isItem);
   } catch (err) {
     if (!isNoSignal(err)) throw err;
-    const fallback = readRecentCopy(url, isItem, EBIRD_DATA_LIFETIME_MS);
+    const fallback = readRecentCopy(url, isItem, EBIRD_DATA_LIFETIME_MS, holdDate);
     if (fallback) return savedList(fallback, true);
     throw new EbirdUnreachableError(endpoint, err);
   }
-  saveTodaysCopy(url, items, EBIRD_DATA_LIFETIME_MS, lifetimeMs);
+  saveTodaysCopy(url, items, EBIRD_DATA_LIFETIME_MS, holdDate, lifetimeMs);
   return { items, fetchedAt: Date.now(), isNoSignalCopy: false };
 }
 
@@ -210,28 +212,33 @@ function fetchObservations(
   endpoint: EbirdEndpoint,
   url: string,
   apiKey: string,
-  maxAgeMs: number | undefined
+  maxAgeMs: number | undefined,
+  holdDate: string | null
 ): Promise<EbirdList<EbirdObservation>> {
   const readAgeMs = Math.min(maxAgeMs ?? EBIRD_DATA_LIFETIME_MS, EBIRD_DATA_LIFETIME_MS);
-  return fetchEbirdList(endpoint, url, apiKey, isObservation, readAgeMs, EBIRD_DATA_LIFETIME_MS);
+  return fetchEbirdList(endpoint, url, apiKey, isObservation, readAgeMs, holdDate, EBIRD_DATA_LIFETIME_MS);
 }
 
 function searchDistanceKm(radiusMiles: number): string {
   return Math.min(50, Math.max(1, radiusMiles * KM_PER_MILE)).toFixed(2);
 }
 
-/** @param maxAgeMs how old a saved copy may be; omitted, any copy saved today is used */
+/**
+ * @param maxAgeMs how old a saved copy may be; omitted, any copy saved today is used
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
+ */
 export async function fetchHotspotsInCircle(
   apiKey: string,
   lat: number,
   lng: number,
   radiusMiles: number,
-  maxAgeMs?: number
+  maxAgeMs?: number,
+  holdDate: string | null = null
 ): Promise<EbirdList<EbirdHotspot>> {
   const url =
     `https://api.ebird.org/v2/ref/hotspot/geo?lat=${encodeURIComponent(lat)}` +
     `&lng=${encodeURIComponent(lng)}&dist=${searchDistanceKm(radiusMiles)}&fmt=json`;
-  return fetchEbirdList('hotspots', url, apiKey, isHotspot, maxAgeMs);
+  return fetchEbirdList('hotspots', url, apiKey, isHotspot, maxAgeMs, holdDate);
 }
 
 export function ebirdChecklistUrl(subId: string): string {
@@ -287,23 +294,28 @@ export function recentPlaceSightingsUrl(locId: string, backDays: number): string
   return `https://api.ebird.org/v2/data/obs/${encodeURIComponent(locId)}/recent?back=${clampedBackDays(backDays)}&fmt=json`;
 }
 
-/** @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours */
+/**
+ * @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
+ */
 export async function fetchRecentSightingsInCircle(
   apiKey: string,
   lat: number,
   lng: number,
   radiusMiles: number,
   backDays = 7,
-  maxAgeMs?: number
+  maxAgeMs?: number,
+  holdDate: string | null = null
 ): Promise<EbirdList<EbirdObservation>> {
   const url = recentSightingsUrl(lat, lng, radiusMiles, backDays);
-  return fetchObservations('sightings', url, apiKey, maxAgeMs);
+  return fetchObservations('sightings', url, apiKey, maxAgeMs, holdDate);
 }
 
 /**
  * Reports eBird marks as rare or out of season for the region. Unlike regular sightings, every report of a species
  * is returned, not only the latest.
  * @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
  */
 export async function fetchRecentNotableSightingsInCircle(
   apiKey: string,
@@ -311,15 +323,17 @@ export async function fetchRecentNotableSightingsInCircle(
   lng: number,
   radiusMiles: number,
   backDays = 7,
-  maxAgeMs?: number
+  maxAgeMs?: number,
+  holdDate: string | null = null
 ): Promise<EbirdList<EbirdObservation>> {
   const url = recentNotableSightingsUrl(lat, lng, radiusMiles, backDays);
-  return fetchObservations('notable sightings', url, apiKey, maxAgeMs);
+  return fetchObservations('notable sightings', url, apiKey, maxAgeMs, holdDate);
 }
 
 /**
  * The latest report of one species at each place, where the regular sightings hold only its latest report anywhere.
  * @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
  */
 export async function fetchRecentSpeciesSightingsInCircle(
   apiKey: string,
@@ -328,22 +342,31 @@ export async function fetchRecentSpeciesSightingsInCircle(
   lng: number,
   radiusMiles: number,
   backDays: number,
-  maxAgeMs?: number
+  maxAgeMs?: number,
+  holdDate: string | null = null
 ): Promise<EbirdList<EbirdObservation>> {
   const url = recentSpeciesSightingsUrl(speciesCode, lat, lng, radiusMiles, backDays);
-  return fetchObservations('species sightings', url, apiKey, maxAgeMs);
+  return fetchObservations('species sightings', url, apiKey, maxAgeMs, holdDate);
 }
 
 /**
  * The latest report of each species at one eBird place, such as a hotspot. A search over many places holds only each
  * species's latest report among all of them, so each place is fetched alone.
  * @param maxAgeMs how old a saved copy may be, at most 6 hours; omitted, 6 hours
+ * @param holdDate a local date, as YYYY-MM-DD, whose copies stand in with no signal at any age; null for none
  */
 export async function fetchRecentSightingsAtPlace(
   apiKey: string,
   locId: string,
   backDays: number,
-  maxAgeMs?: number
+  maxAgeMs?: number,
+  holdDate: string | null = null
 ): Promise<EbirdList<EbirdObservation>> {
-  return fetchObservations('place sightings', recentPlaceSightingsUrl(locId, backDays), apiKey, maxAgeMs);
+  return fetchObservations(
+    'place sightings',
+    recentPlaceSightingsUrl(locId, backDays),
+    apiKey,
+    maxAgeMs,
+    holdDate
+  );
 }

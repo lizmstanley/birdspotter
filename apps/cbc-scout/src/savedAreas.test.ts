@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ACTIVE_AREA_STORAGE_KEY,
+  activeSavedArea,
   AREAS_STORAGE_KEY,
+  entryCountDate,
   foundCircleFrom,
   NO_SAVED_AREAS,
   readSavedAreas,
@@ -223,4 +225,12 @@ test('an Audubon result becomes a found circle with missing fields as null', () 
     center: [-93.25, 44.95],
     countDate: null,
   });
+});
+
+test('a found circle gives its count date, and an area, which carries none, gives null', () => {
+  const circleSaved = withCircle(NO_SAVED_AREAS, CIRCLE);
+  assert.equal(entryCountDate(activeSavedArea(circleSaved)), '2026-12-19');
+  const areaSaved = withArea(circleSaved, AREA_12.payload, AREA_12.data);
+  assert.equal(entryCountDate(activeSavedArea(areaSaved)), null);
+  assert.equal(entryCountDate(null), null);
 });

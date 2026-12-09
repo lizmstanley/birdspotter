@@ -22,7 +22,7 @@ test('a closer look keeps the lists that loaded when one place fails', async (t)
     url.includes('/obs/L1/') ? new Response('busy', { status: 503 }) : Response.json([SIGHTING])
   );
 
-  const lists = await fetchCloserLook('key', LOOK, ['L1', 'L2'], 7, 60_000);
+  const lists = await fetchCloserLook('key', LOOK, ['L1', 'L2'], 7, 60_000, null);
 
   assert.deepEqual(
     lists.map((list) => list.items),
@@ -35,13 +35,13 @@ test('a closer look fails on a rejected key, so the key problem shows', async (t
     url.includes('/obs/L1/') ? new Response('Forbidden', { status: 403 }) : Response.json([SIGHTING])
   );
 
-  await assert.rejects(fetchCloserLook('key', LOOK, ['L1'], 7, 60_000), EbirdKeyRejectedError);
+  await assert.rejects(fetchCloserLook('key', LOOK, ['L1'], 7, 60_000, null), EbirdKeyRejectedError);
 });
 
 test('with no closer look, nothing is fetched', async (t) => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
 
-  assert.deepEqual(await fetchCloserLook('key', null, ['L1'], 7, 60_000), []);
+  assert.deepEqual(await fetchCloserLook('key', null, ['L1'], 7, 60_000, null), []);
   assert.equal(fetchMock.mock.callCount(), 0);
 });
 
@@ -55,14 +55,14 @@ test('a refresh asks eBird again for every sightings list even when each saved c
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json([SIGHTING]));
   const askedUrls = (): string[] => fetchMock.mock.calls.map((call) => String(call.arguments[0])).sort();
   const hourMs = 60 * 60 * 1000;
-  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs);
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs, null);
   const firstUrls = askedUrls();
   fetchMock.mock.resetCalls();
 
-  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs);
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], hourMs, null);
   assert.equal(fetchMock.mock.callCount(), 0);
 
-  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], 0);
+  await fetchSightings('key', LOOK.query, 7, LOOK, ['L2'], 0, null);
   assert.equal(firstUrls.length, 4);
   assert.deepEqual(askedUrls(), firstUrls);
 });

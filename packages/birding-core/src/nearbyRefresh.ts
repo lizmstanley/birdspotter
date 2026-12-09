@@ -1,4 +1,5 @@
 import { EBIRD_DATA_LIFETIME_MS } from './ebird.ts';
+import { localDate } from './ebirdCache.ts';
 
 /** A failed fetch is most often a dropped signal, which comes back within minutes. */
 export const RETRY_AFTER_ERROR_MS = 60 * 1000;
@@ -32,9 +33,31 @@ export function hotspotsDelayMs(outcome: FetchOutcome, refreshMs: number): numbe
   return outcome.keyProblem === null ? null : refreshMs;
 }
 
-/** @returns whether data eBird sent at `fetchedAt` may still be shown at `now`, under eBird's cache terms */
-export function isWithinLifetime(fetchedAt: number | null, now: number): fetchedAt is number {
-  return fetchedAt !== null && now - fetchedAt < EBIRD_DATA_LIFETIME_MS;
+function nextLocalMidnight(at: number): number {
+  const day = new Date(at);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+}
+
+/**
+ * @param holdDate a local date, as YYYY-MM-DD, whose data stays to the day's end; null for none. Pass it only for data
+ *   held with no signal.
+ * @returns when data eBird sent at `fetchedAt` leaves the screen: 6 hours on, under eBird's cache terms, or the end of
+ *   the hold date for data sent that day, whichever is later
+ */
+export function lifetimeEnd(fetchedAt: number, holdDate: string | null): number {
+  const sixHoursOn = fetchedAt + EBIRD_DATA_LIFETIME_MS;
+  if (holdDate === null || localDate(new Date(fetchedAt)) !== holdDate) return sixHoursOn;
+  return Math.max(sixHoursOn, nextLocalMidnight(fetchedAt));
+}
+
+/** @returns the hold date for data held with no signal, else null, so data loaded with a signal keeps 6 hours */
+export function holdDateWhen(hasNoSignal: boolean, holdDate: string | null): string | null {
+  return hasNoSignal ? holdDate : null;
+}
+
+/** @returns whether data eBird sent at `fetchedAt` may still be shown at `now` */
+export function isWithinLifetime(fetchedAt: number | null, now: number, holdDate: string | null): fetchedAt is number {
+  return fetchedAt !== null && now < lifetimeEnd(fetchedAt, holdDate);
 }
 
 export interface Held<Data> {
@@ -45,14 +68,16 @@ export interface Held<Data> {
 /**
  * A dropped signal should not empty a list, but eBird's cache terms cap how long its data is shown, and data fetched
  * under an earlier key is not shown after a key problem.
+ * @param holdDate see `lifetimeEnd`; null unless the fetch failed for lack of signal
  * @returns the data held before a failed fetch, while within its lifetime, else null
  */
 export function heldAfterFailure<Data>(
   last: Held<Data> | null,
   failedAt: number,
-  hasKeyProblem: boolean
+  hasKeyProblem: boolean,
+  holdDate: string | null
 ): Held<Data> | null {
-  if (hasKeyProblem || last === null || !isWithinLifetime(last.fetchedAt, failedAt)) return null;
+  if (hasKeyProblem || last === null || !isWithinLifetime(last.fetchedAt, failedAt, holdDate)) return null;
   return { data: last.data, fetchedAt: last.fetchedAt };
 }
 
@@ -61,11 +86,17 @@ export function heldAfterFailure<Data>(
  * the lifetime is replaced or dropped.
  * @param delayMs from `sightingsDelayMs` or `hotspotsDelayMs`
  * @param fetchedAt when eBird sent the data held, or null when none is held
+ * @param holdDate see `lifetimeEnd`; null unless the data held came with no signal
  * @returns when to fetch again, in epoch milliseconds, or null to wait for a new query or key
  */
-export function fetchAgainAt(now: number, delayMs: number | null, fetchedAt: number | null): number | null {
+export function fetchAgainAt(
+  now: number,
+  delayMs: number | null,
+  fetchedAt: number | null,
+  holdDate: string | null
+): number | null {
   if (delayMs === null && fetchedAt === null) return null;
   const afterDelay = delayMs === null ? Infinity : now + delayMs;
-  const atLifetimeEnd = fetchedAt === null ? Infinity : fetchedAt + EBIRD_DATA_LIFETIME_MS;
+  const atLifetimeEnd = fetchedAt === null ? Infinity : lifetimeEnd(fetchedAt, holdDate);
   return Math.min(afterDelay, atLifetimeEnd);
 }
