@@ -95,7 +95,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **Base path.**
   - Runtime URLs use `import.meta.env.BASE_URL`. Each app's `BASE_URL` is its own address, not the site's.
   - Hard-coded `/` breaks on Pages.
-- **Share links point at the hosted app.** `CBC_SCOUT_URL`, `BIRDSPOTTER_URL`, and the manager address in `shareApp.ts` are GitHub Pages addresses, even in local dev.
+- **Share links point at the hosted app.** `CBC_SCOUT_URL`, `BIRDSPOTTER_URL`, and the manager address in `shareApp.ts`, and the About links `CBC_SCOUT_SIBLING` (`appIdentity.ts`) and `BIRDSPOTTER_SIBLING` (`scoutIdentity.ts`), are GitHub Pages addresses, even in local dev.
 - **Service worker scope.**
   - Each `sw.js` registers with its app's `BASE_URL` as scope. No app sits at the site root or `cbc/`.
   - CBC Scout's worker caches its files network first, and touches only caches prefixed `cbc-scout-`.
