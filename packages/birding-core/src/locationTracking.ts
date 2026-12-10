@@ -38,6 +38,27 @@ function writeTrackingFlag(storage: KeyValueStorage | null, storageKey: string, 
   }
 }
 
+/**
+ * Hands the control copies of the browser's position and error that hold their fields as own properties, so its
+ * `geolocate` and `error` events carry them. MapLibre copies only own fields onto an event, and the browser keeps these
+ * on the prototype. Remove once MapLibre copies prototype fields again.
+ * @param control a control that has not started a location watch
+ */
+export function keepLocationFields(control: GeolocateControl): void {
+  const onSuccess = control._onSuccess;
+  const onError = control._onError;
+  control._onSuccess = (position) =>
+    onSuccess({ coords: position.coords, timestamp: position.timestamp, toJSON: () => position.toJSON() });
+  control._onError = (error) =>
+    onError({
+      code: error.code,
+      message: error.message,
+      PERMISSION_DENIED: error.PERMISSION_DENIED,
+      POSITION_UNAVAILABLE: error.POSITION_UNAVAILABLE,
+      TIMEOUT: error.TIMEOUT,
+    });
+}
+
 /** Starts the control's location watch unless one is running or the control is still setting up. */
 export function startTracking(control: GeolocateControl): void {
   const state = control._watchState;
