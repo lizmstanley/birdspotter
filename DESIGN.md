@@ -1,7 +1,5 @@
 # Design
 
-Draft from the code. Edit the reasons into your own words.
-
 ## Problem
 
 A Christmas Bird Count compiler runs a count for one or more circles. They track volunteers, season records, area assignments, notes, and results. The data is personal: names and emails of volunteers. Compilers work in spreadsheets and email, and the tools they have do not know about seasons or areas.
