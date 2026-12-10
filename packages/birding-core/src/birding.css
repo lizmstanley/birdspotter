@@ -1073,6 +1073,17 @@ a.birding-nearby-place,
   text-align: left;
 }
 
+/* The Feedback link leaves the app, but it looks like the screen buttons above it. */
+.birding-menu a {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--birding-space-2) var(--birding-space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
 .birding-screen {
   position: absolute;
   inset: 0;

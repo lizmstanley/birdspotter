@@ -3,6 +3,8 @@ import type { DistanceUnit } from './distanceUnit.ts';
 import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
 import { allowLocationSteps } from './locationHelp.ts';
 
+export const DISCUSSIONS_URL = 'https://github.com/lizmstanley/birdspotter/discussions';
+
 interface HelpProps {
   readonly appName: string;
   /** The site's privacy page, which sits outside every app's folder. */
@@ -138,6 +140,16 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         <a href={privacyUrl} target="_blank" rel="noreferrer">
           Privacy: what the phone apps send and keep
         </a>
+      </p>
+
+      <h2>Questions and ideas</h2>
+      <p>
+        If something is confusing, broken, or missing, or you have an idea, tell me on{' '}
+        <a href={DISCUSSIONS_URL} target="_blank" rel="noreferrer">
+          GitHub Discussions
+        </a>
+        . <strong>Feedback</strong> in the menu opens it too. Discussions are public, so please don&apos;t post
+        anyone&apos;s name, phone number, or email.
       </p>
 
       {children}
