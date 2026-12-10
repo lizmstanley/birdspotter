@@ -12,6 +12,7 @@ import type { BirdingApp } from './birdingApp.ts';
 import {
   followLocationControl,
   followPersonAgain,
+  keepLocationFields,
   NOT_TRACKING,
   stopFollowingPerson,
   takeOverLocationButton,
@@ -217,10 +218,22 @@ function browserStyleObject(fields: Record<string, unknown>): object {
 }
 
 test("MapLibre's location events keep the fields of the browser's position and error", () => {
+  let located: GeolocatePositionEvent | undefined;
+  let failed: GeolocateErrorEvent | undefined;
+  // Each callback builds its event as MapLibre's control does.
+  const control = {
+    _onSuccess: (position: GeolocationPosition) => {
+      located = new MapLibreEvent('geolocate', position) as unknown as GeolocatePositionEvent;
+    },
+    _onError: (error: GeolocationPositionError) => {
+      failed = new MapLibreEvent('error', error) as unknown as GeolocateErrorEvent;
+    },
+  };
+  keepLocationFields(control as unknown as GeolocateControl);
   const coords = { longitude: -71.1, latitude: 42.3, accuracy: 8 };
-  const located = new MapLibreEvent('geolocate', browserStyleObject({ coords, timestamp: 1234 })) as unknown as GeolocatePositionEvent;
-  const failed = new MapLibreEvent('error', browserStyleObject({ code: 1 })) as unknown as GeolocateErrorEvent;
-  assert.deepEqual([located.coords, located.timestamp, failed.code], [coords, 1234, 1]);
+  control._onSuccess(browserStyleObject({ coords, timestamp: 1234 }) as GeolocationPosition);
+  control._onError(browserStyleObject({ code: 1, message: 'denied' }) as GeolocationPositionError);
+  assert.deepEqual([located?.coords, located?.timestamp, failed?.code, failed?.message], [coords, 1234, 1, 'denied']);
 });
 
 test('follows the person again after they panned away', () => {
