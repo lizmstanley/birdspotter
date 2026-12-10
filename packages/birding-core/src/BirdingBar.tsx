@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DISCUSSIONS_URL } from './Help.tsx';
 import { MenuIcon } from './icons.tsx';
 import { menuScreens, screenTitle, type AppScreen, type Screen } from './screens.ts';
 
@@ -67,6 +68,17 @@ export function BirdingBar<AppScreenId extends string = never>({
               </button>
             </li>
           ))}
+          <li>
+            <a
+              href={DISCUSSIONS_URL}
+              target="_blank"
+              rel="noreferrer"
+              title="Questions, ideas, or something not working? Tell me on GitHub Discussions. Opens in a new tab."
+              onClick={() => setIsOpen(false)}
+            >
+              Feedback
+            </a>
+          </li>
         </ul>
       </nav>
     </header>
