@@ -4,7 +4,7 @@ import * as maplibregl from 'maplibre-gl';
 import { BASEMAP_STYLE_URL, fallBackToBlankBasemap } from './basemap.ts';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { FOLLOW_FIT_OPTIONS } from './followCamera.ts';
-import { takeOverLocationButton } from './locationTracking.ts';
+import { keepLocationFields, takeOverLocationButton } from './locationTracking.ts';
 import { startCreditsFolded } from './mapCredits.ts';
 import { mapPlaces, placeFeatures } from './mapPlaces.ts';
 import { setUpMapWorker } from './mapWorker.ts';
@@ -79,6 +79,7 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
       showAccuracyCircle: true,
       fitBoundsOptions: FOLLOW_FIT_OPTIONS,
     });
+    keepLocationFields(locationControl);
     map.addControl(locationControl, 'top-right');
     takeOverLocationButton(locationControl);
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
