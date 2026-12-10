@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.5](https://github.com/lizmstanley/birdspotter/compare/v0.2.4...v0.2.5) (2026-12-10)
+
+
+### Features
+
+* **birding-core:** add Feedback to the phone apps' menu ([#295](https://github.com/lizmstanley/birdspotter/issues/295)) ([e0f09ec](https://github.com/lizmstanley/birdspotter/commit/e0f09ec547b37452a27979d3c8b1189d2b9d704c))
+* **birding-core:** follow the shared birding schema and run its cases ([#287](https://github.com/lizmstanley/birdspotter/issues/287)) ([fa41991](https://github.com/lizmstanley/birdspotter/commit/fa4199163f7d78d29a4f32f5726f318be7103fba)), closes [#286](https://github.com/lizmstanley/birdspotter/issues/286)
+* **birding-core:** link the other phone app and the source code from About ([#290](https://github.com/lizmstanley/birdspotter/issues/290)) ([8b152ca](https://github.com/lizmstanley/birdspotter/commit/8b152ca80dc3e04d07bd287fd684071926d65d20))
+* **birding-core:** pick a species inline on Sightings ([#291](https://github.com/lizmstanley/birdspotter/issues/291)) ([c109c9e](https://github.com/lizmstanley/birdspotter/commit/c109c9eb829eef20b3f1a408dcee683a25730ed0))
+* **birding-core:** sort sightings by name, place, date, or distance ([#293](https://github.com/lizmstanley/birdspotter/issues/293)) ([86b4676](https://github.com/lizmstanley/birdspotter/commit/86b46762058e429e0bd699731c64bfc72ee6a35c))
+* **cbc-scout:** hold saved eBird data offline every day ([#294](https://github.com/lizmstanley/birdspotter/issues/294)) ([1f5649f](https://github.com/lizmstanley/birdspotter/commit/1f5649fddffc61d9886ad53da82950ca169494d7))
+* **cbc-scout:** keep saved eBird data offline through count day ([#292](https://github.com/lizmstanley/birdspotter/issues/292)) ([c0af98c](https://github.com/lizmstanley/birdspotter/commit/c0af98c90b274593362a62f9c198b8234f641f41))
+
+
+### Documentation
+
+* remove draft note from DESIGN.md and link it from README ([#289](https://github.com/lizmstanley/birdspotter/issues/289)) ([0e5f0bb](https://github.com/lizmstanley/birdspotter/commit/0e5f0bb83ff9ea0b6248c10e9c0172af83759d3a))
+
 ## [0.2.4](https://github.com/lizmstanley/birdspotter/compare/v0.2.3...v0.2.4) (2026-12-07)
 
 
