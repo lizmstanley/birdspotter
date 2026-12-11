@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@lizmstanley/birding-schema": "github:lizmstanley/birding-schema#v0.1.0",
-    "@turf/circle": "^7.2.0"
+    "@turf/circle": "^7.5.1"
   },
   "devDependencies": {
     "maplibre-gl": "6.20.0"
