@@ -163,7 +163,7 @@ export function buildMapKml(input: MapKmlInput): string {
     `<Style id="${CIRCLE_STYLE_ID}"><LineStyle><color>${toKmlColor('#1d4ed8', 1)}</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`,
     iconStyle(HOTSPOT_STYLE_ID, toKmlColor('#059669', 1), 'https://maps.google.com/mapfiles/kml/shapes/binoculars.png'),
     iconStyle(SIGHTING_STYLE_ID, toKmlColor('#d97706', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
-    iconStyle(NOTABLE_STYLE_ID, toKmlColor('#b91c1c', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
+    iconStyle(NOTABLE_STYLE_ID, toKmlColor('#dc2626', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
     iconStyle(PLACE_STYLE_ID, toKmlColor('#0f766e', 1), 'https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png'),
     ...areas.styles,
   ];

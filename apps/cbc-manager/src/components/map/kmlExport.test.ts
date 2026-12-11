@@ -76,7 +76,7 @@ test('a notable sighting sits in its own folder with its own style and its revie
     /<Folder><name>Notable eBird Sightings<\/name><Placemark><name>Snowy Owl<\/name><description>&lt;p&gt;Notable, confirmed&lt;\/p&gt;.*?<styleUrl>#notable<\/styleUrl>/
   );
   assert.match(kml, /<Folder><name>Recent eBird Sightings<\/name><Placemark><name>American Robin<\/name>.*?<styleUrl>#sighting<\/styleUrl>/);
-  assert.match(kml, /<Style id="notable">/);
+  assert.match(kml, /<Style id="notable"><IconStyle><color>ff2626dc<\/color>/);
 });
 
 test('a notable sighting still waiting for review reads Notable', () => {
