@@ -7,6 +7,9 @@ export const BINOCULARS_SVG = `
   <path d="M19.8 13L18 6.5A2 2 0 0 0 16.1 5H14v7"/>
 </svg>`;
 
+// BIRD_SVG is Lucide's "bird" icon (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors 2022.
+// Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+// granted, provided that the above copyright notice and this permission notice appear in all copies.
 export const BIRD_SVG = `
 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M16 7h.01"/>
