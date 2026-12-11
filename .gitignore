@@ -25,6 +25,9 @@ __pycache__/
 .DS_Store
 .vscode/
 
+# A compiler's scanned area maps and the outlines built from them (circle-maps-from-images skill)
+area-maps/
+
 # ETL & backups (real data)
 etl/
 *backup*.json
