@@ -11,12 +11,12 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | `npm run dev:birdspotter` | Birdspotter at `/app/`, same port rule |
 | `npm run build` | Site pages and all three apps into `dist/` |
 | `npm run preview` | Serves `dist/` at `localhost:4173`: `/`, `/app/`, `/cbc/`, `/privacy/`, `/cbc/manager/`, `/cbc/scout/` |
-| `npm test` | `node --test` over `packages/*/src`, `apps/*/src`, `site`, `scripts`. `*.integration.test.ts` run real SQL in in-memory PGlite |
+| `npm test` | `node --test` over `packages/*/src`, `apps/*/src`, `site`, `scripts`, `.agents`. `*.integration.test.ts` run real SQL in in-memory PGlite |
 | `npm run test:local-db` | The manager's `src/db/*.integration.test.ts` again, each test on its own local database server (`CBC_TEST_DB=local-server`) |
 | `npm run cbc-db` | Local database server from source. Flags after `--`: `--data-dir`, `--port`, `--pg-port` |
 | `npm run build:local-db-binaries` | The server's one-file downloads into `apps/cbc-local-db/binaries/`. Names after `--` build only those. Needs `bun` at the version in `.bun-version` |
-| `npm run typecheck` | TypeScript 7 `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
-| `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts` |
+| `npm run typecheck` | TypeScript 7 `tsc -b`, then `tsconfig.tests.json` for tests, `scripts`, and skill scripts in `.agents/skills/*/scripts/` |
+| `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts`, `.agents` |
 | `npm run screenshots` | Builds, then retakes install-sheet pictures in headless Chrome (`google-chrome` or `CHROME_PATH`). Needs network |
 | `npm run app-images` | Redraws each phone app's PNG icons and iOS splash pictures from `icon.svg` and the manifest's `background_color` in headless Chrome, and rewrites the splash links in its `index.html` |
 | `npm run labels` | Creates or updates the PR labels in `.github/labels.json` with `gh` |
@@ -36,6 +36,12 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - CBC Scout: identity and keys in `scoutIdentity.ts`. Birdspotter: in `appIdentity.ts`.
 - Birdspotter has no region, areas, count session, or effort tracking. The place it searches around, from Search here or a place search, lives in React state only; the eBird cache still holds it in its request addresses.
 - CBC Scout count session (`countSession.ts`): a format change bumps `SESSION_FORMAT_VERSION` and keeps a reader for the old version, so a count in progress survives an update.
+
+## Agent skills
+
+Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its task.
+
+- `circle-maps-from-images`: a compiler's scanned or photographed area maps into a GeoJSON file the circle manager imports. Its work folder `area-maps/` is gitignored and holds real circle data; never commit from it. Its test loads the script's output through `parseGeoJsonText`, so a change to area-name parsing in `kmlParser.ts` can fail it.
 
 ## Birding core rules
 

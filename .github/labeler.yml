@@ -37,4 +37,6 @@ area:tooling:
       - changed-files:
           - any-glob-to-any-file: tools/**
       - changed-files:
+          - any-glob-to-any-file: .agents/**
+      - changed-files:
           - all-globs-to-any-file: ['*', '!*.md']

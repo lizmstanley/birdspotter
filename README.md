@@ -32,6 +32,7 @@ Hover over a recent sighting to see the species, count, place, and date, with a 
 
 - **It's bring your own key (BYOK).** The map's eBird hotspots and recent sightings need your own eBird API key. Everything else works without one, including scouting a new location. See [Set up your eBird key](#set-up-your-ebird-key).
 - **It doesn't draw areas.** The app shows the 15-mile circle, but it can't draw your count areas (sectors) on it. If you want area outlines on the map, make them somewhere else and import them as a KML, KMZ, or GeoJSON file. As far as I know, the Audubon site doesn't export area boundaries. Google My Maps does: draw each area as a shape, name it with its area code (for example `12 - Richfield`), and export the map to KML.
+- **Areas only on paper?** If your area maps are scans or photos, with each boundary drawn on a street map and its roads written in the margin, a coding agent such as Claude Code or Codex can turn them into an import file. Clone this repo, put the images in an `area-maps/` folder at its root (git ignores it), and ask the agent to use the [`circle-maps-from-images`](.agents/skills/circle-maps-from-images/SKILL.md) skill. It builds each outline from OpenStreetMap roads and rivers, checks that the areas cover the 15-mile circle without overlaps, and asks you to confirm each area.
 
 ## Features
 
@@ -316,6 +317,7 @@ birdspotter/
 │   ├── birdspotter/                 # Birdspotter: its page, its code, and its manifest, icons, and service worker (public/), on the birding core only
 │   └── cbc-scout/                   # CBC Scout: its page (index.html), its code (src/), and its public/ files
 ├── site/                            # The home page and the CBC page: plain HTML, no script
+├── .agents/skills/                  # Agent skills, such as circle-maps-from-images: area outlines from scanned area maps
 ├── packages/
 │   └── birding-core/                # eBird, nearby lists, location, map, and install code any birding app can use
 ├── DESIGN.md
