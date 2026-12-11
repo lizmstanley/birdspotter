@@ -18,6 +18,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | `npm run typecheck` | TypeScript 7 `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
 | `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts` |
 | `npm run screenshots` | Builds, then retakes install-sheet pictures in headless Chrome (`google-chrome` or `CHROME_PATH`). Needs network |
+| `npm run app-images` | Redraws each phone app's PNG icons and iOS splash pictures from `icon.svg` and the manifest's `background_color` in headless Chrome, and rewrites the splash links in its `index.html` |
 | `npm run labels` | Creates or updates the PR labels in `.github/labels.json` with `gh` |
 
 ## The apps
@@ -143,6 +144,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - **Privacy page** (`site/privacy/index.html`).
   - A change to what Birdspotter or CBC Scout sends off the phone or keeps updates, in the same PR: the page, its "Last changed" date, and the core Help's "What stays on the phone".
   - `site/privacyPage.test.ts` catches only literal outside hosts in phone app folders, the core, and the manager's exported files. It misses transitive imports, MapLibre and OpenFreeMap links, and new data sent to a known host. Check those by hand.
+- **App icons and splash pictures.** `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, and `public/splash/` come from `npm run app-images`; never edit them by hand. Rerun it after a change to `icon.svg` or `background_color`. A new iPhone or iPad screen size goes in `APPLE_SCREENS` (`scripts/appImages/appleSplash.ts`); `site/appImages.test.ts` fails when `index.html` and the pictures disagree with it.
 - **Install screenshots.** Retake with `npm run screenshots` when a change visibly alters a screen they show. 1080x1920 PNG, no alpha, `form_factor: "narrow"`. Sample data lives in `scripts/screenshots/sampleData.ts`.
 - **No real data in git.** `.gitignore` top block excludes roster spreadsheets and backup JSON. Use made-up people in tests and samples.
 

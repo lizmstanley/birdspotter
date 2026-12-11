@@ -20,6 +20,7 @@
     "typecheck": "node tools/tsc/node_modules/typescript/bin/tsc -b && node tools/tsc/node_modules/typescript/bin/tsc -p tsconfig.tests.json",
     "lint": "eslint packages apps site scripts",
     "screenshots": "npm run build && node scripts/screenshots/capture.ts",
+    "app-images": "node scripts/appImages/generate.ts",
     "labels": "node scripts/sync-labels.ts",
     "cbc-db": "node apps/cbc-local-db/src/cli.ts",
     "build:local-db-binaries": "node scripts/build-local-db-binaries.ts"

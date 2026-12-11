@@ -143,8 +143,11 @@ async function readDevToolsUrl(profileDir: string, chrome: ChildProcess, chromeP
   throw new ChromeStartError(chromePath);
 }
 
-/** Starts headless Chrome on a throwaway profile, so nothing from the person's own browser shows in a picture. */
-export async function launchChrome(chromePath: string): Promise<RunningChrome> {
+/**
+ * Starts headless Chrome on a throwaway profile, so nothing from the person's own browser shows in a picture.
+ * @param extraArgs Chrome switches added to the defaults
+ */
+export async function launchChrome(chromePath: string, extraArgs: readonly string[] = []): Promise<RunningChrome> {
   const profileDir = await mkdtemp(join(tmpdir(), 'birdspotter-screenshots-'));
   const chrome = spawn(
     chromePath,
@@ -158,6 +161,7 @@ export async function launchChrome(chromePath: string): Promise<RunningChrome> {
       // Headless Chrome has no GPU; the map needs WebGL, which SwiftShader draws in software.
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
+      ...extraArgs,
     ],
     { stdio: 'ignore' }
   );
