@@ -15,7 +15,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | `npm run test:local-db` | The manager's `src/db/*.integration.test.ts` again, each test on its own local database server (`CBC_TEST_DB=local-server`) |
 | `npm run cbc-db` | Local database server from source. Flags after `--`: `--data-dir`, `--port`, `--pg-port` |
 | `npm run build:local-db-binaries` | The server's one-file downloads into `apps/cbc-local-db/binaries/`. Names after `--` build only those. Needs `bun` at the version in `.bun-version` |
-| `npm run typecheck` | `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
+| `npm run typecheck` | TypeScript 7 `tsc -b`, then `tsconfig.tests.json` for tests and `scripts` |
 | `npm run lint` | ESLint on `packages`, `apps`, `site`, `scripts` |
 | `npm run screenshots` | Builds, then retakes install-sheet pictures in headless Chrome (`google-chrome` or `CHROME_PATH`). Needs network |
 | `npm run labels` | Creates or updates the PR labels in `.github/labels.json` with `gh` |
@@ -73,10 +73,12 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 ## Build and deploy
 
-- `npm run build`: `tsc -b`, `vite build --mode site`, `vite build` (manager), `--mode cbc-scout`, `--mode birdspotter`.
+- `npm run build`: TypeScript 7 `tsc -b`, `vite build --mode site`, `vite build` (manager), `--mode cbc-scout`, `--mode birdspotter`.
 - Only the site pass empties `dist/`.
 - Each app pass has its own `root` (`apps/<app>/`), `base`, and `outDir` (`dist/cbc/manager/`, `dist/cbc/scout/`, `dist/app/`), copies only its own `public/`, and shares no chunks.
 - `pages.yml` on push to `main`: test, build with `GITHUB_PAGES=true` (base `/birdspotter/`), deploy `dist/`. Local dev and preview use `/`.
+- TypeScript 7 runs every `tsc`: type checking and the local database server's build. It lives in `tools/tsc/`, a separate package with its own lock file outside the workspaces; the root `postinstall` installs it with `npm ci`. Scripts call `tools/tsc/node_modules/typescript/bin/tsc` by path. The root `typescript` stays on 6.0.x only for typescript-eslint, which needs the JavaScript compiler API that TypeScript 7 does not ship. Once typescript-eslint supports TypeScript 7, move `typescript` 7 to the root and delete `tools/tsc/`. Never make TypeScript 7 an npm alias in the root: Dependabot skips aliases.
+- TypeScript 7 loads no `@types` package unless named. `tsconfig.json` lists `node` in `types`; a new global types package needs an entry there.
 - PGlite stays in `optimizeDeps.exclude` in `vite.config.ts`. Pre-bundling breaks its WASM.
 - The local database server is not in `npm run build`. `npm run build -w apps/cbc-local-db` compiles it to `apps/cbc-local-db/dist/` with `tsconfig.build.json`; `prepack` runs it before publish.
 
@@ -148,7 +150,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 
 `ci.yml` on every PR:
 
-- `check`: `npm ci`, `npm audit signatures`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, `test:local-db`, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
+- `check`: `npm ci`, `npm audit signatures` for the root and `tools/tsc`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, `test:local-db`, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
 - `dependency-review`: fails on an added dependency with a `moderate` or worse advisory, or a license outside its allow-list. A new license needs a reviewed edit to that list. Workspace packages are exempt. A package with no license data passes; check it by hand.
 - `workflow-lint`: actionlint and zizmor over `.github/`, also on push to `main`. Fix a finding; an ignore is an inline `# zizmor: ignore[<audit>]` comment with its reason. Dependabot skips `docker://` refs, so the actionlint image digest is updated by hand.
 - `size`: builds, then `scripts/bundle-size.ts` measures the gzip JS and CSS each app's `index.html` loads and fails when an app is over its budget in `scripts/bundle-size-budget.json`. Its step summary shows each app's size, budget, and change from the report the latest green `main` run uploaded. Also runs on push to `main` to upload that report. Raising a budget is a reviewed edit to the budget file; set it to the new size plus about 10 percent.

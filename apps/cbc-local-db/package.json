@@ -22,7 +22,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node ../../tools/tsc/node_modules/typescript/bin/tsc -p tsconfig.build.json",
     "prepack": "npm run build"
   },
   "dependencies": {

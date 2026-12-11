@@ -35,4 +35,6 @@ area:tooling:
       - changed-files:
           - any-glob-to-any-file: scripts/**
       - changed-files:
+          - any-glob-to-any-file: tools/**
+      - changed-files:
           - all-globs-to-any-file: ['*', '!*.md']

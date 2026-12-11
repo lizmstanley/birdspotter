@@ -13,6 +13,12 @@ updates:
       include: scope
     # labels.yml skips Dependabot PRs. These match what it gives a build PR that changes the root lock file.
     labels: ['type:build', 'area:tooling']
+    # Root typescript is TypeScript 6, kept only for typescript-eslint, whose peer range stops below 6.1.
+    # TypeScript 7 lives in tools/tsc. Drop this ignore and the root typescript once typescript-eslint
+    # supports TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       security:
         applies-to: security-updates
@@ -32,6 +38,20 @@ updates:
       build:
         patterns: [vite, '@vitejs/*', typescript, '@types/node']
         update-types: [minor, patch]
+
+  # TypeScript 7 for tsc, its own install beside the root's TypeScript 6. Dependabot skips npm aliases,
+  # so it is a separate package rather than an alias in the root.
+  - package-ecosystem: npm
+    directory: /tools/tsc
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    labels: ['type:build', 'area:tooling']
 
   - package-ecosystem: github-actions
     directory: /
