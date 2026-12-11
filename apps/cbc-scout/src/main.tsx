@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { CrashBoundary } from '@birdspotter/birding-core/CrashBoundary.tsx';
-import { isRunningInstalled } from '@birdspotter/birding-core/installOffer.ts';
+import { hasStorageApartFromInstalledApp } from '@birdspotter/birding-core/installOffer.ts';
 import { watchInstallPrompt } from '@birdspotter/birding-core/installPrompt.ts';
 import { requestPersistentStorage } from '@birdspotter/birding-core/persistentStorage.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
@@ -39,7 +39,7 @@ void requestPersistentStorage();
 registerServiceWorker();
 const storage = scoutStorage();
 // Read before React renders so a StrictMode double render cannot load the link twice or miss it.
-const areaStartup = startSavedAreas(storage, takeAreaLinkFromAddress(window), isRunningInstalled(window));
+const areaStartup = startSavedAreas(storage, takeAreaLinkFromAddress(window), hasStorageApartFromInstalledApp(window));
 const mapCaches = browserCaches();
 // With the stored areas unread, every map would look like it had no area.
 if (mapCaches && areaStartup.isSavedListRead) {

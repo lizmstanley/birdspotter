@@ -74,10 +74,10 @@ CBC Scout does not record birds. Counters report species and numbers the way the
 
 Open the address on the phone.
 
-- **iPhone and iPad:** in Safari, tap **Share**, then **Add to Home Screen**. CBC Scout shows these steps at the top of the page.
+- **iPhone and iPad:** tap **Share**, then **Add to Home Screen**, and leave **Open as Web App** on. In Safari, if Share is not on the toolbar, tap **•••** by the address bar, then **Share**. If Add to Home Screen is not in the list, tap **View More**. Chrome and other browsers have Share by the address bar or in their menu. CBC Scout shows these steps under **How to install** at the top of the page.
 - **Android:** in Chrome, tap **Install** on the bar at the top of CBC Scout. The bar shows once Chrome offers to install it.
 
-It also works in a plain browser tab. On iPhone, the home screen app keeps its own storage, apart from Safari. If an area link opens in a Safari tab, CBC Scout says so. Open the installed app and paste the same link with **Paste link**.
+It also works in a plain browser tab. On iPhone and iPad, the home screen app keeps its own storage, apart from the browser, so it starts empty: enter the eBird key again. If an area loads in an iPhone or iPad browser tab, CBC Scout says so. Open the installed app and load the area there with **Paste link** or **Scan QR code**. On Android, the installed app shares Chrome's storage, so an area loaded in Chrome is there too.
 
 ### Add an eBird key
 
@@ -166,9 +166,9 @@ The [privacy page](https://lizstanley.com/birdspotter/privacy/) has the full lis
 
 Birdspotter is a phone app for any birder. It's at https://lizstanley.com/birdspotter/app/. It shows a map of where you are and lists recent sightings and eBird hotspots around you, or around a place you search for or pick on the map. It has no count areas, no count sessions, and no hours or distance. Use eBird for checklists. There's no account to make.
 
-Install it the way you install [CBC Scout](#install-it): **Add to Home Screen** in Safari on iPhone and iPad, or **Install** on the bar at the top in Chrome on Android.
+Install it the way you install [CBC Scout](#install-it): **Add to Home Screen** on iPhone and iPad (steps under **How to install** at the top), or **Install** on the bar at the top in Chrome on Android.
 
-Its first screen asks for an eBird API key. Get one as in [Add an eBird key](#add-an-ebird-key). In a browser, and in installed apps on Android, a key saved in the web app or CBC Scout on the same device works here too. On iPhone, each home screen app keeps its own storage, so an installed Birdspotter asks for the key once. To change the key, open the menu at the top and tap **eBird key**.
+Its first screen asks for an eBird API key. Get one as in [Add an eBird key](#add-an-ebird-key). In a browser, and in installed apps on Android, a key saved in the web app or CBC Scout on the same device works here too. On iPhone and iPad, each home screen app keeps its own storage, so an installed Birdspotter asks for the key once. To change the key, open the menu at the top and tap **eBird key**.
 
 - **Map:** tap the location button on the map to show where you are. Tap it again any time to bring the map back to you; a tap never turns location off. Location is on again the next time you open the app. To turn location off, block it for Birdspotter in the phone's settings. Once location is on, the map shows a dot for each place in the lists, with notable sightings in amber, as in CBC Scout. Close places join into one gray or amber dot until you zoom in, and tapping a place shows what was reported there and a directions button (an arrow).
 - **Place search:** type a town, park, or address in the box above the map and tap **Search**, then tap one of the matches. The map moves there, and the lists, the map's dots, and every distance and direction are from that place, as with **Search here** below. The name goes to OpenStreetMap's place search only when you tap **Search**. It works with location off. With the map hidden, the box hides too.

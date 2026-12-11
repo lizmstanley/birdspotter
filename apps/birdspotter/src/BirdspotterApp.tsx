@@ -46,6 +46,8 @@ type Panel = 'sightings' | 'hotspots';
 
 const PANELS: readonly Panel[] = ['sightings', 'hotspots'];
 
+const AFTER_INSTALL = 'Enter your eBird key and settings again.';
+
 const PLACE_SEARCH_SENDS = "A place name you search for goes to OpenStreetMap's place search, Nominatim.";
 
 // The privacy page sits at the site root, one folder above app/.
@@ -170,7 +172,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
   return (
     <div className="birdspotter">
       {ebirdApiKey && <BirdingBar title={BIRDSPOTTER.name} mark={<BirdspotterMark />} onOpen={setScreen} />}
-      <InstallBanner appName={BIRDSPOTTER.name} installPrompt={installPrompt} />
+      <InstallBanner appName={BIRDSPOTTER.name} afterInstall={AFTER_INSTALL} installPrompt={installPrompt} />
       {error && (
         <p className="birdspotter-error" role="alert">
           {error}
@@ -267,6 +269,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               privacyUrl={PRIVACY_URL}
               distanceUnit={settings.distanceUnit}
               appSends={PLACE_SEARCH_SENDS}
+              afterInstall={AFTER_INSTALL}
             >
               <BirdspotterHelp />
             </Help>

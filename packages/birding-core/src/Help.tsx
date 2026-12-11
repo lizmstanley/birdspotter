@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
+import { AppleInstallStepsList } from './InstallBanner.tsx';
 import { allowLocationSteps } from './locationHelp.ts';
 
 export const DISCUSSIONS_URL = 'https://github.com/lizmstanley/birdspotter/discussions';
@@ -14,6 +15,8 @@ interface HelpProps {
   readonly appSends?: string;
   /** A sentence ending the no-signal section, on when this app keeps eBird data longer. */
   readonly noSignalNote?: string;
+  /** Sentences on what to enter again in the installed app, which starts empty on iPhone and iPad. */
+  readonly afterInstall: string;
   /** The app's own sections, after the shared ones. */
   readonly children?: ReactNode;
 }
@@ -24,7 +27,7 @@ const DIRECTION_MIN_TEXT: Readonly<Record<DistanceUnit, string>> = {
   km: '160 meters',
 };
 
-export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote, children }: HelpProps) {
+export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote, afterInstall, children }: HelpProps) {
   return (
     <div className="birding-help">
       <h2>What the lists show</h2>
@@ -99,7 +102,7 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       <p>
         To change it later, open the menu and tap <strong>eBird key</strong>. If eBird rejects the key, the lists
         show a <strong>Fix eBird key</strong> button that opens the same screen. Apps from this site share one saved
-        key in the same browser. On iPhone, each home screen app keeps its own, so enter it once in each.
+        key in the same browser. On iPhone and iPad, each home screen app keeps its own, so enter it once in each.
       </p>
 
       <h2>Location</h2>
@@ -121,10 +124,11 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       </p>
 
       <h2>Install it</h2>
+      <p>On iPhone and iPad, in Safari, Chrome, or another browser:</p>
+      <AppleInstallStepsList appName={appName} afterInstall={afterInstall} />
       <p>
-        On iPhone and iPad, in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. On
-        Android, in Chrome, tap <strong>Install</strong> on the bar at the top, once Chrome offers it. {appName} also
-        works in a plain browser tab.
+        On Android, in Chrome, tap <strong>Install</strong> on the bar at the top, once Chrome offers it. {appName}{' '}
+        also works in a plain browser tab.
       </p>
 
       <h2>What stays on the phone</h2>

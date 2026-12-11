@@ -14,24 +14,24 @@ import { areaPayload, SCOUT_URL } from './testing/areaFixtures.ts';
 
 const LINK = `${SCOUT_URL}#${areaPayload()}`;
 
-test('an opening link is saved and made active in the installed app', () => {
+test('an opening link is saved and made active, with no notice where the installed app shares storage', () => {
   const storage = new MemoryStorage();
-  const startup = startSavedAreas(storage, LINK, true);
+  const startup = startSavedAreas(storage, LINK, false);
   assert.equal(startup.saved.activeKey, 'MNMI/12');
   assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, error: null, notice: null });
   assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/12');
 });
 
-test('an opening link in a browser tab says to use Paste link in the installed app', () => {
-  const startup = startSavedAreas(new MemoryStorage(), LINK, false);
+test('an opening link in an iPhone or iPad browser tab says the Home Screen app keeps its own areas', () => {
+  const startup = startSavedAreas(new MemoryStorage(), LINK, true);
   assert.equal(startup.notice, BROWSER_TAB_NOTICE);
   assert.equal(startup.saved.areas.length, 1);
 });
 
 test('a damaged opening link reports the error and keeps saved areas', () => {
   const storage = new MemoryStorage();
-  startSavedAreas(storage, LINK, true);
-  const startup = startSavedAreas(storage, `${SCOUT_URL}#broken`, false);
+  startSavedAreas(storage, LINK, false);
+  const startup = startSavedAreas(storage, `${SCOUT_URL}#broken`, true);
   assert.equal(startup.error, DAMAGED_LINK_MESSAGE);
   assert.equal(startup.notice, null);
   assert.equal(startup.saved.areas.length, 1);
@@ -40,23 +40,23 @@ test('a damaged opening link reports the error and keeps saved areas', () => {
 test('unreadable saved areas are reported once and removed from storage', () => {
   const storage = new MemoryStorage();
   storage.setItem(AREAS_STORAGE_KEY, JSON.stringify(['damaged']));
-  assert.equal(startSavedAreas(storage, null, true).error, unreadableAreasMessage(1));
+  assert.equal(startSavedAreas(storage, null, false).error, unreadableAreasMessage(1));
   assert.equal(storage.getItem(AREAS_STORAGE_KEY), '[]');
-  assert.equal(startSavedAreas(storage, null, true).error, null);
+  assert.equal(startSavedAreas(storage, null, false).error, null);
 });
 
 test('blocked storage still loads the opening link for this session', () => {
   const storage = new MemoryStorage();
   storage.isBlocked = true;
-  const startup = startSavedAreas(storage, LINK, true);
+  const startup = startSavedAreas(storage, LINK, false);
   assert.equal(startup.saved.activeKey, 'MNMI/12');
   assert.equal(startup.error, STORAGE_BLOCKED_MESSAGE);
 });
 
 test('unavailable storage says nothing until an area needs saving', () => {
-  assert.equal(startSavedAreas(null, null, true).error, null);
-  assert.equal(startSavedAreas(null, LINK, true).error, STORAGE_BLOCKED_MESSAGE);
-  assert.equal(startSavedAreas(null, LINK, true).isSavedListRead, false);
+  assert.equal(startSavedAreas(null, null, false).error, null);
+  assert.equal(startSavedAreas(null, LINK, false).error, STORAGE_BLOCKED_MESSAGE);
+  assert.equal(startSavedAreas(null, LINK, false).isSavedListRead, false);
 });
 
 function fakeWindow(href: string) {
@@ -89,7 +89,7 @@ test('circles stored with Audubon compiler fields are written again without them
   const circle = { code: 'MNMI', name: 'Minneapolis North', center: [-93.25, 44.95], countDate: null };
   storage.setItem(AREAS_STORAGE_KEY, JSON.stringify([{ circle: { ...circle, compilerName: 'Sam', compilerEmail: 'sam@example.test' } }]));
 
-  const startup = startSavedAreas(storage, null, true);
+  const startup = startSavedAreas(storage, null, false);
 
   assert.equal(startup.error, null);
   assert.deepEqual(JSON.parse(storage.getItem(AREAS_STORAGE_KEY) ?? ''), [{ circle }]);
