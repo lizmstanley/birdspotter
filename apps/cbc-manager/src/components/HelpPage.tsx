@@ -173,10 +173,12 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
         <ul className="help-list">
           <li>
             <strong>Install:</strong> open <code>{CBC_SCOUT_URL}</code> on the phone. On iPhone and
-            iPad, in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. On
+            iPad, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. In Safari, if Share is
+            not on the toolbar, tap <strong>•••</strong> by the address bar first. CBC Scout shows the full steps
+            under <strong>How to install</strong>. On
             Android, in Chrome, tap <strong>Install</strong> on the bar at the top of CBC Scout, once
-            Chrome offers it. It also works in a plain browser tab. On iPhone, the home screen app keeps its
-            own storage, apart from Safari.
+            Chrome offers it. It also works in a plain browser tab. On iPhone and iPad, the home screen app
+            keeps its own storage, apart from the browser, so a counter loads the area again there.
           </li>
           <li>
             <strong>eBird key:</strong> the area, map, notes, and count work without one. Sightings and

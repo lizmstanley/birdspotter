@@ -21,6 +21,14 @@ export function chooseInstallOffer(context: InstallContext): InstallOffer {
   return 'none';
 }
 
+/**
+ * True in an iPhone or iPad browser tab. iOS gives a Home Screen app its own storage, apart from every browser, so
+ * what this tab saves never reaches the installed app. Android and desktop installed apps share the browser's storage.
+ */
+export function hasStorageApartFromInstalledApp(win: Window): boolean {
+  return !isRunningInstalled(win) && isAppleMobile(win.navigator.userAgent, win.navigator.maxTouchPoints);
+}
+
 /** True when opened from the home screen rather than a browser tab. */
 export function isRunningInstalled(win: Window): boolean {
   if (win.matchMedia('(display-mode: standalone)').matches) return true;

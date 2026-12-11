@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseInstallOffer, isRunningInstalled, type InstallContext } from './installOffer.ts';
+import { chooseInstallOffer, hasStorageApartFromInstalledApp, isRunningInstalled, type InstallContext } from './installOffer.ts';
 
 const PIXEL_CHROME = 'Mozilla/5.0 (Linux; Android 17; Pixel 8 Pro) AppleWebKit/537.36 Chrome/157.0.0.0 Mobile Safari/537.36';
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1';
@@ -35,10 +35,10 @@ test('offers nothing once running installed, even with a prompt or on iPhone', (
   assert.equal(chooseInstallOffer(context({ isRunningInstalled: true, userAgent: IPHONE_SAFARI })), 'none');
 });
 
-function fakeWindow(isStandaloneDisplay: boolean, iosStandalone?: boolean): Window {
+function fakeWindow(isStandaloneDisplay: boolean, iosStandalone?: boolean, userAgent = PIXEL_CHROME): Window {
   return {
     matchMedia: (query: string) => ({ matches: isStandaloneDisplay && query === '(display-mode: standalone)' }),
-    navigator: { standalone: iosStandalone },
+    navigator: { standalone: iosStandalone, userAgent, maxTouchPoints: 5 },
   } as unknown as Window;
 }
 
@@ -53,4 +53,17 @@ test('reads an installed launch on iOS from navigator.standalone', () => {
 test('reads a browser tab as not installed', () => {
   assert.equal(isRunningInstalled(fakeWindow(false, false)), false);
   assert.equal(isRunningInstalled(fakeWindow(false)), false);
+});
+
+test('an iPhone or iPad browser tab keeps storage apart from the installed app', () => {
+  assert.equal(hasStorageApartFromInstalledApp(fakeWindow(false, false, IPHONE_SAFARI)), true);
+  assert.equal(hasStorageApartFromInstalledApp(fakeWindow(false, false, IPAD_SAFARI)), true);
+});
+
+test('the installed app on iPhone has no storage apart from itself', () => {
+  assert.equal(hasStorageApartFromInstalledApp(fakeWindow(false, true, IPHONE_SAFARI)), false);
+});
+
+test('an Android browser tab shares storage with the installed app', () => {
+  assert.equal(hasStorageApartFromInstalledApp(fakeWindow(false, undefined, PIXEL_CHROME)), false);
 });

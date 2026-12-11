@@ -194,7 +194,7 @@ Birding core (`packages/birding-core/src/`):
 - `BirdingBar.tsx` and `screens.ts`: the menu bar and its full screen.
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
-- `installPrompt.ts`, `installOffer.ts`: Chrome's install prompt and the iOS share-sheet steps.
+- `installPrompt.ts`, `installOffer.ts`, `installSteps.ts`: Chrome's install prompt, when to offer install and whether this tab's storage reaches the installed app, and the iPhone and iPad Home Screen steps.
 - `audubonCircleList.ts`: Audubon's circle list from the CBC data server, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
 - `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the CBC data server through `audubonCirclePage.ts`. Circles only, never places.
 

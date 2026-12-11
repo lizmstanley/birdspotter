@@ -12,7 +12,8 @@ export interface AreaStartup {
 
 export const STORAGE_BLOCKED_MESSAGE =
   'Your browser blocked saving areas. Loaded areas work until you close CBC Scout.';
-export const BROWSER_TAB_NOTICE = 'Opened in a browser tab. In the installed app, use Paste link.';
+export const BROWSER_TAB_NOTICE =
+  'Area loaded in this browser tab. The Home Screen app keeps its own areas: open it and load the area there with Paste link or Scan QR code.';
 
 export function unreadableAreasMessage(count: number): string {
   return count === 1
@@ -20,9 +21,12 @@ export function unreadableAreasMessage(count: number): string {
     : `${count} saved areas could not be read and were removed. Load them again from their links.`;
 }
 
-/** @returns the browser-tab notice when an area link opened outside the installed app, else null */
-export function noticeForAddressLoad(isRunningInstalled: boolean): string | null {
-  return isRunningInstalled ? null : BROWSER_TAB_NOTICE;
+/**
+ * @param hasStorageApart true when the installed app does not see what this page saves
+ * @returns the browser-tab notice when the loaded area will not be in the installed app, else null
+ */
+export function noticeForAddressLoad(hasStorageApart: boolean): string | null {
+  return hasStorageApart ? BROWSER_TAB_NOTICE : null;
 }
 
 /** @returns the page address when it carries area data, after removing that data from the address bar */
@@ -53,8 +57,9 @@ function readStoredAreas(storage: KeyValueStorage | null): StoredStart {
 /**
  * Reads the saved areas, adds the area from the opening link if there is one, and saves the result.
  * @param startLink the page address when it carried area data, else null
+ * @param hasStorageApart true when the installed app does not see what this page saves
  */
-export function startSavedAreas(storage: KeyValueStorage | null, startLink: string | null, isRunningInstalled: boolean): AreaStartup {
+export function startSavedAreas(storage: KeyValueStorage | null, startLink: string | null, hasStorageApart: boolean): AreaStartup {
   const stored = readStoredAreas(storage);
   const read = startLink === null ? null : readAreaLinkText(startLink);
   const saved = read?.status === 'read' ? withArea(stored.saved, read.payload, read.data) : stored.saved;
@@ -70,6 +75,6 @@ export function startSavedAreas(storage: KeyValueStorage | null, startLink: stri
     saved,
     isSavedListRead: !stored.isStorageBlocked,
     error: errors.length > 0 ? errors.join(' ') : null,
-    notice: read?.status === 'read' ? noticeForAddressLoad(isRunningInstalled) : null,
+    notice: read?.status === 'read' ? noticeForAddressLoad(hasStorageApart) : null,
   };
 }

@@ -4,7 +4,7 @@ import { useLatest } from '@birdspotter/birding-core/useLatest.ts';
 import { readAreaLinkText } from './areaLinkText.ts';
 import { browserCaches, deleteSavedMap } from './offlineMap.ts';
 import { noticeForAddressLoad, STORAGE_BLOCKED_MESSAGE, takeAreaLinkFromAddress, type AreaStartup } from './areaStartup.ts';
-import { isRunningInstalled } from '@birdspotter/birding-core/installOffer.ts';
+import { hasStorageApartFromInstalledApp } from '@birdspotter/birding-core/installOffer.ts';
 import {
   activeSavedArea,
   withActiveArea,
@@ -43,7 +43,7 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
       return false;
     }
     setError(null);
-    setNotice(source === 'address' ? noticeForAddressLoad(isRunningInstalled(window)) : null);
+    setNotice(source === 'address' ? noticeForAddressLoad(hasStorageApartFromInstalledApp(window)) : null);
     keep(withArea(saved, read.payload, read.data));
     onLoad();
     return true;

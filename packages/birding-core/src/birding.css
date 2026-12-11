@@ -393,6 +393,17 @@ button {
   color: var(--birding-success-text);
 }
 
+/* The fold-out fills the bar, so its steps wrap across the full width. */
+.birding-install > .birding-disclosure {
+  flex: 1;
+  min-width: 0;
+}
+
+.birding-install-list {
+  margin: 0 0 var(--birding-space-2);
+  padding-left: var(--birding-space-5);
+}
+
 .birding-message {
   display: flex;
   align-items: flex-start;

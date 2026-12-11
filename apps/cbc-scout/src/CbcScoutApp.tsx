@@ -56,6 +56,9 @@ const CIRCLE_SEARCH_SENDS =
 const NO_SIGNAL_DAY_NOTE =
   'CBC Scout keeps data it loaded today past 6 hours, until a signal returns or the day ends, so a count out of signal keeps its lists all day.';
 
+const AFTER_INSTALL =
+  'Enter your eBird key and settings again, and load your area again.';
+
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
 
@@ -240,7 +243,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   return (
     <div className="scout">
       <BirdingBar title={CBC_SCOUT.name} mark={<ScoutMark />} appScreens={SCOUT_SCREENS} onOpen={setScreen} />
-      <InstallBanner appName={CBC_SCOUT.name} installPrompt={installPrompt} />
+      <InstallBanner appName={CBC_SCOUT.name} afterInstall={AFTER_INSTALL} installPrompt={installPrompt} />
       {/* The Your areas screen covers these, so it shows them itself. */}
       {screen !== 'areas' && <Messages error={error} notice={notice} onDismissNotice={() => setNotice(null)} />}
       <ScoutMap
@@ -324,6 +327,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               distanceUnit={settings.distanceUnit}
               appSends={CIRCLE_SEARCH_SENDS}
               noSignalNote={NO_SIGNAL_DAY_NOTE}
+              afterInstall={AFTER_INSTALL}
             >
               <ScoutHelp distanceUnit={settings.distanceUnit} />
             </Help>
