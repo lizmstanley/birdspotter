@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit signatures
+      - run: npm audit signatures --prefix tools/tsc
       - run: node scripts/check-maplibre-pins.ts
       - run: npm run lint
       - run: npm run typecheck

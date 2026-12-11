@@ -1,0 +1,9 @@
+{
+  "name": "birdspotter-tsc",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "TypeScript 7 for type checking and builds. Its own install, so it sits beside the TypeScript 6 that typescript-eslint needs.",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
