@@ -198,6 +198,8 @@ Birding core (`packages/birding-core/src/`):
 - `audubonCircleList.ts`: Audubon's circle list from the CBC data server, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
 - `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the CBC data server through `audubonCirclePage.ts`. Circles only, never places.
 
+App icons and launch screens: Android builds its launch screen from the manifest's name, `background_color`, and an icon it picks by size; iOS ignores the manifest and shows an `apple-touch-startup-image` only when its media query names the exact screen, so each app links one picture per iPhone and iPad screen size, portrait and landscape. `scripts/appImages/generate.ts` draws every PNG icon and splash picture from `icon.svg` in headless Chrome, reusing the screenshot script's `cdp.ts`, so no image library joins the dependencies. The maskable icon shrinks the glyph to 80 percent on the icon's own background, inside the circle Android's masks keep. The status bar style is `default`, which keeps the page below the status bar; `black-translucent` would draw the page under white status bar text, which the light look would hide.
+
 Install screenshots: `apps/<app>/public/screenshot-*.png`, listed under `screenshots` in each manifest. `scripts/screenshots/capture.ts` takes them from the built apps in headless Chrome with made-up data from `sampleData.ts`. `site/installScreenshots.test.ts` checks each file against its manifest entry and Chrome's limits, not whether it is current.
 
 ## What would change with a server
