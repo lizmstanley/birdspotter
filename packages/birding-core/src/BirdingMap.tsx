@@ -4,7 +4,7 @@ import * as maplibregl from 'maplibre-gl';
 import { BASEMAP_STYLE_URL, fallBackToBlankBasemap } from './basemap.ts';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { FOLLOW_FIT_OPTIONS } from './followCamera.ts';
-import { keepLocationFields, takeOverLocationButton } from './locationTracking.ts';
+import { keepLocationFields, offerLocationOnAppleMobile, takeOverLocationButton } from './locationTracking.ts';
 import { startCreditsFolded } from './mapCredits.ts';
 import { mapPlaces, placeFeatures } from './mapPlaces.ts';
 import { setUpMapWorker } from './mapWorker.ts';
@@ -72,6 +72,7 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
     startCreditsFolded(map);
     // Added before load: its setup waits only on a permissions query, so it is done before a saved tracking state restarts it.
+    // An installed iOS app's query says denied before the person was asked, so there setup trusts the browser's geolocation.
     // Added first, so it tops the stack and stays when a short map hides the zoom buttons below it.
     const locationControl = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true, timeout: POSITION_TIMEOUT_MS },
@@ -80,6 +81,7 @@ export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: B
       fitBoundsOptions: FOLLOW_FIT_OPTIONS,
     });
     keepLocationFields(locationControl);
+    offerLocationOnAppleMobile(locationControl);
     map.addControl(locationControl, 'top-right');
     takeOverLocationButton(locationControl);
     map.addControl(new maplibregl.NavigationControl(), 'top-right');

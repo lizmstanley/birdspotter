@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { GeolocateControl, GeolocateErrorEvent, GeolocatePositionEvent } from 'maplibre-gl';
 import type { BirdingApp } from './birdingApp.ts';
+import { isAppleMobile } from './installOffer.ts';
 import { LOCATION_UNAVAILABLE, locationDeniedProblem, type LocationProblem } from './locationHelp.ts';
 import type { KeyValueStorage } from './storage.ts';
 
@@ -57,6 +58,22 @@ export function keepLocationFields(control: GeolocateControl): void {
       POSITION_UNAVAILABLE: error.POSITION_UNAVAILABLE,
       TIMEOUT: error.TIMEOUT,
     });
+}
+
+/** On iPhone and iPad an installed app's permissions query answers denied before the person was ever asked. */
+function isPermissionQueryUntrusted(): boolean {
+  return isAppleMobile(navigator.userAgent, navigator.maxTouchPoints);
+}
+
+/**
+ * Keeps the location button usable on iPhone and iPad when the browser can locate. MapLibre disables the button for
+ * good when the permissions query says denied, so a tap never starts a watch and iOS never shows its prompt.
+ * @param control a control not yet added to a map
+ */
+export function offerLocationOnAppleMobile(control: GeolocateControl): void {
+  const finishSetup = control._finishSetupUI;
+  control._finishSetupUI = (supported) =>
+    finishSetup(supported || (isPermissionQueryUntrusted() && navigator.geolocation !== undefined));
 }
 
 /** Starts the control's location watch unless one is running or the control is still setting up. */
@@ -178,14 +195,17 @@ export function followLocationControl(
   document.addEventListener('visibilitychange', restartIfStopped);
   if (!wantsTracking && readTrackingFlag(storage, app.trackingStorageKey)) control.trigger();
   // A permission denied earlier disables the location button with no error event, so the help would not show again.
-  navigator.permissions
-    ?.query({ name: 'geolocation' })
-    .then((status) => {
-      if (isFollowing && status.state === 'denied') setLive({ ...NOT_TRACKING, error: denied() });
-    })
-    .catch(() => {
-      // iOS 16 rejects this query; a denial then shows through the error event once the person taps the button.
-    });
+  // Where the query cannot be trusted, a denial shows through the error event once the person taps the button.
+  if (!isPermissionQueryUntrusted()) {
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((status) => {
+        if (isFollowing && status.state === 'denied') setLive({ ...NOT_TRACKING, error: denied() });
+      })
+      .catch(() => {
+        // A browser that rejects this query shows a denial through the error event too.
+      });
+  }
 
   return () => {
     isFollowing = false;

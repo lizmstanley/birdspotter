@@ -14,6 +14,7 @@ import {
   followPersonAgain,
   keepLocationFields,
   NOT_TRACKING,
+  offerLocationOnAppleMobile,
   stopFollowingPerson,
   takeOverLocationButton,
   type LiveLocation,
@@ -48,8 +49,26 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, 'document');
-  Reflect.deleteProperty(globalThis.navigator, 'permissions');
+  for (const field of ['permissions', 'userAgent', 'maxTouchPoints', 'geolocation']) {
+    Reflect.deleteProperty(globalThis.navigator, field);
+  }
 });
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0 Mobile Safari/537.36';
+
+function setNavigator(fields: { userAgent?: string; maxTouchPoints?: number; geolocation?: object; queryState?: string }) {
+  const { queryState, ...own } = fields;
+  for (const [field, value] of Object.entries(own)) {
+    Object.defineProperty(globalThis.navigator, field, { configurable: true, value });
+  }
+  if (queryState === undefined) return;
+  Object.defineProperty(globalThis.navigator, 'permissions', {
+    configurable: true,
+    value: { query: async () => ({ state: queryState }) },
+  });
+}
 
 function follow(control: FakeLocationControl, storage: MemoryStorage | null = new MemoryStorage()) {
   let live = NOT_TRACKING;
@@ -197,6 +216,59 @@ test('ignores a denied permission answer that arrives after following stops', as
   tracked.stop();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(tracked.current().error, null);
+});
+
+test('shows how to allow location on start on Android when permission was denied before', async () => {
+  setNavigator({ userAgent: ANDROID, maxTouchPoints: 5, queryState: 'denied' });
+  const tracked = follow(new FakeLocationControl());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(tracked.current().error?.text, 'Location is off.');
+});
+
+test('leaves the line clear on start on iPhone and iPad when the permissions query says denied', async () => {
+  for (const device of [{ userAgent: IPHONE, maxTouchPoints: 5 }, { userAgent: IPAD, maxTouchPoints: 5 }]) {
+    setNavigator({ ...device, queryState: 'denied' });
+    const tracked = follow(new FakeLocationControl());
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(tracked.current().error, null, device.userAgent);
+  }
+});
+
+test('shows how to allow location on iPhone once the browser reports permission denied', () => {
+  setNavigator({ userAgent: IPHONE, maxTouchPoints: 5, queryState: 'denied' });
+  const control = new FakeLocationControl();
+  const tracked = follow(control);
+  control.trigger();
+  control.fail(1);
+  assert.equal(tracked.current().error?.text, 'Location is off.');
+  assert.match(tracked.current().error?.steps ?? '', /Safari Websites/);
+});
+
+test('finishes location setup as supported on iPhone and iPad whenever the browser can locate', () => {
+  const cases = [
+    { name: 'iPhone, query denied', device: { userAgent: IPHONE, maxTouchPoints: 5 }, supported: false, expected: true },
+    { name: 'iPad, query denied', device: { userAgent: IPAD, maxTouchPoints: 5 }, supported: false, expected: true },
+    { name: 'Mac, query denied', device: { userAgent: IPAD, maxTouchPoints: 0 }, supported: false, expected: false },
+    { name: 'Android, query denied', device: { userAgent: ANDROID, maxTouchPoints: 5 }, supported: false, expected: false },
+    { name: 'Android, supported', device: { userAgent: ANDROID, maxTouchPoints: 5 }, supported: true, expected: true },
+  ];
+  for (const { name, device, supported, expected } of cases) {
+    setNavigator({ ...device, geolocation: {} });
+    const finished: boolean[] = [];
+    const control = { _finishSetupUI: (isSupported: boolean) => void finished.push(isSupported) };
+    offerLocationOnAppleMobile(control as unknown as GeolocateControl);
+    control._finishSetupUI(supported);
+    assert.deepEqual(finished, [expected], name);
+  }
+});
+
+test('leaves location setup unsupported on iPhone when the browser has no geolocation', () => {
+  setNavigator({ userAgent: IPHONE, maxTouchPoints: 5 });
+  const finished: boolean[] = [];
+  const control = { _finishSetupUI: (isSupported: boolean) => void finished.push(isSupported) };
+  offerLocationOnAppleMobile(control as unknown as GeolocateControl);
+  control._finishSetupUI(false);
+  assert.deepEqual(finished, [false]);
 });
 
 test('does not start tracking on show when the control was still setting up and the person never turned it on', () => {
