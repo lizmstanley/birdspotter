@@ -7,6 +7,7 @@ import { watchInstallPrompt } from '@birdspotter/birding-core/installPrompt.ts';
 import { requestPersistentStorage } from '@birdspotter/birding-core/persistentStorage.ts';
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
 import '@birdspotter/birding-core/birding.css';
+import { readAreaHandoff, settleAreaHandoff } from './areaHandoff.ts';
 import { startSavedAreas, takeAreaLinkFromAddress } from './areaStartup.ts';
 import { browserCaches, deleteMapsWithoutArea } from './offlineMap.ts';
 import { CbcScoutApp } from './CbcScoutApp.tsx';
@@ -39,7 +40,13 @@ void requestPersistentStorage();
 registerServiceWorker();
 const storage = scoutStorage();
 // Read before React renders so a StrictMode double render cannot load the link twice or miss it.
-const areaStartup = startSavedAreas(storage, takeAreaLinkFromAddress(window), hasStorageApartFromInstalledApp(window));
+const areaStartup = startSavedAreas(
+  storage,
+  takeAreaLinkFromAddress(window),
+  hasStorageApartFromInstalledApp(window),
+  readAreaHandoff(window)
+);
+settleAreaHandoff(window, import.meta.env.BASE_URL, areaStartup.isSaved);
 const mapCaches = browserCaches();
 // With the stored areas unread, every map would look like it had no area.
 if (mapCaches && areaStartup.isSavedListRead) {

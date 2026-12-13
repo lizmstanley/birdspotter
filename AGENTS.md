@@ -27,7 +27,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | --- | --- | --- | --- |
 | Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pg19`, or the local database server; the choice in `localStorage` `cbc_manager_data_store`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
 | Local database server (Node, npm `@lizmstanley/cbc-local-db`) | `apps/cbc-local-db/` | `127.0.0.1:5480` HTTP, `:5481` Postgres | PGlite in `<data folder>/pgdata`, token in `<data folder>/token`; data folder `~/cbc-local-db` by default |
-| CBC Scout (field counters' phone app) | `apps/cbc-scout/` | `cbc/scout/` | `localStorage`: `cbc_scout_areas`, `cbc_scout_active_area`, `cbc_scout_tracking`, `cbc_scout_settings`, `cbc_scout_session` |
+| CBC Scout (field counters' phone app) | `apps/cbc-scout/` | `cbc/scout/` | `localStorage`: `cbc_scout_areas`, `cbc_scout_active_area`, `cbc_scout_tracking`, `cbc_scout_settings`, `cbc_scout_session`. iPhone and iPad only: cookie `cbc_scout_area_handoff` |
 | Birdspotter (any birder's phone app) | `apps/birdspotter/` | `app/` | `localStorage`: `lgb_settings`, `lgb_tracking` |
 | Birding core | `packages/birding-core/src/` | imported as `@birdspotter/birding-core/<file>` | keys passed in by each app |
 | Site pages | `site/` | `/`, `cbc/`, `privacy/` | none. Plain HTML, relative links, no script, no manifest |
@@ -112,7 +112,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
   - Birdspotter's worker caches its files network first, except `assets/` cache first, and touches only caches prefixed `birdspotter-`.
   - Never remove a fetch handler. Chrome offers install only when one exists.
 - **Area link format** (`areaLink.ts`).
-  - Payload goes after `#`, never to a server.
+  - Payload goes after `#`, so opening a link sends it to no server. The one exception is the area cookie below.
   - Shape change bumps `AREA_LINK_FORMAT_VERSION`. Scout rejects unknown versions with `UnsupportedAreaLinkVersionError`.
   - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1, 2, and 3 readers stay.
   - Circles found by search sit in the same `cbc_scout_areas` list as `{ circle }` objects, checked by `storedCircleOrNull`. A shape change keeps a reader for the old shape.
@@ -121,6 +121,11 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.
   - The results email is always one plain address (`plainEmail.ts`). The encoder throws on any other, the decoder rejects it, and `circleResultsEmail` leaves out one that is not plain. Scout's `resultsEmail.ts` reads it at share time from the saved area the count started in.
   - The effort share choice is email (left out of the link), a form address, or none. A form address is always `https` (`isEffortFormUrl` in `effortShare.ts`): the manager refuses another on save, the encoder throws on one, and the decoder rejects the link.
+- **Area cookie** (`areaHandoff.ts`).
+  - iOS copies only cookies into a Home Screen app, once, when it is added. An iPhone or iPad browser tab keeps the active area's payload in `cbc_scout_area_handoff`; the installed app saves it and deletes its copy. Android and desktop never write it.
+  - The host receives it with page requests. It carries one area payload: no key, setting, or other area. `Path` is CBC Scout's `BASE_URL`.
+  - Wording never promises the area comes along.
+- **Open button after an Android install** (`launchInstalledApp.ts` in the core). The fallback address is the open page's own, ending in an empty `#`, so a failed launch keeps the page. An `https` intent or a plain link never reaches the app from inside its own scope.
 - **Audubon circle leaders** (names and emails from the CBC data server) are display only. They live in component state (`useCircleLeaders.ts`) and never reach the database, backups, area links, `localStorage`, or any cache.
 - **Shared effort.** Scout's **Share effort** follows the circle's choice from the area link (`countEffortShare.ts`). A link with no choice shares by email to its results email. With no results email, or a count with no area, it opens the share sheet (`navigator.share`), or copies the text where there is none. Effort never goes to an Audubon leader's email.
   - Web form: an anchor with `target="_blank" rel="noopener noreferrer"`, not `window.open`, so an installed app opens it in the phone's browser.

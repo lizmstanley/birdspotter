@@ -18,11 +18,11 @@ test('an opening link is saved and made active, with no notice where the install
   const storage = new MemoryStorage();
   const startup = startSavedAreas(storage, LINK, false);
   assert.equal(startup.saved.activeKey, 'MNMI/12');
-  assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, error: null, notice: null });
+  assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, isSaved: true, error: null, notice: null });
   assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/12');
 });
 
-test('an opening link in an iPhone or iPad browser tab says the Home Screen app keeps its own areas', () => {
+test('an opening link in an iPhone or iPad browser tab says how the area gets to the Home Screen app', () => {
   const startup = startSavedAreas(new MemoryStorage(), LINK, true);
   assert.equal(startup.notice, BROWSER_TAB_NOTICE);
   assert.equal(startup.saved.areas.length, 1);
@@ -93,4 +93,36 @@ test('circles stored with Audubon compiler fields are written again without them
 
   assert.equal(startup.error, null);
   assert.deepEqual(JSON.parse(storage.getItem(AREAS_STORAGE_KEY) ?? ''), [{ circle }]);
+});
+
+const HANDED_OVER = areaPayload({ areaCode: '7' });
+
+test('an area a browser tab handed over is saved and made active, with no message', () => {
+  const storage = new MemoryStorage();
+  const startup = startSavedAreas(storage, null, false, HANDED_OVER);
+  assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, isSaved: true, error: null, notice: null });
+  assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/7');
+});
+
+test('the opening link stays the active area over one handed over, and both are saved', () => {
+  const storage = new MemoryStorage();
+  startSavedAreas(storage, LINK, false, HANDED_OVER);
+  const { saved } = readSavedAreas(storage);
+  assert.equal(saved.activeKey, 'MNMI/12');
+  assert.deepEqual(saved.areas.map((area) => area.key), ['MNMI/7', 'MNMI/12']);
+});
+
+test('a handed-over area that cannot be read changes nothing and says nothing', () => {
+  const startup = startSavedAreas(new MemoryStorage(), null, false, 'broken');
+  assert.equal(startup.saved.areas.length, 0);
+  assert.equal(startup.error, null);
+  assert.equal(startup.isSaved, true);
+});
+
+test('a handed-over area the browser did not store loads for this session and is reported as not saved', () => {
+  const storage = new MemoryStorage();
+  storage.isBlocked = true;
+  const startup = startSavedAreas(storage, null, false, HANDED_OVER);
+  assert.equal(startup.saved.activeKey, 'MNMI/7');
+  assert.equal(startup.isSaved, false);
 });

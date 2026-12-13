@@ -1,13 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseInstallOffer, hasStorageApartFromInstalledApp, isRunningInstalled, type InstallContext } from './installOffer.ts';
+import {
+  chooseInstallOffer,
+  hasStorageApartFromInstalledApp,
+  isInstalledAppleApp,
+  isRunningInstalled,
+  type InstallContext,
+} from './installOffer.ts';
 
 const PIXEL_CHROME = 'Mozilla/5.0 (Linux; Android 17; Pixel 8 Pro) AppleWebKit/537.36 Chrome/157.0.0.0 Mobile Safari/537.36';
+const DESKTOP_CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/157.0.0.0 Safari/537.36';
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1';
 const IPAD_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15';
 
 function context(overrides: Partial<InstallContext>): InstallContext {
-  return { isRunningInstalled: false, hasInstallPrompt: false, userAgent: PIXEL_CHROME, maxTouchPoints: 5, ...overrides };
+  return { isRunningInstalled: false, hasInstallPrompt: false, isJustInstalled: false, userAgent: PIXEL_CHROME, maxTouchPoints: 5, ...overrides };
 }
 
 test('offers the install button when Chrome has a prompt ready', () => {
@@ -16,6 +23,11 @@ test('offers the install button when Chrome has a prompt ready', () => {
 
 test('offers nothing on Android before Chrome has a prompt ready', () => {
   assert.equal(chooseInstallOffer(context({})), 'none');
+});
+
+test('shows the way to the app just installed on Android, and on desktop nothing', () => {
+  assert.equal(chooseInstallOffer(context({ isJustInstalled: true })), 'open-installed');
+  assert.equal(chooseInstallOffer(context({ isJustInstalled: true, userAgent: DESKTOP_CHROME, maxTouchPoints: 0 })), 'none');
 });
 
 test('offers the share-sheet steps on iPhone', () => {
@@ -66,4 +78,11 @@ test('the installed app on iPhone has no storage apart from itself', () => {
 
 test('an Android browser tab shares storage with the installed app', () => {
   assert.equal(hasStorageApartFromInstalledApp(fakeWindow(false, undefined, PIXEL_CHROME)), false);
+});
+
+test('only an app opened from the Home Screen on iPhone or iPad is an installed Apple app', () => {
+  assert.equal(isInstalledAppleApp(fakeWindow(false, true, IPHONE_SAFARI)), true);
+  assert.equal(isInstalledAppleApp(fakeWindow(true, undefined, IPAD_SAFARI)), true);
+  assert.equal(isInstalledAppleApp(fakeWindow(false, false, IPHONE_SAFARI)), false);
+  assert.equal(isInstalledAppleApp(fakeWindow(true, undefined, PIXEL_CHROME)), false);
 });

@@ -178,7 +178,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             under <strong>How to install</strong>. On
             Android, in Chrome, tap <strong>Install</strong> on the bar at the top of CBC Scout, once
             Chrome offers it. It also works in a plain browser tab. On iPhone and iPad, the home screen app
-            keeps its own storage, apart from the browser, so a counter loads the area again there.
+            keeps its own storage, apart from the browser. The area active in the browser tab when the counter
+            adds the app should come along. If it is not there, the counter loads it in the app with{' '}
+            <strong>Paste link</strong> or <strong>Scan QR code</strong>.
           </li>
           <li>
             <strong>eBird key:</strong> the area, map, notes, and count work without one. Sightings and
@@ -286,7 +288,10 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             each hotspot in the area with a report in the days back. It sends map views
             to OpenFreeMap. GitHub, which hosts the site, sends CBC Scout&apos;s files. Each of them sees
             the phone&apos;s IP address. Nothing goes to any other server. The area data sits after the{' '}
-            <code>#</code> in the link, so it never reaches a server. The{' '}
+            <code>#</code> in the link, so opening the link sends it to no server. On iPhone and iPad, a browser
+            tab keeps the active area, with any leader&apos;s name, phone, or email in the link, in a cookie for up
+            to 7 days, so the area can come along to the home screen app. The phone sends that cookie to GitHub with
+            each request for CBC Scout&apos;s files. The{' '}
             <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
               privacy page
             </a>{' '}

@@ -6,6 +6,8 @@ export interface AreaStartup {
   readonly saved: SavedAreas;
   /** False when the browser blocked reading the stored areas, so `saved` may lack areas the phone keeps. */
   readonly isSavedListRead: boolean;
+  /** False when `saved` holds a change the browser did not store. */
+  readonly isSaved: boolean;
   readonly error: string | null;
   readonly notice: string | null;
 }
@@ -13,7 +15,7 @@ export interface AreaStartup {
 export const STORAGE_BLOCKED_MESSAGE =
   'Your browser blocked saving areas. Loaded areas work until you close CBC Scout.';
 export const BROWSER_TAB_NOTICE =
-  'Area loaded in this browser tab. The Home Screen app keeps its own areas: open it and load the area there with Paste link or Scan QR code.';
+  'Area loaded in this browser tab. CBC Scout on the Home Screen keeps its own areas. If you add it now, this area should come along. If the area is not there, load it in that app with Paste link or Scan QR code.';
 
 export function unreadableAreasMessage(count: number): string {
   return count === 1
@@ -23,7 +25,7 @@ export function unreadableAreasMessage(count: number): string {
 
 /**
  * @param hasStorageApart true when the installed app does not see what this page saves
- * @returns the browser-tab notice when the loaded area will not be in the installed app, else null
+ * @returns the browser-tab notice when the loaded area may not be in the installed app, else null
  */
 export function noticeForAddressLoad(hasStorageApart: boolean): string | null {
   return hasStorageApart ? BROWSER_TAB_NOTICE : null;
@@ -55,15 +57,26 @@ function readStoredAreas(storage: KeyValueStorage | null): StoredStart {
 }
 
 /**
- * Reads the saved areas, adds the area from the opening link if there is one, and saves the result.
+ * Reads the saved areas, adds the area a browser tab handed over and then the one from the opening link, so the link's
+ * is the active one, and saves the result. A handed-over payload that cannot be read adds nothing and says nothing.
  * @param startLink the page address when it carried area data, else null
  * @param hasStorageApart true when the installed app does not see what this page saves
+ * @param handoffPayload the area payload a browser tab left for this installed app, else null
  */
-export function startSavedAreas(storage: KeyValueStorage | null, startLink: string | null, hasStorageApart: boolean): AreaStartup {
+export function startSavedAreas(
+  storage: KeyValueStorage | null,
+  startLink: string | null,
+  hasStorageApart: boolean,
+  handoffPayload: string | null = null
+): AreaStartup {
   const stored = readStoredAreas(storage);
+  const handoff = handoffPayload === null ? null : readAreaLinkText(handoffPayload);
   const read = startLink === null ? null : readAreaLinkText(startLink);
-  const saved = read?.status === 'read' ? withArea(stored.saved, read.payload, read.data) : stored.saved;
-  const isChanged = read?.status === 'read' || stored.unreadableCount > 0 || stored.legacyCircleCount > 0;
+  const saved = [handoff, read].reduce(
+    (areas, next) => (next?.status === 'read' ? withArea(areas, next.payload, next.data) : areas),
+    stored.saved
+  );
+  const isChanged = saved !== stored.saved || stored.unreadableCount > 0 || stored.legacyCircleCount > 0;
   const isBlocked = isChanged && (storage === null || stored.isStorageBlocked || !writeSavedAreas(storage, saved));
 
   const errors = [
@@ -74,6 +87,7 @@ export function startSavedAreas(storage: KeyValueStorage | null, startLink: stri
   return {
     saved,
     isSavedListRead: !stored.isStorageBlocked,
+    isSaved: !isBlocked,
     error: errors.length > 0 ? errors.join(' ') : null,
     notice: read?.status === 'read' ? noticeForAddressLoad(hasStorageApart) : null,
   };

@@ -18,10 +18,10 @@ test('finds Add to Home Screen behind View More, then keeps Open as Web App on',
   assert.match(steps[2] ?? '', /^Tap Add to Home Screen\. If Open as Web App shows, leave it on\. Then tap Add\.$/);
 });
 
-test('ends by saying the installed app starts empty, with the app note', () => {
+test('ends by closing the tab and opening the app from the Home Screen, with the app note', () => {
   assert.equal(
     steps.at(-1),
-    'Open CBC Scout from the Home Screen. It keeps its own storage, apart from this browser, so it starts empty. Load your area again.',
+    'Close this tab and open CBC Scout from the Home Screen. It keeps its own storage, apart from this browser. Load your area again.',
   );
 });
 

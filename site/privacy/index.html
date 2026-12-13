@@ -34,7 +34,7 @@
   <body>
     <main>
       <h1>Privacy: Birdspotter and CBC Scout</h1>
-      <p>Last changed December 10, 2026.</p>
+      <p>Last changed December 12, 2026.</p>
       <p>
         This page covers the two phone apps on this site, <a href="../app/">Birdspotter</a> and
         <a href="../cbc/scout/">CBC Scout</a>. It does not cover the CBC Circle Manager, the compiler's tool; its Help
@@ -118,6 +118,14 @@
       <p>
         GitHub hosts this site. Opening an app, or the app checking for an update, asks GitHub for the app's own files.
       </p>
+      <p>
+        On iPhone and iPad, CBC Scout in a browser tab keeps the active area in a cookie for up to 7 days after your
+        last visit. Adding CBC Scout to the Home Screen copies the site's cookies into the app, and nothing else, so
+        the cookie is how the area can come along. The phone sends the cookie to GitHub with each request for CBC
+        Scout's files. It holds what the area link holds: the area outline, any name, phone, and email of the area's
+        leaders, the compiler's note for counters, and how to send effort. I don't receive it. The installed app
+        deletes its copy once it has saved the area. Android phones and computers have no such cookie.
+      </p>
 
       <h3>Your IP address</h3>
       <p>Every request above shows your phone's IP address to the service that answers it.</p>
@@ -169,7 +177,7 @@
         The apps keep these in your browser's storage for this site. That storage belongs to
         <code>lizstanley.com</code>, so every page on <code>lizstanley.com</code> shares it, the apps and the
         circle manager included. On iPhone and iPad, an app added to the Home Screen keeps its own storage, apart from
-        Safari and the other apps.
+        Safari and the other apps. It starts with a copy of this site's cookies.
       </p>
       <ul>
         <li>your eBird key. Saving it in one app saves it for the others in the same browser.</li>
@@ -183,6 +191,7 @@
         </li>
         <li>each app's settings, including how many days back its Sightings list goes, whether CBC Scout buzzes or beeps at your area's edge and shows your route and your location on the map, whether effort tracking is on and you have seen its notice, and whether location is on</li>
         <li>in CBC Scout, the saved areas and found circles, and which one is active</li>
+        <li>in CBC Scout on iPhone and iPad, the active area's cookie described under GitHub Pages above</li>
         <li>Audubon's list of count circles, once CBC Scout has downloaded it. It holds no names or emails.</li>
         <li>
           in CBC Scout, the count session, with its route: the location points recorded while counting. Effort typed
@@ -194,7 +203,8 @@
       <p>
         A saved area holds the area outline, the name, phone, and email of the area's leaders, your compiler's note
         for counters, and the email address your compiler wants effort sent to. That data comes in the part of the area link after the <code>#</code>, which a browser never
-        sends to a server. CBC Scout removes it from the address bar once it has read it.
+        sends to a server when it opens the link. CBC Scout removes it from the address bar once it has read it. On
+        iPhone and iPad, the cookie described under GitHub Pages above does send the active area's data to GitHub.
       </p>
       <p>
         A found circle holds the circle's code, name, and center, and its count date when Audubon lists it. The
@@ -206,7 +216,7 @@
         <strong>Paste from clipboard</strong> reads the clipboard only when you tap it.
       </p>
       <p>
-        <strong>Remove area</strong> takes an area and its street map off the phone, <strong>Remove circle</strong>
+        <strong>Remove area</strong> takes an area, its street map, and its cookie off the phone, <strong>Remove circle</strong>
         takes a found circle off, and
         <strong>Remove street map</strong> takes only the map. Clearing this site's data in your browser's settings
         removes everything above from that browser. It also removes the circle manager's saved circles in that
