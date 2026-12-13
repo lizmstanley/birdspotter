@@ -4,6 +4,8 @@ import { useLatest } from '@birdspotter/birding-core/useLatest.ts';
 import { readAreaLinkText } from './areaLinkText.ts';
 import { browserCaches, deleteSavedMap } from './offlineMap.ts';
 import { noticeForAddressLoad, STORAGE_BLOCKED_MESSAGE, takeAreaLinkFromAddress, type AreaStartup } from './areaStartup.ts';
+import { settleAreaHandoff } from './areaHandoff.ts';
+import { useAreaHandoff } from './useAreaHandoff.ts';
 import { hasStorageApartFromInstalledApp } from '@birdspotter/birding-core/installOffer.ts';
 import {
   activeSavedArea,
@@ -32,7 +34,9 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
 
   function keep(next: SavedAreas): void {
     setSaved(next);
-    if (!storage || !writeSavedAreas(storage, next)) setError(STORAGE_BLOCKED_MESSAGE);
+    const isSaved = storage !== null && writeSavedAreas(storage, next);
+    if (!isSaved) setError(STORAGE_BLOCKED_MESSAGE);
+    settleAreaHandoff(window, import.meta.env.BASE_URL, isSaved);
   }
 
   /** @returns true when the text held an area and it is now the active one */
@@ -59,9 +63,12 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [loadAreaTextRef]);
 
+  const activeArea = activeSavedArea(saved);
+  useAreaHandoff(storage, activeArea);
+
   return {
     areas: saved.areas,
-    activeArea: activeSavedArea(saved),
+    activeArea,
     loadAreaText,
     pickArea: (key: string) => keep(withActiveArea(saved, key)),
     saveCircle: (circle: FoundCircle) => {

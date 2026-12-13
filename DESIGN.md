@@ -116,6 +116,16 @@ Birding spots often have a poor signal, so Birdspotter's worker follows CBC Scou
 
 One rule differs. Built files under `assets/` are answered from the save first, and from the network only when not saved. Their names change with every build, so a saved one is never stale. With network first, each built file waits on the network again after the page does: on a weak signal that answers the page, up to 4 more seconds for the built files, and on a good signal a `304` round trip per file once the host's 10-minute cache lapses. Cache first leaves the page as the only wait. A page served from the save therefore needs no record of its client, as CBC Scout keeps. CBC Scout keeps network first for built files today.
 
+### An area comes along to the Home Screen on iPhone
+
+iOS gives a Home Screen app its own storage, apart from the browser the area link opened in. Since iOS 17.2 it copies the site's cookies into the app once, at Add to Home Screen, and nothing else. So in an iPhone or iPad browser tab, CBC Scout keeps the active area's link payload in a cookie (`areaHandoff.ts`), renewed at each visit for 7 days and cleared when no area is active. The installed app reads it on start through the same checks as any area link, saves the area, and deletes its copy, so a later start can't bring back an area the counter removed. If saving fails, the cookie stays for the next start. An area link in the opening address stays the active area. The cookie names CBC Scout's folder as its path, so requests for the other apps never carry it. A payload too large for a cookie is not handed over, so the wording never promises the area is there. The cost is that the area, with any leader contact in it, goes to GitHub Pages with page requests; the privacy page says so. Android and desktop share storage with the installed app and write no cookie.
+
+Rejected: a manifest whose `start_url` carries the area, since no source confirms iOS reads a manifest changed by script; and a cookie with every area, the eBird key, or settings, which sends more to the host than the counter's first need.
+
+### Opening the app after an install on Android
+
+After `appinstalled`, the install bar on Android shows **Open**. Chrome launches an app only on a tap. A plain link in the app's scope stays in the tab, because the page it is on is in that scope too, and an `https` intent resolves to Chrome itself and reloads the tab. The button opens an intent no app answers, with the page's own address as its fallback (`launchInstalledApp.ts`): Chrome looks for an installed app that covers a fallback address before it loads it, with no check on where the link came from. On Android 12 and later that needs Chrome 158. When it fails, Chrome loads the fallback in the tab, and the address ends in an empty `#`, so the open page and its state stay. The bar says to use the home screen if nothing happens. Desktop shows no bar after an install.
+
 ### CBC Scout saves an area's street map
 
 A counter saves the active area's street map from **Your areas**, with a signal, before going out. The page, not the worker, runs the download (`offlineMap.ts`): it fetches OpenFreeMap's style, each source's TileJSON, the sprite at 1x and 2x, three glyph ranges (Latin, Latin Extended-A, punctuation) for each font the style's labels use, the shaded relief tiles to zoom 6, and every vector tile from zoom 0 to 14 that touches the bounding box of the area's outline. Vector tiles stop at 14 because the source has none above it; MapLibre overzooms. It reads the style rather than fixed URLs, since OpenFreeMap moves sources between its `planet` and `backup_planet` builds.
@@ -184,7 +194,7 @@ CBC Scout (`apps/cbc-scout/src/`):
 - `areaRegion.ts`: the count circle as the pinned query, the closer look just covering a shaped area (its own search plus each hotspot inside), and the area test that puts places in the area first.
 - `settledStatus.ts`: the area status, changed only after it holds clear of the edge. A count pauses from the first fix of the run that left its area (`areaPause.ts` picks the prompt), and never resumes on its own, so a drive back through the area is not counted.
 - `circleEbird.ts` and `useCircleEbird.ts`: a circle's eBird lists from the CBC data server, for a counter with no key.
-- `savedAreas.ts` (saved areas and found circles), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `countEffortShare.ts` (the circle's share choice, the share sheet when the link names no destination, and the filled form address), `scoutIdentity.ts`.
+- `savedAreas.ts` (saved areas and found circles), `areaHandoff.ts` (the cookie that carries the active area to the Home Screen app on iPhone and iPad), `CircleSearchForm.tsx` (the core's Audubon search by text or near the phone, circles only), `countSession.ts`, `scoutSettings.ts`, `offlineMap.ts`, `leaderContact.ts`, `resultsEmail.ts` (the effort email), `countEffortShare.ts` (the circle's share choice, the share sheet when the link names no destination, and the filled form address), `scoutIdentity.ts`.
 
 Birding core (`packages/birding-core/src/`):
 
@@ -194,7 +204,7 @@ Birding core (`packages/birding-core/src/`):
 - `BirdingBar.tsx` and `screens.ts`: the menu bar and its full screen.
 - `LayoutFrames.tsx` and `mapLayout.ts`: the map and the lists split the screen, or either takes it all, by a chevron at the edge between them that points the way the edge moves. The map is hidden, never removed, so it keeps its view and layers. `icons.tsx` holds the shared icons as inline SVG, the chevron among them, so they look the same on every phone and in both apps.
 - `DisclosureMarker.tsx`: the chevron before each line that opens a section on tap. A `<details>` with class `birding-disclosure`, or the places toggle by its `aria-expanded`, turns it down while open.
-- `installPrompt.ts`, `installOffer.ts`, `installSteps.ts`: Chrome's install prompt, when to offer install and whether this tab's storage reaches the installed app, and the iPhone and iPad Home Screen steps.
+- `installPrompt.ts`, `installOffer.ts`, `installSteps.ts`, `launchInstalledApp.ts`: Chrome's install prompt, when to offer install and whether this tab's storage reaches the installed app, the iPhone and iPad Home Screen steps, and the link that opens the app after an Android install.
 - `audubonCircleList.ts`: Audubon's circle list from the CBC data server, kept in Cache Storage (`cbc-circle-list`) and checked with its ETag once it is a year old. A failed check keeps the saved copy. It holds no leader names or emails.
 - `audubonCircles.ts`: search over that list by code or name, or within a distance of a point (nearest first), and one circle's details from the CBC data server through `audubonCirclePage.ts`. Circles only, never places.
 

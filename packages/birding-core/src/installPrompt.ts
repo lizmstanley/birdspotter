@@ -6,6 +6,8 @@ interface BeforeInstallPromptEvent extends Event {
 export interface InstallPromptStore {
   readonly subscribe: (listener: () => void) => () => void;
   readonly hasPrompt: () => boolean;
+  /** True once the app was installed from this page, until Chrome offers the install again. */
+  readonly isInstalled: () => boolean;
   readonly install: () => Promise<void>;
 }
 
@@ -15,6 +17,7 @@ export interface InstallPromptStore {
  */
 export function watchInstallPrompt(win: Window): InstallPromptStore {
   let deferred: BeforeInstallPromptEvent | null = null;
+  let isInstalled = false;
   const listeners = new Set<() => void>();
 
   function setDeferred(next: BeforeInstallPromptEvent | null): void {
@@ -24,9 +27,13 @@ export function watchInstallPrompt(win: Window): InstallPromptStore {
 
   win.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
+    isInstalled = false;
     setDeferred(event as BeforeInstallPromptEvent);
   });
-  win.addEventListener('appinstalled', () => setDeferred(null));
+  win.addEventListener('appinstalled', () => {
+    isInstalled = true;
+    setDeferred(null);
+  });
 
   return {
     subscribe(listener) {
@@ -34,6 +41,7 @@ export function watchInstallPrompt(win: Window): InstallPromptStore {
       return () => listeners.delete(listener);
     },
     hasPrompt: () => deferred !== null,
+    isInstalled: () => isInstalled,
     async install() {
       const prompt = deferred;
       if (!prompt) return;

@@ -3,10 +3,11 @@ import { DisclosureMarker } from './DisclosureMarker.tsx';
 import { chooseInstallOffer, isRunningInstalled } from './installOffer.ts';
 import type { InstallPromptStore } from './installPrompt.ts';
 import { appleInstallSteps } from './installSteps.ts';
+import { launchInstalledApp } from './launchInstalledApp.ts';
 
 interface AppleInstallStepsListProps {
   readonly appName: string;
-  /** Sentences on what to enter again in the installed app, which starts empty on iPhone and iPad. */
+  /** Sentences on what the installed app holds and what to enter again in it, on iPhone and iPad. */
   readonly afterInstall: string;
 }
 
@@ -27,9 +28,11 @@ export function AppleInstallStepsList({ appName, afterInstall }: AppleInstallSte
 
 export function InstallBanner({ appName, afterInstall, installPrompt }: InstallBannerProps) {
   const hasInstallPrompt = useSyncExternalStore(installPrompt.subscribe, installPrompt.hasPrompt);
+  const isJustInstalled = useSyncExternalStore(installPrompt.subscribe, installPrompt.isInstalled);
   const offer = chooseInstallOffer({
     isRunningInstalled: isRunningInstalled(window),
     hasInstallPrompt,
+    isJustInstalled,
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,
   });
@@ -40,6 +43,18 @@ export function InstallBanner({ appName, afterInstall, installPrompt }: InstallB
         <span>Install {appName} on this device.</span>
         <button type="button" onClick={() => void installPrompt.install()}>
           Install
+        </button>
+      </div>
+    );
+  }
+  if (offer === 'open-installed') {
+    return (
+      <div className="birding-install" role="status">
+        <span>
+          {appName} is installed. Tap Open. If nothing happens, open {appName} from your home screen.
+        </span>
+        <button type="button" onClick={() => launchInstalledApp(window)}>
+          Open
         </button>
       </div>
     );

@@ -15,7 +15,7 @@ interface HelpProps {
   readonly appSends?: string;
   /** A sentence ending the no-signal section, on when this app keeps eBird data longer. */
   readonly noSignalNote?: string;
-  /** Sentences on what to enter again in the installed app, which starts empty on iPhone and iPad. */
+  /** Sentences on what the installed app holds and what to enter again in it, on iPhone and iPad. */
   readonly afterInstall: string;
   /** The app's own sections, after the shared ones. */
   readonly children?: ReactNode;

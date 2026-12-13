@@ -53,11 +53,14 @@ const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'You
 const CIRCLE_SEARCH_SENDS =
   "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Share effort opens the compiler's web form or site, with the count's effort in its address, only when the area link names one and the counter taps it.";
 
+const AREA_COOKIE_SENDS =
+  "On iPhone and iPad, CBC Scout in a browser tab keeps the active area in a cookie for up to 7 days, so the area can come along when you add CBC Scout to the Home Screen. It holds any leader's name, phone, or email in the area link. The phone sends it to GitHub with each request for CBC Scout's files. The installed app deletes its copy once it has saved the area.";
+
 const NO_SIGNAL_DAY_NOTE =
   'CBC Scout keeps data it loaded today past 6 hours, until a signal returns or the day ends, so a count out of signal keeps its lists all day.';
 
 const AFTER_INSTALL =
-  'Enter your eBird key and settings again, and load your area again.';
+  'Your active area should be in it. If it is not, load it there with Paste link or Scan QR code. Enter your eBird key and settings again.';
 
 // The privacy page sits at the site root, two folders above cbc/scout/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
@@ -325,7 +328,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               appName={CBC_SCOUT.name}
               privacyUrl={PRIVACY_URL}
               distanceUnit={settings.distanceUnit}
-              appSends={CIRCLE_SEARCH_SENDS}
+              appSends={`${CIRCLE_SEARCH_SENDS} ${AREA_COOKIE_SENDS}`}
               noSignalNote={NO_SIGNAL_DAY_NOTE}
               afterInstall={AFTER_INSTALL}
             >

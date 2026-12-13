@@ -48,7 +48,17 @@ test('drops the prompt when the app is installed some other way', () => {
   target.dispatchEvent(promptEvent().event);
   target.dispatchEvent(new Event('appinstalled'));
   assert.equal(store.hasPrompt(), false);
+  assert.equal(store.isInstalled(), true);
   assert.equal(notifications(), 2);
+});
+
+test('a new install offer means the app was removed', () => {
+  const { target, store } = setUp();
+  assert.equal(store.isInstalled(), false);
+  target.dispatchEvent(new Event('appinstalled'));
+  target.dispatchEvent(promptEvent().event);
+  assert.equal(store.isInstalled(), false);
+  assert.equal(store.hasPrompt(), true);
 });
 
 test('stops notifying a listener after it unsubscribes', () => {
