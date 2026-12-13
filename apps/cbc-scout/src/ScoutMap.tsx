@@ -22,7 +22,7 @@ import { effortShareFor } from './countEffortShare.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { isRecording } from './countSession.ts';
 import { locationLine } from './locationLine.ts';
-import { spotsShownFor, type MicrohabitatSet } from './microhabitats.ts';
+import type { MicrohabitatSpot } from './microhabitats.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures, setRouteShown } from './routeLayers.ts';
 import { entryCircleCenter, sessionAreaFor, type SavedEntry } from './savedAreas.ts';
 import { SessionPanel, STOP_QUESTION } from './SessionPanel.tsx';
@@ -87,8 +87,10 @@ interface ScoutMapProps {
   /** Off hides the count bar and pauses a running count, so nothing records out of sight. */
   readonly isEffortTrackingOn: boolean;
   readonly isRouteShown: boolean;
-  /** The circle's habitat spots, or null to show none. */
-  readonly habitatSpots: MicrohabitatSet | null;
+  /** The habitat spots to show: the area's, or the whole circle's with no area. */
+  readonly habitatSpots: readonly MicrohabitatSpot[];
+  /** Opens the spot's row in the Habitats tab, from its popup. */
+  readonly onOpenSpotRow: (spotId: string) => void;
   /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
   readonly isLocationShown: boolean;
   readonly setError: (message: string | null) => void;
@@ -115,6 +117,7 @@ export function ScoutMap({
   isEffortTrackingOn,
   isRouteShown,
   habitatSpots,
+  onOpenSpotRow,
   isLocationShown,
   setError,
   setNotice,
@@ -148,12 +151,8 @@ export function ScoutMap({
   const line = locationLine(live, area, circle, settled);
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
   const sessionArea = active ? sessionAreaFor(active) : null;
-  const shownSpots = useMemo(
-    () => (habitatSpots && active ? spotsShownFor(habitatSpots, active) : []),
-    [habitatSpots, active]
-  );
   const [pickedSpotId, setPickedSpotId] = useState<string | null>(null);
-  const pickedSpot = shownSpots.find((spot) => spot.id === pickedSpotId) ?? null;
+  const pickedSpot = habitatSpots.find((spot) => spot.id === pickedSpotId) ?? null;
   // Hiding the spots, or a new file without the picked one, closes its popup.
   if (pickedSpotId !== null && !pickedSpot) setPickedSpotId(null);
   const [spotPopupNode] = useState(() => document.createElement('div'));
@@ -209,8 +208,8 @@ export function ScoutMap({
   }, [readyMap, stretches, isRouteShown]);
 
   useEffect(() => {
-    if (readyMap) setSourceData(readyMap, SPOT_SOURCE, spotFeatures(shownSpots));
-  }, [readyMap, shownSpots]);
+    if (readyMap) setSourceData(readyMap, SPOT_SOURCE, spotFeatures(habitatSpots));
+  }, [readyMap, habitatSpots]);
 
   useEffect(() => {
     if (readyMap) return handleSpotTaps(readyMap, setPickedSpotId);
@@ -260,7 +259,11 @@ export function ScoutMap({
           />
         </div>
       </MapFrame>
-      {pickedSpot && habitatSpots && createPortal(<SpotPopup spot={pickedSpot} set={habitatSpots} />, spotPopupNode)}
+      {pickedSpot &&
+        createPortal(
+          <SpotPopup spot={pickedSpot} origin={live.position} distanceUnit={distanceUnit} onOpenRow={onOpenSpotRow} />,
+          spotPopupNode
+        )}
       <SessionPanel
         isEffortTrackingOn={isEffortTrackingOn}
         session={count.session}

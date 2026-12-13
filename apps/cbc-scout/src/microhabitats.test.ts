@@ -48,7 +48,7 @@ function problemOf(body: string): MicrohabitatFormatProblem | null {
 test('reads the published file, filling in each spot from the shared lists', () => {
   const raw = published();
   const first = raw.spots[0] as { t: number[]; an: number; w: number };
-  const targets = raw.targets as { species: string }[];
+  const targets = raw.targets as Record<string, unknown>[];
 
   const set = parseMicrohabitats(PUBLISHED);
 
@@ -62,9 +62,13 @@ test('reads the published file, filling in each spot from the shared lists', () 
     microhabitat: 'groundwater_seep',
     habitatLabel: 'Groundwater Spring / Seep',
     accessLabel: 'Roadside / Overlook',
+    detail: 'MN DNR Spring (depression_water_table)',
     accessNote: (raw.accessNotes as string[])[first.an],
     weatherNote: (raw.weatherSummaries as string[])[first.w],
-    targetSpecies: first.t.map((index) => targets[index].species),
+    targets: first.t.map((index) => {
+      const { species, weatherFit, effortFit, owlWindow, tactic } = targets[index];
+      return { species, weatherFit, effortFit, owlWindow, tactic };
+    }),
     lng: -93.21899,
     lat: 44.85651,
   });
@@ -84,13 +88,23 @@ test('reads a circle code in any case', () => {
   assert.equal(parseMicrohabitats(JSON.stringify({ ...published(), circleCode: 'mnbl' })).spots.length, 400);
 });
 
-test('reads a spot with no access note, weather note, or targets as having none', () => {
+test('reads a spot with no detail, access note, weather note, or targets as having none', () => {
   const raw = published();
-  for (const field of ['an', 'w', 't']) Reflect.deleteProperty(raw.spots[0], field);
+  for (const field of ['detail', 'an', 'w', 't']) Reflect.deleteProperty(raw.spots[0], field);
 
   const [spot] = parseMicrohabitats(JSON.stringify(raw)).spots;
 
-  assert.deepEqual([spot.accessNote, spot.weatherNote, spot.targetSpecies], ['', '', []]);
+  assert.deepEqual([spot.detail, spot.accessNote, spot.weatherNote, spot.targets], ['', '', '', []]);
+});
+
+test('reads a target with only its species as having no fit, owl window, or tactic', () => {
+  const raw = published();
+  raw.targets = [{ species: 'Made-up Wren' }];
+  raw.spots = [{ ...raw.spots[0], t: [0] }];
+
+  const [spot] = parseMicrohabitats(JSON.stringify(raw)).spots;
+
+  assert.deepEqual(spot.targets, [{ species: 'Made-up Wren', weatherFit: '', effortFit: '', owlWindow: '', tactic: '' }]);
 });
 
 const REJECTED: readonly (readonly [string, () => string, MicrohabitatFormatProblem])[] = [
@@ -102,6 +116,8 @@ const REJECTED: readonly (readonly [string, () => string, MicrohabitatFormatProb
   ['no attribution', () => JSON.stringify({ ...published(), attribution: '' }), 'fields'],
   ['no spots list', () => JSON.stringify({ ...published(), spots: undefined }), 'fields'],
   ['a target with no species', () => JSON.stringify({ ...published(), targets: [{ tier: 'x' }] }), 'fields'],
+  ['a target with a tactic that is not text', () => JSON.stringify({ ...published(), targets: [{ species: 'x', tactic: 1 }] }), 'fields'],
+  ['a spot with a detail that is not text', () => withSpot(0, { detail: ['x'] }), 'spot'],
   ['a spot with no latitude', () => withoutSpotField('lat'), 'spot'],
   ['a spot with no access tier', () => withoutSpotField('accessTier'), 'spot'],
   ['a spot with no area', () => withoutSpotField('area'), 'spot'],

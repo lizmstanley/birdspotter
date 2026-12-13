@@ -14,6 +14,15 @@ export const MICROHABITAT_FORMAT_VERSION = 1;
 const CACHE_NAME = 'cbc-microhabitats';
 const PRIVATE_ACCESS_TIER = 'private_outreach_candidate';
 
+/** A bird to look for at a spot, with how the count day's weather and effort suit it. Empty text means the file gave none. */
+export interface MicrohabitatTarget {
+  readonly species: string;
+  readonly weatherFit: string;
+  readonly effortFit: string;
+  readonly owlWindow: string;
+  readonly tactic: string;
+}
+
 export interface MicrohabitatSpot {
   readonly id: string;
   /** The count area number the spot sits in, as the site writes it. */
@@ -23,9 +32,11 @@ export interface MicrohabitatSpot {
   readonly microhabitat: string;
   readonly habitatLabel: string;
   readonly accessLabel: string;
+  /** What the site's source says the place is, such as `MN DNR Spring (depression_water_table)`. */
+  readonly detail: string;
   readonly accessNote: string;
   readonly weatherNote: string;
-  readonly targetSpecies: readonly string[];
+  readonly targets: readonly MicrohabitatTarget[];
   readonly lng: number;
   readonly lat: number;
 }
@@ -89,22 +100,38 @@ function listEntryOrNull<T>(list: readonly T[], index: unknown, none: T): T | nu
 }
 
 interface SharedLists {
-  readonly targetSpecies: readonly string[];
+  readonly targets: readonly MicrohabitatTarget[];
   readonly weatherNotes: readonly string[];
   readonly accessNotes: readonly string[];
 }
 
-function targetSpeciesOrNull(lists: SharedLists, indexes: unknown): readonly string[] | null {
+function spotTargetsOrNull(lists: SharedLists, indexes: unknown): readonly MicrohabitatTarget[] | null {
   if (indexes === undefined) return [];
   if (!Array.isArray(indexes)) return null;
-  const species = indexes.map((index: unknown) => listEntryOrNull(lists.targetSpecies, index, null));
-  return species.every((name) => name !== null) ? species : null;
+  const targets = indexes.map((index: unknown) => listEntryOrNull(lists.targets, index, null));
+  return targets.every((target) => target !== null) ? targets : null;
 }
 
-function targetSpeciesNames(targets: unknown): readonly string[] | null {
-  if (!Array.isArray(targets)) return null;
-  const names = targets.map((target: unknown) => (isRecord(target) && isText(target.species) ? target.species : null));
-  return names.every((name) => name !== null) ? names : null;
+/** @returns the text, '' for a field the file leaves out, or null for one that is not text */
+function optionalTextOrNull(value: unknown): string | null {
+  if (value === undefined) return '';
+  return typeof value === 'string' ? value : null;
+}
+
+function targetOrNull(raw: unknown): MicrohabitatTarget | null {
+  if (!isRecord(raw) || !isText(raw.species)) return null;
+  const weatherFit = optionalTextOrNull(raw.weatherFit);
+  const effortFit = optionalTextOrNull(raw.effortFit);
+  const owlWindow = optionalTextOrNull(raw.owlWindow);
+  const tactic = optionalTextOrNull(raw.tactic);
+  if (weatherFit === null || effortFit === null || owlWindow === null || tactic === null) return null;
+  return { species: raw.species, weatherFit, effortFit, owlWindow, tactic };
+}
+
+function targetsOrNull(raw: unknown): readonly MicrohabitatTarget[] | null {
+  if (!Array.isArray(raw)) return null;
+  const targets = raw.map(targetOrNull);
+  return targets.every((target) => target !== null) ? targets : null;
 }
 
 /** @returns the spot with its shared list entries filled in, or null when a field is missing or malformed */
@@ -113,11 +140,12 @@ function spotOrNull(raw: unknown, lists: SharedLists): MicrohabitatSpot | null {
   const { id, area, name, microhabitat, habitatLabel, accessLabel, lng, lat } = raw;
   if (!isText(id) || !isText(area) || !isText(name) || !isText(microhabitat)) return null;
   if (!isText(habitatLabel) || !isText(accessLabel) || !isLongitude(lng) || !isLatitude(lat)) return null;
+  const detail = optionalTextOrNull(raw.detail);
   const accessNote = listEntryOrNull(lists.accessNotes, raw.an, '');
   const weatherNote = listEntryOrNull(lists.weatherNotes, raw.w, '');
-  const targetSpecies = targetSpeciesOrNull(lists, raw.t);
-  if (accessNote === null || weatherNote === null || targetSpecies === null) return null;
-  return { id, area, name, microhabitat, habitatLabel, accessLabel, accessNote, weatherNote, targetSpecies, lng, lat };
+  const targets = spotTargetsOrNull(lists, raw.t);
+  if (detail === null || accessNote === null || weatherNote === null || targets === null) return null;
+  return { id, area, name, microhabitat, habitatLabel, accessLabel, detail, accessNote, weatherNote, targets, lng, lat };
 }
 
 function parsedJson(body: string): unknown {
@@ -142,12 +170,12 @@ export function parseMicrohabitats(body: string): MicrohabitatSet {
     throw new MicrohabitatFormatError('circle');
   }
   const { forecastLabel, attribution, spots, weatherSummaries, accessNotes } = data;
-  const targetSpecies = targetSpeciesNames(data.targets);
-  if (typeof forecastLabel !== 'string' || !isText(attribution) || !Array.isArray(spots) || targetSpecies === null) {
+  const targets = targetsOrNull(data.targets);
+  if (typeof forecastLabel !== 'string' || !isText(attribution) || !Array.isArray(spots) || targets === null) {
     throw new MicrohabitatFormatError('fields');
   }
   if (!isTextList(weatherSummaries) || !isTextList(accessNotes)) throw new MicrohabitatFormatError('fields');
-  const lists: SharedLists = { targetSpecies, weatherNotes: weatherSummaries, accessNotes };
+  const lists: SharedLists = { targets, weatherNotes: weatherSummaries, accessNotes };
   // A tap finds its spot by ID, so a repeated ID would open another spot's popup.
   const seenIds = new Set<string>();
   const shown = spots.flatMap((raw: unknown, index) => {

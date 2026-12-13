@@ -30,7 +30,8 @@ import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { EffortIntro } from './EffortIntro.tsx';
 import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
-import { isMicrohabitatCircle } from './microhabitats.ts';
+import { HabitatsPanel, type SpotRowRequest } from './HabitatsPanel.tsx';
+import { isMicrohabitatCircle, spotsShownFor, type MicrohabitatSpot } from './microhabitats.ts';
 import { activeSavedArea, entryCircleCenter, entryCircleCode } from './savedAreas.ts';
 import { BIRDSPOTTER_SIBLING, CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
@@ -43,10 +44,20 @@ import { useMicrohabitats } from './useMicrohabitats.ts';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
-type Panel = 'sightings' | 'hotspots' | 'notes';
+type Panel = 'sightings' | 'hotspots' | 'habitats' | 'notes';
 
-const MAP_PANELS: readonly Panel[] = ['sightings', 'hotspots'];
-const AREA_PANELS: readonly Panel[] = [...MAP_PANELS, 'notes'];
+const NO_SPOTS: readonly MicrohabitatSpot[] = [];
+
+/** @returns the tabs in their order: Habitats only on a habitat spots circle, Notes only with an area */
+function shownPanels(isHabitatsShown: boolean, hasArea: boolean): readonly Panel[] {
+  const panels: readonly (Panel | null)[] = [
+    'sightings',
+    'hotspots',
+    isHabitatsShown ? 'habitats' : null,
+    hasArea ? 'notes' : null,
+  ];
+  return panels.filter((panel) => panel !== null);
+}
 
 type ScoutScreen = Screen | 'areas';
 
@@ -131,16 +142,24 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
   const offlineMap = useOfflineMap(activeArea?.kind === 'area' ? activeArea : null);
   const [locationControl, setLocationControl] = useState<GeolocateControl | null>(null);
   const live = useLiveLocation(locationControl, storage, CBC_SCOUT);
-  const [chosenPanel, setPanel] = useState<Panel>('sightings');
+  const [chosenPanel, setChosenPanel] = useState<Panel>('sightings');
   const [layout, setLayout] = useState<MapLayout>('split');
+  const [spotRowRequest, setSpotRowRequest] = useState<SpotRowRequest | null>(null);
   const area = activeArea?.kind === 'area' ? activeArea.data : null;
   const circleCenter = activeArea ? entryCircleCenter(activeArea) : null;
-  // Notes belong to an area, so with none loaded the tab is gone and Sightings shows.
-  const panel = chosenPanel === 'notes' && !area ? 'sightings' : chosenPanel;
-  const panels = area ? AREA_PANELS : MAP_PANELS;
   const [settings, setSettings] = useState(() =>
     readScoutSettings(storage, CBC_SCOUT.settingsStorageKey, localeDistanceUnit(navigator.language))
   );
+  const isHabitatCircle = activeArea !== null && isMicrohabitatCircle(entryCircleCode(activeArea));
+  const isHabitatsShown = settings.isHabitatSpotsShown && isHabitatCircle;
+  const habitatSpots = useMicrohabitats(isHabitatsShown);
+  const shownSpots = useMemo(
+    () => (habitatSpots && activeArea ? spotsShownFor(habitatSpots, activeArea) : NO_SPOTS),
+    [habitatSpots, activeArea]
+  );
+  const panels = shownPanels(isHabitatsShown, area !== null);
+  // A tab that is gone, such as Notes with no area or Habitats on another circle, leaves Sightings showing.
+  const panel = panels.includes(chosenPanel) ? chosenPanel : 'sightings';
   const [isSettingsSaved, setIsSettingsSaved] = useState(true);
   const circleQuery = useMemo(() => (circleCenter ? countCircleQuery(circleCenter) : null), [circleCenter]);
   const isInArea = useMemo(() => (area ? isInAreaTest(area, countCircle(area.circleCenter)) : null), [area]);
@@ -175,8 +194,6 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     [regular, notable, hotspots, fetchSpeciesPlaces, areaShapeTest]
   );
   const areaData = areaLists ? { ...shownData, ...areaLists } : shownData;
-  const isHabitatCircle = activeArea !== null && isMicrohabitatCircle(entryCircleCode(activeArea));
-  const habitatSpots = useMicrohabitats(settings.isHabitatSpotsShown && isHabitatCircle);
 
   function changeSettings(next: ScoutSettings): void {
     setSettings(next);
@@ -187,6 +204,17 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     setNotice((shown) => messageAfterKeySave(shown, isChecked));
     saveEbirdKey(key);
     setScreen(null);
+  }
+
+  function setPanel(next: Panel): void {
+    setChosenPanel(next);
+    setSpotRowRequest(null);
+  }
+
+  function openSpotRow(spotId: string): void {
+    setChosenPanel('habitats');
+    setSpotRowRequest({ spotId });
+    if (layout === 'map') setLayout('split');
   }
 
   function pickActiveArea(key: string): void {
@@ -206,6 +234,11 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
           <button type="button" aria-pressed={panel === 'hotspots'} onClick={() => setPanel('hotspots')}>
             Hotspots
           </button>
+          {isHabitatsShown && (
+            <button type="button" aria-pressed={panel === 'habitats'} onClick={() => setPanel('habitats')}>
+              Habitats
+            </button>
+          )}
           {area && (
             <button type="button" aria-pressed={panel === 'notes'} onClick={() => setPanel('notes')}>
               Notes
@@ -214,7 +247,9 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         </div>
       }
     >
-      {panel !== 'notes' && !ebirdData && <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />}
+      {(panel === 'sightings' || panel === 'hotspots') && !ebirdData && (
+        <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />
+      )}
       {panel === 'sightings' && ebirdData && (
         <NearbyPanel
           isInRegion={isInArea}
@@ -239,6 +274,15 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
           backDays={backDays}
           refreshMinutes={refreshMinutes}
           onFixKey={() => setScreen('ebird-key')}
+        />
+      )}
+      {panel === 'habitats' && (
+        <HabitatsPanel
+          set={habitatSpots}
+          spots={shownSpots}
+          origin={live.position}
+          distanceUnit={settings.distanceUnit}
+          request={spotRowRequest}
         />
       )}
       {panel === 'notes' && area && (
@@ -266,7 +310,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         isEdgeCueOn={settings.isEdgeCueOn}
         isEffortTrackingOn={settings.isEffortTrackingOn}
         isRouteShown={settings.isEffortTrackingOn && settings.isRouteShown}
-        habitatSpots={habitatSpots}
+        habitatSpots={shownSpots}
+        onOpenSpotRow={openSpotRow}
         isLocationShown={settings.isLocationShown}
         setError={setError}
         setNotice={setNotice}

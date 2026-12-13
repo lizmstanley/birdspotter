@@ -15,8 +15,8 @@ const ROUTE_HELP =
   'when you pick Show. The route shows only while effort tracking is on.';
 const HABITAT_SPOTS_HELP =
   'Bloomington, Minnesota (MNBL) count only. Springs, bluffs, conifer roosts, and other likely spots from ' +
-  'bloomingtoncbc.org, in your area, or across the circle with no area. Hiding them also stops CBC Scout from ' +
-  'asking for them.';
+  'bloomingtoncbc.org, in your area, or across the circle with no area, on the map and in the Habitats tab. ' +
+  'Hiding them takes both away and stops CBC Scout from asking for them.';
 const LOCATION_HELP =
   'Hiding it saves battery. The dot goes away, the map stops moving to follow you, and the location button shows ' +
   'only while location is off or lost. ' +
@@ -63,7 +63,7 @@ export function MapShowSettings({ isRouteShown, isLocationShown, isHabitatSpotsS
       />
       <ShowOnMapSetting
         id="scout-habitat-spots-shown"
-        label="Habitat spots on the map"
+        label="Habitat spots on the map and Habitats tab"
         help={HABITAT_SPOTS_HELP}
         isShown={isHabitatSpotsShown}
         onChange={(isShown) => onChange({ ...shown, isHabitatSpotsShown: isShown })}
