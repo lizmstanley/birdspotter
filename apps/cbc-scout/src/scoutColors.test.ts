@@ -13,6 +13,7 @@ import {
   resolveColor,
 } from '@birdspotter/birding-core/testing/colorScheme.ts';
 import { MODE_COLORS } from './routeLayers.ts';
+import { SPOT_MARKERS } from './spotLayers.ts';
 
 const CORE_CSS = fileURLToPath(import.meta.resolve('@birdspotter/birding-core/birding.css'));
 const SCOUT_CSS = join(import.meta.dirname, 'scout.css');
@@ -67,4 +68,12 @@ test('route lines stand out on the street map in both looks', () => {
 test('the route swatch takes the map filter when the map is dark, so it matches its line', () => {
   assert.deepEqual(mapDarkFilterSelectors(readLightRules(SCOUT_CSS)), [".scout-swatch[data-map-look='dark']"]);
   assert.deepEqual(mapDarkFilterSelectors(readDarkRules(SCOUT_CSS)), [".scout-swatch[data-map-look='system']"]);
+});
+
+test('each habitat spot marker stands out on the street map in both looks, and its white icon on the marker', () => {
+  for (const { color } of Object.values(SPOT_MARKERS)) {
+    assert.ok(contrastRatio(color, BASEMAP_BACKGROUND) >= AA_GRAPHIC, `light ${color}`);
+    assert.ok(darkMapContrast(color, BASEMAP_BACKGROUND) >= AA_GRAPHIC, `dark ${color}`);
+    assert.ok(contrastRatio('#ffffff', color) >= AA_GRAPHIC, `icon on ${color}`);
+  }
 });

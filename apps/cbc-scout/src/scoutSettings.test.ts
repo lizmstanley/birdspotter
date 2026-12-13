@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = defaultSettings('mi');
 const SCOUT_DEFAULTS = {
   isEdgeCueOn: true,
   isRouteShown: true,
+  isHabitatSpotsShown: true,
   isLocationShown: true,
   isEffortTrackingOn: true,
   isEffortIntroSeen: false,

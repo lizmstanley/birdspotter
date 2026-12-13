@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { FeatureCollection, GeoJSON } from 'geojson';
 import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
@@ -21,10 +22,13 @@ import { effortShareFor } from './countEffortShare.ts';
 import { isInsideStatus } from './areaStatus.ts';
 import { isRecording } from './countSession.ts';
 import { locationLine } from './locationLine.ts';
+import { spotsShownFor, type MicrohabitatSet } from './microhabitats.ts';
 import { addRouteLayers, ROUTE_SOURCE, routeFeatures, setRouteShown } from './routeLayers.ts';
 import { entryCircleCenter, sessionAreaFor, type SavedEntry } from './savedAreas.ts';
 import { SessionPanel, STOP_QUESTION } from './SessionPanel.tsx';
 import { sessionStretches } from './sessionStretches.ts';
+import { addSpotLayers, handleSpotTaps, SPOT_SOURCE, spotFeatures } from './spotLayers.ts';
+import { SpotPopup } from './SpotPopup.tsx';
 import { holdCamera } from './stillCamera.ts';
 import { useCountSession } from './useCountSession.ts';
 import { useSettledAreaStatus } from './useSettledAreaStatus.ts';
@@ -32,6 +36,7 @@ import { useSettledAreaStatus } from './useSettledAreaStatus.ts';
 const AREA_SOURCE = 'scout-area';
 const AREA_COLOR = '#15803d';
 const FIT_PADDING_PX = 40;
+const POPUP_MAX_WIDTH = '280px';
 const NOTHING: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 function addAreaLayers(map: maplibregl.Map): void {
@@ -54,6 +59,7 @@ function addScoutLayers(map: maplibregl.Map): void {
   addCircleLayers(map);
   addAreaLayers(map);
   addRouteLayers(map);
+  addSpotLayers(map);
 }
 
 function outlineBounds(outline: AreaOutlineGeometry): maplibregl.LngLatBounds {
@@ -81,6 +87,8 @@ interface ScoutMapProps {
   /** Off hides the count bar and pauses a running count, so nothing records out of sight. */
   readonly isEffortTrackingOn: boolean;
   readonly isRouteShown: boolean;
+  /** The circle's habitat spots, or null to show none. */
+  readonly habitatSpots: MicrohabitatSet | null;
   /** Off hides the dot, its accuracy circle, and the location button, and holds the map still; location keeps running. */
   readonly isLocationShown: boolean;
   readonly setError: (message: string | null) => void;
@@ -94,7 +102,7 @@ interface ScoutMapProps {
 
 /**
  * Shows the area's circle and outline, zoomed to the outline, the person's live location, the count's route, and the
- * eBird places. A circle with no area shows zoomed to the circle; with neither, the map shows the start view.
+ * eBird places, and any habitat spots: the area's, or the whole circle's with no area. A circle with no area shows zoomed to the circle; with neither, the map shows the start view.
  */
 export function ScoutMap({
   active,
@@ -106,6 +114,7 @@ export function ScoutMap({
   isEdgeCueOn,
   isEffortTrackingOn,
   isRouteShown,
+  habitatSpots,
   isLocationShown,
   setError,
   setNotice,
@@ -139,6 +148,15 @@ export function ScoutMap({
   const line = locationLine(live, area, circle, settled);
   const stretches = useMemo(() => (count.session ? sessionStretches(count.session) : []), [count.session]);
   const sessionArea = active ? sessionAreaFor(active) : null;
+  const shownSpots = useMemo(
+    () => (habitatSpots && active ? spotsShownFor(habitatSpots, active) : []),
+    [habitatSpots, active]
+  );
+  const [pickedSpotId, setPickedSpotId] = useState<string | null>(null);
+  const pickedSpot = shownSpots.find((spot) => spot.id === pickedSpotId) ?? null;
+  // Hiding the spots, or a new file without the picked one, closes its popup.
+  if (pickedSpotId !== null && !pickedSpot) setPickedSpotId(null);
+  const [spotPopupNode] = useState(() => document.createElement('div'));
 
   function dismissPrompt(): void {
     const pauseStart = count.session?.pauses.at(-1)?.start;
@@ -191,6 +209,31 @@ export function ScoutMap({
   }, [readyMap, stretches, isRouteShown]);
 
   useEffect(() => {
+    if (readyMap) setSourceData(readyMap, SPOT_SOURCE, spotFeatures(shownSpots));
+  }, [readyMap, shownSpots]);
+
+  useEffect(() => {
+    if (readyMap) return handleSpotTaps(readyMap, setPickedSpotId);
+  }, [readyMap]);
+
+  const pickedLng = pickedSpot?.lng;
+  const pickedLat = pickedSpot?.lat;
+  useEffect(() => {
+    if (!readyMap || pickedLng === undefined || pickedLat === undefined) return;
+    // The map's own taps pick or clear the spot, so a tap on another spot never races the popup's close.
+    const popup = new maplibregl.Popup({ closeOnClick: false, maxWidth: POPUP_MAX_WIDTH })
+      .setLngLat([pickedLng, pickedLat])
+      .setDOMContent(spotPopupNode)
+      .addTo(readyMap);
+    const clearPick = (): void => setPickedSpotId(null);
+    popup.on('close', clearPick);
+    return () => {
+      popup.off('close', clearPick);
+      popup.remove();
+    };
+  }, [readyMap, pickedSpotId, pickedLng, pickedLat, spotPopupNode]);
+
+  useEffect(() => {
     if (!locationControl || isLocationShown) return;
     return holdCamera(locationControl);
   }, [locationControl, isLocationShown]);
@@ -217,6 +260,7 @@ export function ScoutMap({
           />
         </div>
       </MapFrame>
+      {pickedSpot && habitatSpots && createPortal(<SpotPopup spot={pickedSpot} set={habitatSpots} />, spotPopupNode)}
       <SessionPanel
         isEffortTrackingOn={isEffortTrackingOn}
         session={count.session}

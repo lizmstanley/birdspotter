@@ -5,6 +5,7 @@ import type { MapPlaceProperties } from './mapPlaces.ts';
 const PLACE_SOURCE = 'birding-places';
 const GROUP_LAYER = `${PLACE_SOURCE}-group`;
 const PLACE_LAYER = `${PLACE_SOURCE}-place`;
+const PLACE_LAYERS = [GROUP_LAYER, PLACE_LAYER];
 // Below the map's top zoom, so places a few meters apart still split.
 const GROUP_MAX_ZOOM = 14;
 const GROUP_RADIUS_PX = 40;
@@ -67,10 +68,19 @@ export function showPlaces(map: maplibregl.Map, places: FeatureCollection<Point,
   if (source instanceof maplibregl.GeoJSONSource) source.setData(places);
 }
 
-function nearestToTap(features: readonly maplibregl.MapGeoJSONFeature[], map: maplibregl.Map, tap: maplibregl.Point) {
+/** @returns the point feature on these layers nearest a tap, counting a fingertip's width around it, or null for none */
+export function nearestTappedFeature(
+  map: maplibregl.Map,
+  tap: maplibregl.Point,
+  layerIds: readonly string[]
+): maplibregl.MapGeoJSONFeature | null {
+  const box: [maplibregl.PointLike, maplibregl.PointLike] = [
+    [tap.x - TAP_SLOP_PX, tap.y - TAP_SLOP_PX],
+    [tap.x + TAP_SLOP_PX, tap.y + TAP_SLOP_PX],
+  ];
   let nearest: maplibregl.MapGeoJSONFeature | null = null;
   let nearestDistance = Infinity;
-  for (const feature of features) {
+  for (const feature of map.queryRenderedFeatures(box, { layers: [...layerIds] })) {
     if (feature.geometry.type !== 'Point') continue;
     const [lng, lat] = feature.geometry.coordinates;
     const distance = map.project([lng, lat]).dist(tap);
@@ -100,17 +110,18 @@ function zoomIntoGroup(map: maplibregl.Map, group: maplibregl.MapGeoJSONFeature)
     .catch(() => undefined);
 }
 
+/** True when a tap here lands on an eBird place or group, which the place popup or a zoom answers. */
+export function isPlaceTapped(map: maplibregl.Map, tap: maplibregl.Point): boolean {
+  return nearestTappedFeature(map, tap, PLACE_LAYERS) !== null;
+}
+
 /**
  * Handles taps on the map: a group zooms in until it splits, a place is picked, and empty map picks nothing.
  * @param onPick receives the tapped place's `locId`, or null for a tap away from every place
  */
 export function handlePlaceTaps(map: maplibregl.Map, onPick: (locId: string | null) => void): void {
   map.on('click', ({ point }) => {
-    const box: [maplibregl.PointLike, maplibregl.PointLike] = [
-      [point.x - TAP_SLOP_PX, point.y - TAP_SLOP_PX],
-      [point.x + TAP_SLOP_PX, point.y + TAP_SLOP_PX],
-    ];
-    const hit = nearestToTap(map.queryRenderedFeatures(box, { layers: [GROUP_LAYER, PLACE_LAYER] }), map, point);
+    const hit = nearestTappedFeature(map, point, PLACE_LAYERS);
     if (!hit) {
       onPick(null);
       return;
