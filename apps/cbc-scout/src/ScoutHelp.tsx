@@ -51,15 +51,22 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
       <p>
         On a Bloomington, Minnesota (MNBL) circle or area, the map shows likely spots from bloomingtoncbc.org:
         springs, bluffs, conifer roosts, wetlands, and more, with a marker for each kind. With an area loaded it shows
-        your area&apos;s spots; with a circle and no area, the whole circle&apos;s. Tap a spot for its habitat, how to
-        reach it, the forecast, and the birds to look for. They show with or without an eBird key.
+        your area&apos;s spots; with a circle and no area, the whole circle&apos;s. Tap a spot for a short summary: its
+        habitat, how to reach it, up to 3 birds to look for, how far away it is, and directions. Tap{' '}
+        <strong>More in Habitats</strong> to open its row in the list.
+      </p>
+      <p>
+        The <strong>Habitats</strong> tab lists the same spots, nearest first once location is on, each with its
+        distance and a directions button. Tap a spot&apos;s name for its access note, the forecast, the weather note,
+        and each bird to look for with how the weather and effort suit it and how to find it. The spots and the tab
+        work with or without an eBird key.
       </p>
       <p>
         CBC Scout asks bloomingtoncbc.org for the spots each time it opens, and when you switch to Bloomington from
         another circle or set the spots to Show. It keeps the last good copy on the phone, so after one load they show
         with no signal. Nothing about you or your area goes with the request. Other
         circles have no spots, and CBC Scout asks for nothing there. To hide them, and stop the request, open{' '}
-        <strong>Settings</strong> and set <strong>Habitat spots on the map</strong> to Hide.
+        <strong>Settings</strong> and set <strong>Habitat spots on the map and Habitats tab</strong> to Hide.
       </p>
 
       <h2>Crossing your area&apos;s edge</h2>

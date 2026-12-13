@@ -562,10 +562,40 @@ body,
   display: none;
 }
 
-/* A spot's notes and birds run longer than a short map; the popup scrolls instead. `.birding-map` is the container. */
+/* Only a sideways phone's short map reaches this cap; there the popup scrolls so its link stays reachable. `.birding-map` is the container. */
 .scout-spot-popup {
-  max-height: 45cqh;
+  max-height: 90cqh;
   overflow-y: auto;
+}
+
+/* Looks like a link, so it reads as a way on rather than a second action, and keeps a 44px tap target. */
+.scout-spot-more {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--birding-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.scout-habitat-kind {
+  display: block;
+}
+
+.scout-habitat-details p {
+  margin: var(--birding-space-1) 0;
+}
+
+.scout-habitat-targets {
+  margin: var(--birding-space-1) 0;
+  padding-left: var(--birding-space-4);
+}
+
+.scout-habitat-targets li {
+  margin-bottom: var(--birding-space-1);
 }
 
 .scout-spot-forecast {

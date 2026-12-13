@@ -11,9 +11,10 @@ function spot(id: string, microhabitat: string): MicrohabitatSpot {
     microhabitat,
     habitatLabel: 'Seep',
     accessLabel: 'Public Park / Trail',
+    detail: '',
     accessNote: '',
     weatherNote: '',
-    targetSpecies: [],
+    targets: [],
     lng: -93.2,
     lat: 44.8,
   };
