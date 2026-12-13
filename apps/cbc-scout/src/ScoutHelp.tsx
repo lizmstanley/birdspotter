@@ -47,6 +47,21 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         your area can still hide one from a place that is not a hotspot, or from a hotspot eBird did not answer for.
       </p>
 
+      <h2>Habitat spots on the Bloomington count</h2>
+      <p>
+        On a Bloomington, Minnesota (MNBL) circle or area, the map shows likely spots from bloomingtoncbc.org:
+        springs, bluffs, conifer roosts, wetlands, and more, with a marker for each kind. With an area loaded it shows
+        your area&apos;s spots; with a circle and no area, the whole circle&apos;s. Tap a spot for its habitat, how to
+        reach it, the forecast, and the birds to look for. They show with or without an eBird key.
+      </p>
+      <p>
+        CBC Scout asks bloomingtoncbc.org for the spots each time it opens, and when you switch to Bloomington from
+        another circle or set the spots to Show. It keeps the last good copy on the phone, so after one load they show
+        with no signal. Nothing about you or your area goes with the request. Other
+        circles have no spots, and CBC Scout asks for nothing there. To hide them, and stop the request, open{' '}
+        <strong>Settings</strong> and set <strong>Habitat spots on the map</strong> to Hide.
+      </p>
+
       <h2>Crossing your area&apos;s edge</h2>
       <p>
         With an area loaded and location on, the phone buzzes or beeps when you cross the edge of your area or the

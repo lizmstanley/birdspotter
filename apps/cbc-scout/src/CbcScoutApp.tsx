@@ -30,7 +30,8 @@ import { EdgeCueSetting } from './EdgeCueSetting.tsx';
 import { EffortIntro } from './EffortIntro.tsx';
 import { EffortTrackingSetting } from './EffortTrackingSetting.tsx';
 import { MapShowSettings } from './MapShowSettings.tsx';
-import { activeSavedArea, entryCircleCenter } from './savedAreas.ts';
+import { isMicrohabitatCircle } from './microhabitats.ts';
+import { activeSavedArea, entryCircleCenter, entryCircleCode } from './savedAreas.ts';
 import { BIRDSPOTTER_SIBLING, CBC_SCOUT } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
@@ -38,6 +39,7 @@ import { ScoutMap } from './ScoutMap.tsx';
 import { ScoutMark } from './ScoutMark.tsx';
 import { useCircleEbird } from './useCircleEbird.ts';
 import { useLocalDate } from './useLocalDate.ts';
+import { useMicrohabitats } from './useMicrohabitats.ts';
 import { useOfflineMap } from './useOfflineMap.ts';
 import { useSavedAreas } from './useSavedAreas.ts';
 
@@ -52,6 +54,9 @@ const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'You
 
 const CIRCLE_SEARCH_SENDS =
   "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Share effort opens the compiler's web form or site, with the count's effort in its address, only when the area link names one and the counter taps it.";
+
+const HABITAT_SPOTS_SENDS =
+  "On a Bloomington, Minnesota (MNBL) circle or area, CBC Scout asks bloomingtoncbc.org for the count's habitat spots each time it opens, and when you switch to it from another circle or set the spots to Show, unless they are hidden in Settings. Nothing about you or your area goes with it. The phone keeps the last good copy.";
 
 const AREA_COOKIE_SENDS =
   "On iPhone and iPad, CBC Scout in a browser tab keeps the active area in a cookie for up to 7 days, so the area can come along when you add CBC Scout to the Home Screen. It holds any leader's name, phone, or email in the area link. The phone sends it to GitHub with each request for CBC Scout's files. The installed app deletes its copy once it has saved the area.";
@@ -170,6 +175,8 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     [regular, notable, hotspots, fetchSpeciesPlaces, areaShapeTest]
   );
   const areaData = areaLists ? { ...shownData, ...areaLists } : shownData;
+  const isHabitatCircle = activeArea !== null && isMicrohabitatCircle(entryCircleCode(activeArea));
+  const habitatSpots = useMicrohabitats(settings.isHabitatSpotsShown && isHabitatCircle);
 
   function changeSettings(next: ScoutSettings): void {
     setSettings(next);
@@ -259,6 +266,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         isEdgeCueOn={settings.isEdgeCueOn}
         isEffortTrackingOn={settings.isEffortTrackingOn}
         isRouteShown={settings.isEffortTrackingOn && settings.isRouteShown}
+        habitatSpots={habitatSpots}
         isLocationShown={settings.isLocationShown}
         setError={setError}
         setNotice={setNotice}
@@ -319,6 +327,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               <MapShowSettings
                 isRouteShown={settings.isRouteShown}
                 isLocationShown={settings.isLocationShown}
+                isHabitatSpotsShown={settings.isHabitatSpotsShown}
                 onChange={(shown) => changeSettings({ ...settings, ...shown })}
               />
             </SettingsForm>
@@ -328,7 +337,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               appName={CBC_SCOUT.name}
               privacyUrl={PRIVACY_URL}
               distanceUnit={settings.distanceUnit}
-              appSends={`${CIRCLE_SEARCH_SENDS} ${AREA_COOKIE_SENDS}`}
+              appSends={`${CIRCLE_SEARCH_SENDS} ${HABITAT_SPOTS_SENDS} ${AREA_COOKIE_SENDS}`}
               noSignalNote={NO_SIGNAL_DAY_NOTE}
               afterInstall={AFTER_INSTALL}
             >

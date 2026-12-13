@@ -35,6 +35,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 - Phone apps keep manifest, icons, service worker, and screenshots in `apps/<app>/public/`.
 - CBC Scout: identity and keys in `scoutIdentity.ts`. Birdspotter: in `appIdentity.ts`.
 - Birdspotter has no region, areas, count session, or effort tracking. The place it searches around, from Search here or a place search, lives in React state only; the eBird cache still holds it in its request addresses.
+- CBC Scout habitat spots (`microhabitats.ts`): the Bloomington count's file from bloomingtoncbc.org, fetched only on an MNBL circle or area with the setting on. Scout reads only `MICROHABITAT_FORMAT_VERSION`; a new version on the site needs a reader here first, or Scout keeps its last good copy. Never show a `private_outreach_candidate` spot.
 - CBC Scout count session (`countSession.ts`): a format change bumps `SESSION_FORMAT_VERSION` and keeps a reader for the old version, so a count in progress survives an update.
 
 ## Agent skills
@@ -136,7 +137,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
   - A count on a circle with no area writes `Area #: [fill in before sharing]` for the counter to replace by hand.
   - The reader keeps accepting lines older messages carry: `Hours feeder watching`, `Km by`, and a `Party code:` line, which it ignores.
   - Each paste adds a party with a new ID.
-- **Storage names never change.** `cbc-circle-manager-autosave`, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
+- **Storage names never change.** `cbc-circle-manager-autosave`, the `cbc-circle-list` and `cbc-microhabitats` caches, every `cbc_` and `lgb_` key, and the backup and Auto-Save file names. A renamed store starts empty.
 - **PGlite version.** `@electric-sql/pglite` is pinned exactly, because `@electric-sql/pglite-socket` peers on one exact version. The store name carries the Postgres major version (`pg19`), because Postgres can't open another major's data folder. A major bump renames the store; data moves by Export Backup before and Restore Backup after. Turn Auto-Save off before the update and back on after the restore, or its first save writes the empty new store over the Auto-Save file. The old store stays until the user clears it.
 - **Shared `localStorage`.** All apps share one origin.
   - eBird key is `cbc_ebird_api_key` in every app.

@@ -7,6 +7,8 @@ export interface ScoutSettings extends BirdingSettings {
   readonly isEdgeCueOn: boolean;
   /** Draw the count's route on the map. */
   readonly isRouteShown: boolean;
+  /** Draw the Bloomington count's habitat spots on the map, and fetch them. */
+  readonly isHabitatSpotsShown: boolean;
   /** Show the location dot, its accuracy circle, and the location button, and keep the map on the counter. */
   readonly isLocationShown: boolean;
   /** Show the count bar, which records and shares the party's effort. Off pauses a running count. */
@@ -21,6 +23,7 @@ type ScoutOwnSettings = Omit<ScoutSettings, keyof BirdingSettings>;
 const DEFAULT_SCOUT_SETTINGS: ScoutOwnSettings = {
   isEdgeCueOn: true,
   isRouteShown: true,
+  isHabitatSpotsShown: true,
   isLocationShown: true,
   isEffortTrackingOn: true,
   isEffortIntroSeen: false,
@@ -55,6 +58,7 @@ export function readScoutSettings(
     ...readSettings(storage, storageKey, localeUnit),
     isEdgeCueOn: readFlag(saved, 'isEdgeCueOn'),
     isRouteShown: readFlag(saved, 'isRouteShown'),
+    isHabitatSpotsShown: readFlag(saved, 'isHabitatSpotsShown'),
     isLocationShown: readFlag(saved, 'isLocationShown'),
     isEffortTrackingOn: readFlag(saved, 'isEffortTrackingOn'),
     isEffortIntroSeen: readFlag(saved, 'isEffortIntroSeen'),

@@ -13,6 +13,10 @@ const HIDE = 'hide';
 const ROUTE_HELP =
   'Hiding it saves battery. Your count still records its hours and distance, and the whole route shows again ' +
   'when you pick Show. The route shows only while effort tracking is on.';
+const HABITAT_SPOTS_HELP =
+  'Bloomington, Minnesota (MNBL) count only. Springs, bluffs, conifer roosts, and other likely spots from ' +
+  'bloomingtoncbc.org, in your area, or across the circle with no area. Hiding them also stops CBC Scout from ' +
+  'asking for them.';
 const LOCATION_HELP =
   'Hiding it saves battery. The dot goes away, the map stops moving to follow you, and the location button shows ' +
   'only while location is off or lost. ' +
@@ -29,13 +33,18 @@ function ShowOnMapSetting({ id, label, help, isShown, onChange }: ShowOnMapSetti
   );
 }
 
-interface MapShowSettingsProps {
+interface MapShown {
   readonly isRouteShown: boolean;
   readonly isLocationShown: boolean;
-  readonly onChange: (next: { readonly isRouteShown: boolean; readonly isLocationShown: boolean }) => void;
+  readonly isHabitatSpotsShown: boolean;
 }
 
-export function MapShowSettings({ isRouteShown, isLocationShown, onChange }: MapShowSettingsProps) {
+interface MapShowSettingsProps extends MapShown {
+  readonly onChange: (next: MapShown) => void;
+}
+
+export function MapShowSettings({ isRouteShown, isLocationShown, isHabitatSpotsShown, onChange }: MapShowSettingsProps) {
+  const shown: MapShown = { isRouteShown, isLocationShown, isHabitatSpotsShown };
   return (
     <>
       <ShowOnMapSetting
@@ -43,14 +52,21 @@ export function MapShowSettings({ isRouteShown, isLocationShown, onChange }: Map
         label="Your route on the map"
         help={ROUTE_HELP}
         isShown={isRouteShown}
-        onChange={(isShown) => onChange({ isRouteShown: isShown, isLocationShown })}
+        onChange={(isShown) => onChange({ ...shown, isRouteShown: isShown })}
       />
       <ShowOnMapSetting
         id="scout-location-shown"
         label="Your location on the map"
         help={LOCATION_HELP}
         isShown={isLocationShown}
-        onChange={(isShown) => onChange({ isRouteShown, isLocationShown: isShown })}
+        onChange={(isShown) => onChange({ ...shown, isLocationShown: isShown })}
+      />
+      <ShowOnMapSetting
+        id="scout-habitat-spots-shown"
+        label="Habitat spots on the map"
+        help={HABITAT_SPOTS_HELP}
+        isShown={isHabitatSpotsShown}
+        onChange={(isShown) => onChange({ ...shown, isHabitatSpotsShown: isShown })}
       />
     </>
   );

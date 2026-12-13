@@ -64,7 +64,7 @@ export function activeSavedArea(saved: SavedAreas): SavedEntry | null {
   return saved.areas.find((area) => area.key === saved.activeKey) ?? null;
 }
 
-function entryCircleCode(entry: SavedEntry): string {
+export function entryCircleCode(entry: SavedEntry): string {
   return entry.kind === 'area' ? entry.data.circleCode : entry.circle.code;
 }
 

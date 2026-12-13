@@ -561,3 +561,18 @@ body,
   .maplibregl-ctrl-group:has(.maplibregl-ctrl-geolocate-active, .maplibregl-ctrl-geolocate-background) {
   display: none;
 }
+
+/* A spot's notes and birds run longer than a short map; the popup scrolls instead. `.birding-map` is the container. */
+.scout-spot-popup {
+  max-height: 45cqh;
+  overflow-y: auto;
+}
+
+.scout-spot-forecast {
+  font-weight: var(--birding-font-weight-strong);
+}
+
+.scout-spot-credit {
+  color: var(--birding-muted);
+  font-size: var(--birding-font-size-small);
+}
