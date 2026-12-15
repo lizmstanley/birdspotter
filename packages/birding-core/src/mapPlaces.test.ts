@@ -1,8 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapPlaces, placeFeatures } from './mapPlaces.ts';
+import { inatMapPlaces, mapPlaces, placeFeatures } from './mapPlaces.ts';
 
 const lake = { locId: 'L1', locName: 'Lake Nokomis', lat: 44.91, lng: -93.24 };
+
+const INAT_SIGHTING = {
+  id: 42,
+  sciName: 'Poecile atricapillus',
+  comName: 'Black-capped Chickadee',
+  locName: 'Lake Nokomis',
+  obsDt: '2026-12-14 09:30',
+  observer: 'made_up_birder',
+  licenseCode: 'cc-by-nc',
+  lat: 44.91,
+  lng: -93.24,
+};
 
 function report(speciesCode: string, comName: string, locId: string, locName = 'Somewhere', lat = 44.95, lng = -93.25) {
   return { speciesCode, comName, locId, locName, lat, lng };
@@ -24,6 +36,7 @@ test('a hotspot with reports is one place, with the hotspot name and position', 
       isHotspot: true,
       notableSpecies: [],
       otherSpeciesCount: 1,
+      inatSighting: null,
     },
   ]);
 });
@@ -69,14 +82,18 @@ test('a hotspot with no reports is a place with no species', () => {
   assert.deepEqual([place.isHotspot, place.notableSpecies, place.otherSpeciesCount], [true, [], 0]);
 });
 
-test('features carry notable and hotspot as 1 or 0, at the place position', () => {
-  const places = mapPlaces([lake], [report('amecro', 'American Crow', 'P3', 'Yard', 45, -93.3)], []);
+test('features carry notable, hotspot, and iNaturalist as 1 or 0, at the place position', () => {
+  const places = [
+    ...mapPlaces([lake], [report('amecro', 'American Crow', 'P3', 'Yard', 45, -93.3)], []),
+    ...inatMapPlaces([INAT_SIGHTING]),
+  ];
 
   assert.deepEqual(
     placeFeatures(places).features.map(({ geometry, properties }) => [geometry.coordinates, properties]),
     [
-      [[-93.24, 44.91], { locId: 'L1', notable: 0, hotspot: 1 }],
-      [[-93.3, 45], { locId: 'P3', notable: 0, hotspot: 0 }],
+      [[-93.24, 44.91], { locId: 'L1', notable: 0, hotspot: 1, inat: 0 }],
+      [[-93.3, 45], { locId: 'P3', notable: 0, hotspot: 0, inat: 0 }],
+      [[-93.24, 44.91], { locId: 'inat:42', notable: 0, hotspot: 0, inat: 1 }],
     ]
   );
 });
@@ -85,4 +102,16 @@ test('a notable place has notable 1', () => {
   const places = mapPlaces([], [], [report('snoowl', 'Snowy Owl', 'P2')]);
 
   assert.equal(placeFeatures(places).features[0].properties.notable, 1);
+});
+
+test('an iNaturalist sighting at a hotspot stays its own place, carrying the sighting', () => {
+  const places = [...mapPlaces([lake], [], []), ...inatMapPlaces([INAT_SIGHTING])];
+
+  assert.deepEqual(
+    places.map(({ locId, name, isHotspot, inatSighting }) => [locId, name, isHotspot, inatSighting]),
+    [
+      ['L1', 'Lake Nokomis', true, null],
+      ['inat:42', 'Black-capped Chickadee', false, INAT_SIGHTING],
+    ]
+  );
 });

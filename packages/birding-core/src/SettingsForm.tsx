@@ -73,7 +73,7 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
       <SettingGroup
         id="birding-refresh"
         label="Check eBird for new sightings"
-        help="Checking less often uses less data and battery."
+        help="Checking less often uses less data and battery. iNaturalist sightings follow this too."
       >
         <select
           id="birding-refresh"
@@ -124,6 +124,20 @@ export function SettingsForm({ appName, settings, isSaved, isRadiusShown, onChan
           </select>
         </SettingGroup>
       )}
+      <SettingGroup
+        id="birding-inat-shown"
+        label="iNaturalist sightings"
+        help={`Research-grade bird observations from iNaturalist, in the Sightings list and on the map. Hiding them stops ${appName} from asking iNaturalist.`}
+      >
+        <select
+          id="birding-inat-shown"
+          value={settings.isInatShown ? 'show' : 'hide'}
+          onChange={(event) => onChange({ ...settings, isInatShown: event.target.value === 'show' })}
+        >
+          <option value="show">Show</option>
+          <option value="hide">Hide</option>
+        </select>
+      </SettingGroup>
       {children}
       {!isSaved && (
         <p className="birding-settings-error" role="alert">

@@ -35,6 +35,8 @@ export interface BirdingSettings {
   readonly backDays: number;
   /** Whether the map is light, dark, or follows the phone's look. */
   readonly mapLook: MapLook;
+  /** Whether the Sightings list and the map show iNaturalist sightings, and so whether iNaturalist is asked. */
+  readonly isInatShown: boolean;
 }
 
 export function defaultSettings(distanceUnit: DistanceUnit): BirdingSettings {
@@ -44,6 +46,7 @@ export function defaultSettings(distanceUnit: DistanceUnit): BirdingSettings {
     radius: DEFAULT_RADIUS[distanceUnit],
     backDays: DEFAULT_BACK_DAYS,
     mapLook: DEFAULT_MAP_LOOK,
+    isInatShown: true,
   };
 }
 
@@ -105,6 +108,7 @@ export function readSettings(
   const savedUnit = 'distanceUnit' in saved ? saved.distanceUnit : null;
   const backDays = 'backDays' in saved ? saved.backDays : null;
   const mapLook = 'mapLook' in saved ? saved.mapLook : null;
+  const isInatShown = 'isInatShown' in saved ? saved.isInatShown : null;
   const distanceUnit = isDistanceUnit(savedUnit) ? savedUnit : localeUnit;
   return {
     refreshMinutes: isRefreshMinutes(refreshMinutes) ? refreshMinutes : DEFAULT_REFRESH_MINUTES,
@@ -112,6 +116,7 @@ export function readSettings(
     radius: readRadius(saved, distanceUnit),
     backDays: readBackDays(backDays),
     mapLook: isMapLook(mapLook) ? mapLook : DEFAULT_MAP_LOOK,
+    isInatShown: typeof isInatShown === 'boolean' ? isInatShown : true,
   };
 }
 

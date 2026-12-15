@@ -14,12 +14,14 @@ import {
   speciesChoices,
   type LngLat,
   type NearbyRow,
-  type Place,
   type RegionTest,
   type SightingOrder,
   type SpeciesChoice,
 } from './nearby.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { InatSightings, isInatListShown } from './InatSightings.tsx';
+import { ebirdCodesByName, inatRows, withInatChoices, withSpeciesCodes } from './inatSpecies.ts';
+import { RowGroups, type GroupTitles } from './RowGroups.tsx';
 import { SightingRow } from './NearbyRows.tsx';
 import { EbirdCredit, NearbyStatus } from './NearbyStatus.tsx';
 import { SpeciesPlaces, type PlacesSource } from './SpeciesPlaces.tsx';
@@ -27,19 +29,16 @@ import { isListShown, isSightingsSkeletonShown } from './nearbyProgress.ts';
 import { SkeletonRows } from './SkeletonRows.tsx';
 import { SpeciesPicker } from './SpeciesPicker.tsx';
 import { useMinuteClock } from './useMinuteClock.ts';
+import type { InatData } from './useInatSightings.ts';
 import type { NearbyData } from './useNearbyData.ts';
-
-/** Headings for the places in the region and the rest. */
-export interface GroupTitles {
-  readonly inRegion: string;
-  readonly elsewhere: string;
-}
 
 interface NearbyPanelProps {
   readonly isInRegion: RegionTest | null;
   /** Null to list every place in one group, as when there is no region. */
   readonly groupTitles: GroupTitles | null;
   readonly data: NearbyData;
+  /** iNaturalist's sightings over the same search, or null when they are hidden. */
+  readonly inat: InatData | null;
   readonly live: LiveLocation;
   /** The point the rows are measured from, or null to show them unmeasured. */
   readonly origin: LngLat | null;
@@ -51,26 +50,6 @@ interface NearbyPanelProps {
   readonly onFixKey: () => void;
   /** The app's next steps for an empty Recent sightings list, after the core's. */
   readonly emptyActions?: ReactNode;
-}
-
-interface RowGroupsProps<T extends Place> {
-  readonly rows: readonly NearbyRow<T>[];
-  readonly titles: GroupTitles | null;
-  readonly renderRow: (row: NearbyRow<T>) => ReactNode;
-}
-
-function RowGroups<T extends Place>({ rows, titles, renderRow }: RowGroupsProps<T>) {
-  if (!titles) return <ul className="birding-nearby-list">{rows.map(renderRow)}</ul>;
-  const inRegion = rows.filter((row) => row.isInRegion);
-  const elsewhere = rows.filter((row) => !row.isInRegion);
-  return (
-    <>
-      {inRegion.length > 0 && <h3>{titles.inRegion}</h3>}
-      <ul className="birding-nearby-list">{inRegion.map(renderRow)}</ul>
-      {elsewhere.length > 0 && <h3>{titles.elsewhere}</h3>}
-      <ul className="birding-nearby-list">{elsewhere.map(renderRow)}</ul>
-    </>
-  );
 }
 
 interface SightingContext {
@@ -154,6 +133,7 @@ export function NearbyPanel({
   isInRegion,
   groupTitles,
   data,
+  inat,
   live,
   origin,
   distanceUnit,
@@ -169,7 +149,10 @@ export function NearbyPanel({
     () => groupSightings(sortReports(data.regular, origin, isInRegion), sortReports(data.notable, origin, isInRegion)),
     [data.regular, data.notable, origin, isInRegion]
   );
-  const choices = useMemo(() => speciesChoices(sightings), [sightings]);
+  const ebirdCodes = useMemo(() => ebirdCodesByName([...data.regular, ...data.notable]), [data.regular, data.notable]);
+  const inatSightings = inat?.sightings;
+  const inatItems = useMemo(() => withSpeciesCodes(inatSightings ?? [], ebirdCodes), [inatSightings, ebirdCodes]);
+  const choices = useMemo(() => withInatChoices(speciesChoices(sightings), inatItems), [sightings, inatItems]);
   const [chosenOrder, setChosenOrder] = useState<SightingOrder | null>(null);
   const order = sightingOrder(chosenOrder, origin !== null);
   const [picked, setPicked] = useState<SpeciesChoice | null>(null);
@@ -178,10 +161,18 @@ export function NearbyPanel({
     () => sortSightings(onlySpecies(sightings, picked?.speciesCode ?? null), order),
     [sightings, picked, order]
   );
+  const shownInat = useMemo(
+    () => inatRows(inatItems, origin, isInRegion, order, picked?.speciesCode ?? null),
+    [inatItems, origin, isInRegion, order, picked]
+  );
+  const refreshInat = inat?.refresh ?? null;
+  const refreshSightings = data.refreshSightings;
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
   const isOneCopy = refreshMinutes === null;
   const isShown = isListShown(origin, data);
+  // iNaturalist fails or loads apart from eBird, so its list shows whenever it has something to say.
+  const isInatShown = inat !== null && (isShown || isInatListShown(inat));
 
   return (
     <section className="birding-panel birding-nearby" aria-label="Sightings">
@@ -204,10 +195,17 @@ export function NearbyPanel({
             </div>
           </fieldset>
         )}
-        {isShown && <SpeciesPicker choices={choices} picked={picked} onPick={setPicked} />}
-        {isShown && <SortPicker order={order} hasOrigin={origin !== null} onChange={setChosenOrder} />}
-        {data.refreshSightings && (
-          <button type="button" onClick={data.refreshSightings} disabled={data.isLoading}>
+        {(isShown || isInatShown) && <SpeciesPicker choices={choices} picked={picked} onPick={setPicked} />}
+        {(isShown || isInatShown) && <SortPicker order={order} hasOrigin={origin !== null} onChange={setChosenOrder} />}
+        {refreshSightings && (
+          <button
+            type="button"
+            onClick={() => {
+              refreshSightings();
+              refreshInat?.();
+            }}
+            disabled={data.isLoading}
+          >
             Refresh sightings
           </button>
         )}
@@ -254,6 +252,9 @@ export function NearbyPanel({
             </>
           )}
         </>
+      )}
+      {inat && isInatShown && (
+        <InatSightings inat={inat} rows={shownInat} groupTitles={groupTitles} now={now} distanceUnit={distanceUnit} />
       )}
       <EbirdCredit
         refreshMinutes={refreshMinutes}
