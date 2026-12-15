@@ -6,7 +6,8 @@ import type { DistanceUnit } from './distanceUnit.ts';
 import { FOLLOW_FIT_OPTIONS } from './followCamera.ts';
 import { keepLocationFields, offerLocationOnAppleMobile, takeOverLocationButton } from './locationTracking.ts';
 import { startCreditsFolded } from './mapCredits.ts';
-import { mapPlaces, placeFeatures } from './mapPlaces.ts';
+import type { InatSighting } from './inaturalist.ts';
+import { inatMapPlaces, mapPlaces, placeFeatures } from './mapPlaces.ts';
 import { setUpMapWorker } from './mapWorker.ts';
 import type { LngLat } from './nearby.ts';
 import { PlacePopup } from './PlacePopup.tsx';
@@ -36,23 +37,28 @@ interface BirdingMapProps {
   readonly onReady: (ready: ReadyMap | null) => void;
   /** The eBird data the lists show, drawn as places. */
   readonly data: Pick<NearbyData, 'hotspots' | 'regular' | 'notable'>;
+  /** The iNaturalist sightings the lists show, each drawn as its own place. */
+  readonly inatSightings: readonly InatSighting[];
   /** The point the lists measure from, which the popup measures from too, or null to show no distance. */
   readonly origin: LngLat | null;
   readonly distanceUnit: DistanceUnit;
 }
 
 /**
- * The base map with zoom buttons, a location button that follows the person, and the eBird places: grouped when
- * close, notable ones in amber, and a popup for a tapped place.
+ * The base map with zoom buttons, a location button that follows the person, and the eBird and iNaturalist places:
+ * grouped when close, notable ones in amber, and a popup for a tapped place.
  */
-export function BirdingMap({ addLayers, onReady, data, origin, distanceUnit }: BirdingMapProps) {
+export function BirdingMap({ addLayers, onReady, data, inatSightings, origin, distanceUnit }: BirdingMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const latestAddLayers = useLatest(addLayers);
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const [pickedLocId, setPickedLocId] = useState<string | null>(null);
   const [popupNode] = useState(() => document.createElement('div'));
   const { hotspots, regular, notable } = data;
-  const places = useMemo(() => mapPlaces(hotspots, regular, notable), [hotspots, regular, notable]);
+  const places = useMemo(
+    () => [...mapPlaces(hotspots, regular, notable), ...inatMapPlaces(inatSightings)],
+    [hotspots, regular, notable, inatSightings]
+  );
   const picked = places.find((place) => place.locId === pickedLocId) ?? null;
   // A refresh that drops the picked place closes its popup.
   if (pickedLocId !== null && !picked) setPickedLocId(null);

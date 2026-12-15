@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { preview } from 'vite';
 import { launchChrome, type CdpConnection, type CdpEvent } from './cdp.ts';
-import { PHONE_POSITION, sampleEbirdAnswer, scoutStorageItems } from './sampleData.ts';
+import { PHONE_POSITION, sampleEbirdAnswer, sampleInatAnswer, scoutStorageItems } from './sampleData.ts';
 
 // 405 by 720 CSS pixels at 8/3 makes the 1080 by 1920 picture each manifest declares.
 const PHONE_WIDTH = 405;
@@ -18,6 +18,7 @@ const READY_POLL_MS = 250;
 const READY_MAX_POLLS = 120;
 // Map tiles keep arriving after the lists show; there is no page signal for the last one.
 const MAP_SETTLE_MS = 5000;
+const INAT_HOST = 'api.inaturalist.org';
 const TAP_SETTLE_MS = 500;
 const SECOND_FIX_OFFSET = 0.00001;
 const FAKE_EBIRD_KEY = 'samplekey123';
@@ -91,12 +92,14 @@ function shots(now: number): readonly Shot[] {
   ];
 }
 
-function answerEbird(cdp: CdpConnection, sessionId: string, now: number): (event: CdpEvent) => void {
+function answerSampleData(cdp: CdpConnection, sessionId: string, now: number): (event: CdpEvent) => void {
   return (event) => {
     if (event.method !== 'Fetch.requestPaused' || event.sessionId !== sessionId) return;
     const request = event.params.request as { url: string; method: string };
     const isPreflight = request.method === 'OPTIONS';
-    const body = isPreflight ? '' : JSON.stringify(sampleEbirdAnswer(new URL(request.url), now));
+    const url = new URL(request.url);
+    const answer = url.hostname === INAT_HOST ? sampleInatAnswer(now) : sampleEbirdAnswer(url, now);
+    const body = isPreflight ? '' : JSON.stringify(answer);
     void cdp.send(
       'Fetch.fulfillRequest',
       {
@@ -164,7 +167,11 @@ async function setUpPhone(cdp: CdpConnection, sessionId: string, contextId: stri
     permissions: ['geolocation', 'wakeLockScreen'],
     browserContextId: contextId,
   });
-  await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://api.ebird.org/*' }] }, sessionId);
+  await cdp.send(
+    'Fetch.enable',
+    { patterns: [{ urlPattern: 'https://api.ebird.org/*' }, { urlPattern: `https://${INAT_HOST}/*` }] },
+    sessionId
+  );
   await cdp.send('Page.enable', {}, sessionId);
 }
 
@@ -179,7 +186,7 @@ async function takeShot(cdp: CdpConnection, siteUrl: URL, shot: Shot, now: numbe
     targetId: string;
   };
   const { sessionId } = (await cdp.send('Target.attachToTarget', { targetId, flatten: true })) as { sessionId: string };
-  const stopAnswering = cdp.onEvent(answerEbird(cdp, sessionId, now));
+  const stopAnswering = cdp.onEvent(answerSampleData(cdp, sessionId, now));
   try {
     await setUpPhone(cdp, sessionId, browserContextId, siteUrl.origin);
     const seed = [...shot.storage]

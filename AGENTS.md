@@ -142,6 +142,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
 - **Shared `localStorage`.** All apps share one origin.
   - eBird key is `cbc_ebird_api_key` in every app.
   - eBird cache (`ebirdCache.ts`) uses prefix `cbc_ebird_cache:`. Hotspots keep for the local day, sightings 6 hours max or the caller's max age. With no signal on a caller's hold date (CBC Scout: today, every day), today's copy stands in at any age. On write it drops yesterday's entries once 6 hours old and all older ones, and expired ones except today's on the hold date.
+  - iNaturalist results (`inaturalist.ts`) sit in the same cache under a key of the search (place, radius, days back), not the address, whose `d1` date moves at midnight; one saved page of trimmed fields, on the sightings' timing. `cbc_inat_pause_until` holds when a pause iNaturalist asked for with HTTP 429 ends; every tab and app waits it out.
   - Per-app state goes under keys from the app's `BirdingApp`, never shared.
 - **Migrations.**
   - Add a new numbered file in `apps/cbc-manager/db/migrations/`. Never edit a shipped one. `parseMigrationFiles` throws on a numbering gap.

@@ -49,14 +49,45 @@ export class EbirdUnreachableError extends Error {
 }
 
 export class UnexpectedResponseError extends Error {
-  readonly source: 'ebird' | 'nominatim';
+  readonly source: 'ebird' | 'nominatim' | 'inaturalist';
   readonly endpoint: string;
 
-  constructor(source: 'ebird' | 'nominatim', endpoint: string) {
+  constructor(source: 'ebird' | 'nominatim' | 'inaturalist', endpoint: string) {
     super(`${source}: the ${endpoint} response was not in the expected format.`);
     this.source = source;
     this.endpoint = endpoint;
     this.name = 'UnexpectedResponseError';
+  }
+}
+
+/** iNaturalist answered the observations search with an error status other than too many requests. */
+export class InatRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super('inaturalist: the observations request failed.');
+    this.status = status;
+    this.name = 'InatRequestError';
+  }
+}
+
+/** iNaturalist could not be reached: no signal, or no answer in time. */
+export class InatUnreachableError extends Error {
+  constructor(cause: unknown) {
+    super('inaturalist: iNaturalist could not be reached.', { cause });
+    this.name = 'InatUnreachableError';
+  }
+}
+
+/** iNaturalist asked for fewer requests, and the wait it asked for has not passed. */
+export class InatBusyError extends Error {
+  /** When requests may start again, in epoch milliseconds. */
+  readonly retryAt: number;
+
+  constructor(retryAt: number) {
+    super('inaturalist: iNaturalist asked for a pause in requests.');
+    this.retryAt = retryAt;
+    this.name = 'InatBusyError';
   }
 }
 

@@ -335,7 +335,7 @@ function loadInto<Request, Data>(
  * @param holdDate see `useNearbyData`
  * @param fetchAgain the same function on every render, so each render does not restart the timer
  */
-function useFetchAgainWhileShown(
+export function useFetchAgainWhileShown(
   loaded: { readonly request: object; readonly fetchedAt: number | null; readonly hasNoSignal: boolean } | null,
   delayMs: number | null,
   holdDate: string | null,
@@ -360,7 +360,7 @@ function useFetchAgainWhileShown(
   }, [loadedRequest, fetchedAt, delayMs, heldDate, fetchAgain]);
 }
 
-function isSameQuery(a: NearbyQuery | null, b: NearbyQuery | null): boolean {
+export function isSameQuery(a: NearbyQuery | null, b: NearbyQuery | null): boolean {
   if (a === null || b === null) return a === b;
   return a.center[0] === b.center[0] && a.center[1] === b.center[1] && a.radiusMiles === b.radiusMiles;
 }

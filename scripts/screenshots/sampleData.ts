@@ -107,6 +107,68 @@ export function sampleEbirdAnswer(url: URL, now: number): readonly unknown[] {
   return matches.map((sighting, index) => observation(sighting, now, 100 + index));
 }
 
+interface SampleInatSighting {
+  readonly comName: string;
+  readonly sciName: string;
+  readonly observer: string;
+  readonly licenseCode: string | null;
+  readonly lng: number;
+  readonly lat: number;
+  readonly hoursAgo: number;
+}
+
+const INAT_SIGHTINGS: readonly SampleInatSighting[] = [
+  {
+    comName: 'Black-capped Chickadee',
+    sciName: 'Poecile atricapillus',
+    observer: 'sample_birder_one',
+    licenseCode: 'cc-by-nc',
+    lng: -93.2502,
+    lat: 44.9478,
+    hoursAgo: 2,
+  },
+  {
+    comName: 'Barred Owl',
+    sciName: 'Strix varia',
+    observer: 'sample_birder_two',
+    licenseCode: 'cc-by',
+    lng: -93.2386,
+    lat: 44.9402,
+    hoursAgo: 9,
+  },
+  {
+    comName: 'Northern Cardinal',
+    sciName: 'Cardinalis cardinalis',
+    observer: 'sample_birder_three',
+    licenseCode: null,
+    lng: -93.2588,
+    lat: 44.9449,
+    hoursAgo: 30,
+  },
+];
+
+/** @returns the made-up answer to an iNaturalist observations search, in its API's shape */
+export function sampleInatAnswer(now: number): unknown {
+  const results = INAT_SIGHTINGS.map((sighting, index) => {
+    const seenAt = new Date(now - sighting.hoursAgo * 60 * 60 * 1000);
+    return {
+      id: 900_000_001 + index,
+      observed_on: ebirdDateTime(seenAt).slice(0, 10),
+      time_observed_at: seenAt.toISOString(),
+      geojson: { type: 'Point', coordinates: [sighting.lng, sighting.lat] },
+      place_guess: 'Sample Park',
+      obscured: false,
+      geoprivacy: null,
+      taxon_geoprivacy: null,
+      public_positional_accuracy: 10,
+      license_code: sighting.licenseCode,
+      user: { login: sighting.observer },
+      taxon: { name: sighting.sciName, rank: 'species', preferred_common_name: sighting.comName },
+    };
+  });
+  return { total_results: results.length, page: 1, per_page: 200, results };
+}
+
 export const SAMPLE_AREA: AreaLinkData = {
   circleCode: 'ZZSV',
   circleName: 'Sample Valley',

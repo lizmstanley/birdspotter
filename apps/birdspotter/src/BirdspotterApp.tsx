@@ -8,6 +8,7 @@ import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { FirstRunScreen } from '@birdspotter/birding-core/FirstRunScreen.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
 import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
 import { ListsFrame, MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
@@ -32,6 +33,7 @@ import { tabMarkerStyle } from '@birdspotter/birding-core/tabMarker.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { followPersonAgain, startTracking, stopFollowingPerson } from '@birdspotter/birding-core/locationTracking.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
+import { useInatSightings } from '@birdspotter/birding-core/useInatSightings.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER, CBC_SCOUT_SIBLING } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
@@ -45,6 +47,8 @@ import { useSearchHere } from './useSearchHere.ts';
 type Panel = 'sightings' | 'hotspots';
 
 const PANELS: readonly Panel[] = ['sightings', 'hotspots'];
+
+const NO_INAT_SIGHTINGS: readonly InatSighting[] = [];
 
 const AFTER_INSTALL = 'Enter your eBird key and settings again.';
 
@@ -74,14 +78,26 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     readSettings(storage, BIRDSPOTTER.settingsStorageKey, localeDistanceUnit(navigator.language))
   );
   const [isSettingsSaved, setIsSettingsSaved] = useState(true);
+  const pinnedQuery = chosenPlace ? { center: chosenPlace, radiusMiles: searchRadiusMiles(settings) } : null;
+  const refreshMs = settings.refreshMinutes * 60 * 1000;
   // Above both tabs, so Sightings and Hotspots share one load.
   const nearby = useNearbyData(
     ebirdApiKey,
-    chosenPlace ? { center: chosenPlace, radiusMiles: searchRadiusMiles(settings) } : null,
+    pinnedQuery,
     live.position,
     searchRadiusMiles(settings),
     settings.backDays,
-    settings.refreshMinutes * 60 * 1000,
+    refreshMs,
+    null,
+    null
+  );
+  const inat = useInatSightings(
+    settings.isInatShown,
+    pinnedQuery,
+    live.position,
+    searchRadiusMiles(settings),
+    settings.backDays,
+    refreshMs,
     null,
     null
   );
@@ -183,7 +199,13 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
           {live.error && <LocationMessage problem={live.error} className="birdspotter-error" />}
           {layout !== 'list' && <PlaceSearch isReady={map !== null} onPick={goToFoundPlace} />}
           <MapFrame layout={layout} onLayoutChange={setLayout} look={settings.mapLook}>
-            <BirdingMap onReady={takeMap} data={nearby} origin={origin} distanceUnit={settings.distanceUnit} />
+            <BirdingMap
+              onReady={takeMap}
+              data={nearby}
+              inatSightings={inat?.sightings ?? NO_INAT_SIGHTINGS}
+              origin={origin}
+              distanceUnit={settings.distanceUnit}
+            />
             <div className="birdspotter-map-overlay">
               {searchHere.isMoving && <div className="birdspotter-crosshair birding-on-map" aria-hidden="true" />}
               {chosenPlace && (
@@ -221,6 +243,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
                 isInRegion={null}
                 groupTitles={null}
                 data={nearby}
+                inat={inat}
                 live={live}
                 origin={origin}
                 distanceUnit={settings.distanceUnit}

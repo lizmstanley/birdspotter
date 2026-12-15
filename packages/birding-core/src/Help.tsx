@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
+import { INATURALIST_SITE_URL } from './inaturalist.ts';
 import { AppleInstallStepsList } from './InstallBanner.tsx';
 import { allowLocationSteps } from './locationHelp.ts';
 
@@ -54,6 +55,16 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         needs a signal, unless you opened that species in the last 6 hours.
       </p>
       <p>
+        <strong>iNaturalist sightings</strong>, after the eBird lists, shows recent research-grade bird observations
+        from iNaturalist over the same search and days back, one row per species with its latest observation. It needs
+        no eBird key. Each row names the observer&apos;s iNaturalist login and the observation&apos;s license, and its
+        species name opens the observation on iNaturalist. Observations with a hidden or rough location, and those
+        named only to a genus, are left out. The <strong>Species</strong> field and <strong>Sort</strong> work on it
+        too: a species iNaturalist and eBird both list, by scientific name, is one choice. iNaturalist sends at most 200
+        observations per search, so in a busy place the list says it covers the latest 200. To hide it, open the
+        menu, tap <strong>Settings</strong>, and set <strong>iNaturalist sightings</strong> to Hide.
+      </p>
+      <p>
         <strong>Hotspots</strong> lists <strong>Hotspots to visit</strong>, ranked by the species reported there.
         Tap a hotspot&apos;s species count to see which species, each linked to its eBird checklist. To narrow the
         list, tap the magnifying glass and type part of a hotspot&apos;s name or a species&apos; name. It then shows
@@ -68,12 +79,13 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       <h2>What the map shows</h2>
       <p>
         The map shows a dot for each place in the lists: green for a hotspot, blue for a place
-        with sightings, and a larger amber dot with a dark ring for a place with a notable sighting. Close places
+        with sightings, purple for an iNaturalist sighting, and a larger amber dot with a dark ring for a place with a notable sighting. Close places
         join into one larger gray dot until you zoom in. Tap it to zoom in. It is amber when it holds a notable place.
       </p>
       <p>
         Tap a place to see its name, the notable species there, how many other species were reported, its distance
-        and direction once location is on, and a directions button (an arrow). The dots stay with no signal for as
+        and direction once location is on, and a directions button (an arrow). Tap a purple dot to see the species,
+        where and when it was seen, the observer and license, and a link to the observation. The dots stay with no signal for as
         long as the lists keep their data.
       </p>
       <p>
@@ -117,7 +129,7 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       <h2>No signal</h2>
       <p>
         {appName} opens with no signal once it has opened with a signal since its last update. It needs a signal to
-        check eBird.
+        check eBird and iNaturalist.
         If the signal drops, the lists keep the eBird data they last loaded and say when it was fetched. Once that
         data is 6 hours old, it leaves the screen until a signal returns, so the sightings shown stay
         fresh.{noSignalNote && ` ${noSignalNote}`}
@@ -134,16 +146,26 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       <h2>What stays on the phone</h2>
       <p>
         {appName} has no account, and no server keeps anything about you. The phone keeps the eBird key, your settings and days
-        back, whether location is on, {appName}&apos;s own files, and copies of recent eBird results. {appName} sends
-        the key, the places to search, the days back, and any species whose places you open to eBird, and map views to
-        OpenFreeMap for the map. GitHub, which hosts the site, sends {appName}&apos;s files. {appSends && `${appSends} `}
-        Each of them sees your phone&apos;s IP address. Nothing goes to any other server. The directions button and checklist links open
-        Apple Maps, Google Maps, or eBird only when tapped.
+        back, whether location is on, {appName}&apos;s own files, and copies of recent eBird and iNaturalist results. {appName} sends
+        the key, the places to search, the days back, and any species whose places you open to eBird, the place to
+        search and the days back to iNaturalist unless its sightings are hidden, and map views to OpenFreeMap for the
+        map. GitHub, which hosts the site, sends {appName}&apos;s files. {appSends && `${appSends} `}
+        Each of them sees your phone&apos;s IP address. Nothing goes to any other server. The directions button, checklist links, and
+        observation links open Apple Maps, Google Maps, eBird, or iNaturalist only when tapped.
       </p>
       <p>
         <a href={privacyUrl} target="_blank" rel="noreferrer">
           Privacy: what the phone apps send and keep
         </a>
+      </p>
+
+      <h2>Data from iNaturalist</h2>
+      <p>
+        iNaturalist sightings are data from{' '}
+        <a href={INATURALIST_SITE_URL} target="_blank" rel="noreferrer">
+          iNaturalist
+        </a>
+        , shared by their observers under the license each row shows.
       </p>
 
       <h2>Questions and ideas</h2>

@@ -11,7 +11,10 @@ import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts
 import { ListsFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import type { MapLayout } from '@birdspotter/birding-core/mapLayout.ts';
 import type { InstallPromptStore } from '@birdspotter/birding-core/installPrompt.ts';
-import { NearbyPanel, type GroupTitles } from '@birdspotter/birding-core/NearbyPanel.tsx';
+import { InatPanel } from '@birdspotter/birding-core/InatSightings.tsx';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
+import { NearbyPanel } from '@birdspotter/birding-core/NearbyPanel.tsx';
+import type { GroupTitles } from '@birdspotter/birding-core/RowGroups.tsx';
 import type { AppScreen, Screen } from '@birdspotter/birding-core/screens.ts';
 import { writeSettings } from '@birdspotter/birding-core/settings.ts';
 import { SettingsForm } from '@birdspotter/birding-core/SettingsForm.tsx';
@@ -20,6 +23,7 @@ import { SuggestionsPanel } from '@birdspotter/birding-core/SuggestionsPanel.tsx
 import { tabMarkerStyle } from '@birdspotter/birding-core/tabMarker.ts';
 import { useEbirdKey } from '@birdspotter/birding-core/useEbirdKey.ts';
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
+import { useInatSightings } from '@birdspotter/birding-core/useInatSightings.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { CBC_CIRCLE_RADIUS_MILES } from '@birdspotter/cbc-manager/services/cbcCircle.ts';
 import { AreaDetails, AreaPanel } from './AreaPanel.tsx';
@@ -47,6 +51,7 @@ import { useSavedAreas } from './useSavedAreas.ts';
 type Panel = 'sightings' | 'hotspots' | 'habitats' | 'notes';
 
 const NO_SPOTS: readonly MicrohabitatSpot[] = [];
+const NO_INAT_SIGHTINGS: readonly InatSighting[] = [];
 
 /** @returns the tabs in their order: Habitats only on a habitat spots circle, Notes only with an area */
 function shownPanels(isHabitatsShown: boolean, hasArea: boolean): readonly Panel[] {
@@ -194,6 +199,18 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
     [regular, notable, hotspots, fetchSpeciesPlaces, areaShapeTest]
   );
   const areaData = areaLists ? { ...shownData, ...areaLists } : shownData;
+  // iNaturalist needs no key, so it follows the search the eBird lists would use, kept to the area as they are.
+  const inat = useInatSightings(
+    settings.isInatShown,
+    circleQuery,
+    live.position,
+    CBC_CIRCLE_RADIUS_MILES,
+    backDays,
+    settings.refreshMinutes * 60 * 1000,
+    areaShapeTest,
+    today
+  );
+  const groupTitles = isRoute ? ROUTE_GROUP_TITLES : null;
 
   function changeSettings(next: ScoutSettings): void {
     setSettings(next);
@@ -250,11 +267,21 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       {(panel === 'sightings' || panel === 'hotspots') && !ebirdData && (
         <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />
       )}
+      {panel === 'sightings' && !ebirdData && inat && (
+        <InatPanel
+          inat={inat}
+          isInRegion={isInArea}
+          groupTitles={groupTitles}
+          origin={live.position}
+          distanceUnit={settings.distanceUnit}
+        />
+      )}
       {panel === 'sightings' && ebirdData && (
         <NearbyPanel
           isInRegion={isInArea}
-          groupTitles={isRoute ? ROUTE_GROUP_TITLES : null}
+          groupTitles={groupTitles}
           data={areaData}
+          inat={inat}
           live={live}
           origin={live.position}
           distanceUnit={settings.distanceUnit}
@@ -305,6 +332,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
         savedAreas={areas}
         live={live}
         data={areaData}
+        inatSightings={inat?.sightings ?? NO_INAT_SIGHTINGS}
         onLocationControl={setLocationControl}
         storage={storage}
         isEdgeCueOn={settings.isEdgeCueOn}

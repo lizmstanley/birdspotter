@@ -5,6 +5,7 @@ import type { FeatureCollection, GeoJSON } from 'geojson';
 import { BirdingMap, showStartView, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import type { DistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
 import { MapFrame } from '@birdspotter/birding-core/LayoutFrames.tsx';
 import { LocationMessage } from '@birdspotter/birding-core/LocationMessage.tsx';
 import type { LiveLocation } from '@birdspotter/birding-core/locationTracking.ts';
@@ -79,6 +80,8 @@ interface ScoutMapProps {
   readonly live: LiveLocation;
   /** The eBird data the lists show, kept to the area as they keep it. */
   readonly data: NearbyData;
+  /** The iNaturalist sightings the lists show. */
+  readonly inatSightings: readonly InatSighting[];
   /** Receives the map's location control once the map has loaded, and null when the map is removed. */
   readonly onLocationControl: (control: maplibregl.GeolocateControl | null) => void;
   readonly storage: KeyValueStorage | null;
@@ -104,13 +107,14 @@ interface ScoutMapProps {
 
 /**
  * Shows the area's circle and outline, zoomed to the outline, the person's live location, the count's route, and the
- * eBird places, and any habitat spots: the area's, or the whole circle's with no area. A circle with no area shows zoomed to the circle; with neither, the map shows the start view.
+ * eBird and iNaturalist places, and any habitat spots: the area's, or the whole circle's with no area. A circle with no area shows zoomed to the circle; with neither, the map shows the start view.
  */
 export function ScoutMap({
   active,
   savedAreas,
   live,
   data,
+  inatSightings,
   onLocationControl,
   storage,
   isEdgeCueOn,
@@ -254,6 +258,7 @@ export function ScoutMap({
             addLayers={addScoutLayers}
             onReady={setReady}
             data={data}
+            inatSightings={inatSightings}
             origin={live.position}
             distanceUnit={distanceUnit}
           />

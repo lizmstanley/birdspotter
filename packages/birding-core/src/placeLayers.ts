@@ -16,6 +16,7 @@ const NOTABLE_COLOR = '#d97706';
 const NOTABLE_RING_COLOR = '#78350f';
 const HOTSPOT_COLOR = '#15803d';
 const SIGHTING_COLOR = '#2563eb';
+export const INAT_SIGHTING_COLOR = '#7c3aed';
 const GROUP_COLOR = '#475569';
 const RING_COLOR = '#ffffff';
 
@@ -55,7 +56,16 @@ export function addPlaceLayers(map: maplibregl.Map): void {
     filter: ['!', ['has', 'point_count']],
     layout: { 'circle-sort-key': ['get', 'notable'] },
     paint: {
-      'circle-color': ['case', IS_NOTABLE, NOTABLE_COLOR, ['==', ['get', 'hotspot'], 1], HOTSPOT_COLOR, SIGHTING_COLOR],
+      'circle-color': [
+        'case',
+        IS_NOTABLE,
+        NOTABLE_COLOR,
+        ['==', ['get', 'hotspot'], 1],
+        HOTSPOT_COLOR,
+        ['==', ['get', 'inat'], 1],
+        INAT_SIGHTING_COLOR,
+        SIGHTING_COLOR,
+      ],
       'circle-radius': ['case', IS_NOTABLE, 10, 7],
       'circle-stroke-color': ['case', IS_NOTABLE, NOTABLE_RING_COLOR, RING_COLOR],
       'circle-stroke-width': ['case', IS_NOTABLE, 3, 2],

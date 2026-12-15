@@ -10,6 +10,7 @@ import {
   readPalettes,
   resolveColor,
 } from './testing/colorScheme.ts';
+import { INAT_SIGHTING_COLOR } from './placeLayers.ts';
 
 const BIRDING_CSS = join(import.meta.dirname, 'birding.css');
 const AA_TEXT = 4.5;
@@ -75,4 +76,9 @@ test('popup text on a dark map meets WCAG AA', () => {
     const ratio = darkMapContrast(resolveColor(light, text), resolveColor(light, background));
     assert.ok(ratio >= AA_TEXT, `${text} on ${background}: ${ratio.toFixed(2)}`);
   }
+});
+
+test("an iNaturalist dot stands out from its white ring and from eBird's blue sighting dot", () => {
+  assert.ok(contrastRatio(INAT_SIGHTING_COLOR, '#ffffff') >= AA_GRAPHIC);
+  assert.notEqual(INAT_SIGHTING_COLOR, '#2563eb');
 });

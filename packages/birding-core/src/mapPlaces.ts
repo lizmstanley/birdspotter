@@ -1,4 +1,5 @@
 import type { FeatureCollection, Point } from 'geojson';
+import type { InatSighting } from './inaturalist.ts';
 import type { Place } from './nearby.ts';
 
 export interface EbirdPlaceRecord extends Place {
@@ -11,7 +12,7 @@ export interface SpeciesReport extends EbirdPlaceRecord {
   readonly comName: string;
 }
 
-/** One place on the map: a hotspot, a place with reports, or both. */
+/** One place on the map: a hotspot, a place with eBird reports, both, or one iNaturalist sighting. */
 export interface MapPlace extends Place {
   readonly locId: string;
   readonly name: string;
@@ -20,6 +21,8 @@ export interface MapPlace extends Place {
   readonly notableSpecies: readonly string[];
   /** Species reported here that are not notable. */
   readonly otherSpeciesCount: number;
+  /** The iNaturalist sighting this place stands for, or null for an eBird place. */
+  readonly inatSighting: InatSighting | null;
 }
 
 export interface MapPlaceProperties {
@@ -27,6 +30,7 @@ export interface MapPlaceProperties {
   /** 1 or 0, so a group can carry the largest value of its places. */
   readonly notable: 0 | 1;
   readonly hotspot: 0 | 1;
+  readonly inat: 0 | 1;
 }
 
 interface PlaceBuilder {
@@ -70,6 +74,21 @@ export function mapPlaces(
     isHotspot,
     notableSpecies: [...notableByCode.values()],
     otherSpeciesCount: species.size - notableByCode.size,
+    inatSighting: null,
+  }));
+}
+
+/** One place per iNaturalist sighting, never merged with an eBird place, which it shares no ID with. */
+export function inatMapPlaces(sightings: readonly InatSighting[]): MapPlace[] {
+  return sightings.map((sighting) => ({
+    locId: `inat:${sighting.id}`,
+    name: sighting.comName,
+    lat: sighting.lat,
+    lng: sighting.lng,
+    isHotspot: false,
+    notableSpecies: [],
+    otherSpeciesCount: 0,
+    inatSighting: sighting,
   }));
 }
 
@@ -79,7 +98,12 @@ export function placeFeatures(places: readonly MapPlace[]): FeatureCollection<Po
     features: places.map((place) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [place.lng, place.lat] },
-      properties: { locId: place.locId, notable: place.notableSpecies.length > 0 ? 1 : 0, hotspot: place.isHotspot ? 1 : 0 },
+      properties: {
+        locId: place.locId,
+        notable: place.notableSpecies.length > 0 ? 1 : 0,
+        hotspot: place.isHotspot ? 1 : 0,
+        inat: place.inatSighting ? 1 : 0,
+      },
     })),
   };
 }

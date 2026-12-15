@@ -46,6 +46,10 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         newer report elsewhere in the circle usually does not hide a report in your area. A newer report just outside
         your area can still hide one from a place that is not a hotspot, or from a hotspot eBird did not answer for.
       </p>
+      <p>
+        iNaturalist sightings cover the same circle and keep to your area the same way. They need no eBird key: with
+        none saved, <strong>Sightings</strong> still lists them, and the map shows their purple dots. With an area loaded, the place sent to iNaturalist is the circle&apos;s center, as for eBird.
+      </p>
 
       <h2>Habitat spots on the Bloomington count</h2>
       <p>

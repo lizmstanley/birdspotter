@@ -14,12 +14,12 @@ import {
 import { MemoryStorage } from './testing/memoryStorage.ts';
 
 const KEY = 'test_settings';
-const DEFAULTS = { refreshMinutes: 30, distanceUnit: 'mi', radius: 7.5, backDays: 7, mapLook: 'light' } as const;
-const KM_DEFAULTS = { refreshMinutes: 30, distanceUnit: 'km', radius: 12, backDays: 7, mapLook: 'light' } as const;
+const DEFAULTS = { refreshMinutes: 30, distanceUnit: 'mi', radius: 7.5, backDays: 7, mapLook: 'light', isInatShown: true } as const;
+const KM_DEFAULTS = { refreshMinutes: 30, distanceUnit: 'km', radius: 12, backDays: 7, mapLook: 'light', isInatShown: true } as const;
 
 test('saved settings come back on the next start, under the key the app gives', () => {
   const storage = new MemoryStorage();
-  const saved = { refreshMinutes: 15, distanceUnit: 'km', radius: 40, backDays: 1, mapLook: 'dark' } as const;
+  const saved = { refreshMinutes: 15, distanceUnit: 'km', radius: 40, backDays: 1, mapLook: 'dark', isInatShown: false } as const;
   assert.equal(writeSettings(storage, KEY, saved), true);
   assert.deepEqual(readSettings(storage, KEY, 'mi'), saved);
   assert.deepEqual(readSettings(storage, 'other_settings', 'mi'), DEFAULTS);
@@ -115,7 +115,16 @@ test('settings saved before the map look existed keep their values and show a li
     radius: 40,
     backDays: 3,
     mapLook: 'light',
+    isInatShown: true,
   });
+});
+
+test('iNaturalist sightings saved as hidden stay hidden, and a value that is not on or off shows them', () => {
+  const storage = new MemoryStorage();
+  storage.items.set(KEY, '{"isInatShown":false}');
+  assert.equal(readSettings(storage, KEY, 'mi').isInatShown, false);
+  storage.items.set(KEY, '{"isInatShown":"no"}');
+  assert.equal(readSettings(storage, KEY, 'mi').isInatShown, true);
 });
 
 for (const mapLook of ['dark', 'system'] as const) {
