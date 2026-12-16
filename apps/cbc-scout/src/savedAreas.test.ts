@@ -9,6 +9,7 @@ import {
   sessionAreaFor,
   withActiveArea,
   withArea,
+  withAreaKeepingChoice,
   withCircle,
   withoutArea,
   writeSavedAreas,
@@ -223,4 +224,21 @@ test('an Audubon result becomes a found circle with missing fields as null', () 
     center: [-93.25, 44.95],
     countDate: null,
   });
+});
+
+test('an area saved while another is chosen keeps that choice', () => {
+  const saved = withAreaKeepingChoice(withActiveArea(twoAreas(), 'MNMI/12'), areaPayload({ areaCode: '9' }), areaData({ areaCode: '9' }));
+  assert.deepEqual(saved.areas.map((entry) => entry.key), ['MNMI/12', 'MNMI/7', 'MNMI/9']);
+  assert.equal(saved.activeKey, 'MNMI/12');
+});
+
+test('an area saved in place of the chosen found circle takes that choice', () => {
+  const chosen = withCircle(withCircle(NO_SAVED_AREAS, CIRCLE), { ...CIRCLE, code: 'MNSP' });
+  const saved = withAreaKeepingChoice(withActiveArea(chosen, 'MNMI'), AREA_12.payload, AREA_12.data);
+  assert.deepEqual(saved.areas.map((entry) => entry.key), ['MNSP', 'MNMI/12']);
+  assert.equal(saved.activeKey, 'MNMI/12');
+});
+
+test('an area saved with nothing chosen becomes active', () => {
+  assert.equal(withAreaKeepingChoice(NO_SAVED_AREAS, AREA_12.payload, AREA_12.data).activeKey, 'MNMI/12');
 });
