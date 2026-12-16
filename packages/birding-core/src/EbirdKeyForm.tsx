@@ -19,9 +19,11 @@ interface EbirdKeyFormProps {
   readonly savedKey: string;
   /** @param isChecked false when eBird could not check the key, so it is saved unchecked */
   readonly onSave: (key: string, isChecked: boolean) => void;
+  /** Hears each change to the key box, so a screen with another way out can keep an unsaved key from being dropped. */
+  readonly onDraftChange?: (draft: string) => void;
 }
 
-export function EbirdKeyForm({ appName, device, savedKey, onSave }: EbirdKeyFormProps) {
+export function EbirdKeyForm({ appName, device, savedKey, onSave, onDraftChange }: EbirdKeyFormProps) {
   const [draft, setDraft] = useState(savedKey);
   const [problem, setProblem] = useState<KeyProblem | null>(null);
   const [pasteHint, setPasteHint] = useState<string | null>(null);
@@ -36,6 +38,11 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave }: EbirdKeyForm
       isOpen.current = false;
     };
   }, []);
+
+  function changeDraft(text: string) {
+    setDraft(text);
+    onDraftChange?.(text);
+  }
 
   async function save(key: string) {
     if (!isSendableEbirdKey(key)) {
@@ -69,7 +76,7 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave }: EbirdKeyForm
       setPasteHint(`${appName} could not read a key from the clipboard. Paste it into the box instead.`);
       return;
     }
-    setDraft(text);
+    changeDraft(text);
     setProblem(null);
     setPasteHint(null);
     await save(text);
@@ -107,7 +114,7 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave }: EbirdKeyForm
             aria-invalid={problem !== null}
             aria-describedby={problem ? 'ebird-key-error' : undefined}
             onChange={(event) => {
-              setDraft(event.target.value);
+              changeDraft(event.target.value);
               setProblem(null);
               setPasteHint(null);
             }}

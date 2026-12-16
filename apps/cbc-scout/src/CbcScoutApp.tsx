@@ -5,6 +5,7 @@ import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.
 import { DismissibleMessage } from '@birdspotter/birding-core/DismissibleMessage.tsx';
 import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
+import { EbirdKeyNeededPanel } from '@birdspotter/birding-core/EbirdKeyNeeded.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { InstallBanner } from '@birdspotter/birding-core/InstallBanner.tsx';
 import { messageAfterKeySave } from '@birdspotter/birding-core/keySaveMessage.ts';
@@ -80,6 +81,9 @@ const AREA_COOKIE_SENDS =
 const NO_SIGNAL_DAY_NOTE =
   'CBC Scout keeps data it loaded today past 6 hours, until a signal returns or the day ends, so a count out of signal keeps its lists all day.';
 
+const EBIRD_KEY_NEEDED =
+  'Sightings and hotspots come from eBird and need your own free eBird key. Your area, the map, notes, and the count work without one.';
+
 const AFTER_INSTALL =
   'Your active area should be in it. If it is not, load it there with Paste link or Scan QR code. Enter your eBird key and settings again.';
 
@@ -114,20 +118,6 @@ function Messages({ error, notice, onDismissNotice }: MessagesProps) {
         </DismissibleMessage>
       )}
     </>
-  );
-}
-
-function EbirdKeyNeeded({ onAddKey }: { readonly onAddKey: () => void }) {
-  return (
-    <section className="birding-panel" aria-label="eBird key needed">
-      <p>
-        Sightings and hotspots come from eBird and need your own free eBird key. Your area, the map, notes, and the
-        count work without one.
-      </p>
-      <button type="button" className="birding-button-primary" onClick={onAddKey}>
-        Add eBird key
-      </button>
-    </section>
   );
 }
 
@@ -265,7 +255,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
       }
     >
       {(panel === 'sightings' || panel === 'hotspots') && !ebirdData && (
-        <EbirdKeyNeeded onAddKey={() => setScreen('ebird-key')} />
+        <EbirdKeyNeededPanel text={EBIRD_KEY_NEEDED} onAddKey={() => setScreen('ebird-key')} />
       )}
       {panel === 'sightings' && !ebirdData && inat && (
         <InatPanel

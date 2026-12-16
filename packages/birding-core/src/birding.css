@@ -992,6 +992,21 @@ a.birding-nearby-place,
   color: var(--birding-error-text);
 }
 
+.birding-key-needed {
+  margin-bottom: var(--birding-space-3);
+}
+
+.birding-key-needed p {
+  margin-top: 0;
+}
+
+.birding-key-needed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--birding-space-2);
+}
+
 .birding-nearby-credit {
   margin-top: var(--birding-space-3);
   font-size: var(--birding-font-size-small);
@@ -1108,28 +1123,6 @@ a.birding-nearby-place,
 .birding-screen-body {
   flex: 1;
   overflow-y: auto;
-}
-
-.birding-first-run h1 {
-  max-width: 32rem;
-  margin: var(--birding-space-4) auto 0;
-  padding: 0 var(--birding-space-4);
-  font-size: var(--birding-font-size-large);
-}
-
-.birding-first-run-help {
-  max-width: 32rem;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 0 var(--birding-space-4);
-}
-
-.birding-first-run-help button {
-  padding-left: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
 }
 
 .birding-help,
