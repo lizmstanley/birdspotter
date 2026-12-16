@@ -31,9 +31,37 @@ jobs:
       - run: node scripts/check-maplibre-pins.ts
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run test:local-db
       - run: npm run build
+
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  test-local-db:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:local-db
 
   dependency-review:
     if: github.event_name == 'pull_request'
@@ -130,7 +158,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [check, dependency-review, workflow-lint, size]
+    needs: [check, test, test-local-db, dependency-review, workflow-lint, size]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

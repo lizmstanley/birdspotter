@@ -165,7 +165,8 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
 
 `ci.yml` on every PR:
 
-- `check`: `npm ci`, `npm audit signatures` for the root and `tools/tsc`, `scripts/check-maplibre-pins.ts`, lint, typecheck, test, `test:local-db`, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
+- `check`: `npm ci`, `npm audit signatures` for the root and `tools/tsc`, `scripts/check-maplibre-pins.ts`, lint, typecheck, build. The pin check fails when the workspaces name different `maplibre-gl` versions.
+- `test` and `test-local-db`: `npm test` and `npm run test:local-db`, each its own job, running at the same time as `check`.
 - `dependency-review`: fails on an added dependency with a `moderate` or worse advisory, or a license outside its allow-list. A new license needs a reviewed edit to that list. Workspace packages are exempt. A package with no license data passes; check it by hand.
 - `workflow-lint`: actionlint and zizmor over `.github/`, also on push to `main`. Fix a finding; an ignore is an inline `# zizmor: ignore[<audit>]` comment with its reason. Dependabot skips `docker://` refs, so the actionlint image digest is updated by hand.
 - `size`: builds, then `scripts/bundle-size.ts` measures the gzip JS and CSS each app's `index.html` loads and fails when an app is over its budget in `scripts/bundle-size-budget.json`. Its step summary shows each app's size, budget, and change from the report the latest green `main` run uploaded. Also runs on push to `main` to upload that report. Raising a budget is a reviewed edit to the budget file; set it to the new size plus about 10 percent.
