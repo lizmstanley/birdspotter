@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAMAGED_LINK_MESSAGE } from './areaLinkText.ts';
+import { encodeShortAreaLink } from '@birdspotter/cbc-manager/services/areaLink.ts';
+import { DAMAGED_LINK_MESSAGE, LOADING_OUTLINE_NOTICE } from './areaLinkText.ts';
 import {
   BROWSER_TAB_NOTICE,
   startSavedAreas,
@@ -10,7 +11,7 @@ import {
 } from './areaStartup.ts';
 import { AREAS_STORAGE_KEY, readSavedAreas } from './savedAreas.ts';
 import { MemoryStorage } from '@birdspotter/birding-core/testing/memoryStorage.ts';
-import { areaPayload, SCOUT_URL } from './testing/areaFixtures.ts';
+import { areaData, areaPayload, SCOUT_URL } from './testing/areaFixtures.ts';
 
 const LINK = `${SCOUT_URL}#${areaPayload()}`;
 
@@ -18,8 +19,35 @@ test('an opening link is saved and made active, with no notice where the install
   const storage = new MemoryStorage();
   const startup = startSavedAreas(storage, LINK, false);
   assert.equal(startup.saved.activeKey, 'MNMI/12');
-  assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, isSaved: true, error: null, notice: null });
+  assert.deepEqual(startup, {
+    saved: startup.saved,
+    isSavedListRead: true,
+    isSaved: true,
+    error: null,
+    notice: null,
+    pendingLink: null,
+  });
   assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/12');
+});
+
+const SHORT_PAYLOAD = encodeShortAreaLink(areaData({ areaCode: '9' }), 'Ab3_-xY9zQ0');
+
+test('a short opening link is handed back to fetch, with a loading notice, and saves nothing yet', () => {
+  const storage = new MemoryStorage();
+  startSavedAreas(storage, LINK, false);
+  const startup = startSavedAreas(storage, `${SCOUT_URL}#${SHORT_PAYLOAD}`, true);
+  assert.equal(startup.pendingLink?.outlineCode, 'Ab3_-xY9zQ0');
+  assert.equal(startup.pendingLink?.fields.areaCode, '9');
+  assert.equal(startup.notice, LOADING_OUTLINE_NOTICE);
+  assert.equal(startup.error, null);
+  assert.deepEqual(readSavedAreas(storage).saved.areas.map((area) => area.key), ['MNMI/12']);
+});
+
+test('a short payload handed over changes nothing and says nothing', () => {
+  const startup = startSavedAreas(new MemoryStorage(), null, false, SHORT_PAYLOAD);
+  assert.equal(startup.saved.areas.length, 0);
+  assert.equal(startup.error, null);
+  assert.equal(startup.pendingLink, null);
 });
 
 test('an opening link in an iPhone or iPad browser tab says how the area gets to the Home Screen app', () => {
@@ -100,7 +128,14 @@ const HANDED_OVER = areaPayload({ areaCode: '7' });
 test('an area a browser tab handed over is saved and made active, with no message', () => {
   const storage = new MemoryStorage();
   const startup = startSavedAreas(storage, null, false, HANDED_OVER);
-  assert.deepEqual(startup, { saved: startup.saved, isSavedListRead: true, isSaved: true, error: null, notice: null });
+  assert.deepEqual(startup, {
+    saved: startup.saved,
+    isSavedListRead: true,
+    isSaved: true,
+    error: null,
+    notice: null,
+    pendingLink: null,
+  });
   assert.equal(readSavedAreas(storage).saved.activeKey, 'MNMI/7');
 });
 

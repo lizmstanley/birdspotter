@@ -236,7 +236,11 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <strong>Scan QR code</strong>. CBC Scout keeps every area it loads, one active at a time.
             The link carries the area leader&apos;s contact and the <strong>Note for counters</strong> you save
             on the area&apos;s page, such as where to meet or which feeders they may visit. Anyone with the link
-            can read the note. To send every area at once, use <strong>All Areas</strong>.
+            can read the note. To keep the link short, the web app stores the area&apos;s outline on the CBC data
+            server, and the link carries a short code for it; nothing else about the area or its people goes to the
+            server. CBC Scout reads the outline by its code once, when the link is opened, and keeps the area on the
+            phone. When the outline cannot be stored, Share Area makes the full-length link, which carries the
+            whole outline, and says so. To send every area at once, use <strong>All Areas</strong>.
           </li>
           <li>
             <strong>Send every area:</strong> use <strong>Area Links for CBC Scout</strong> at the top of{' '}
@@ -339,7 +343,8 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             each hotspot in the area with a report in the days back. It sends map views
             to OpenFreeMap. GitHub, which hosts the site, sends CBC Scout&apos;s files. Each of them sees
             the phone&apos;s IP address. Nothing goes to any other server. The area data sits after the{' '}
-            <code>#</code> in the link, so opening the link sends it to no server. On iPhone and iPad, a browser
+            <code>#</code> in the link, so opening the link sends it to no server; a short link sends only its outline
+            code to the CBC data server, once, to read the area&apos;s outline. On iPhone and iPad, a browser
             tab keeps the active area, with any leader&apos;s name, phone, or email in the link, in a cookie for up
             to 7 days, so the area can come along to the home screen app. The phone sends that cookie to GitHub with
             each request for CBC Scout&apos;s files. The{' '}

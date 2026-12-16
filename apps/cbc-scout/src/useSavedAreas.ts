@@ -1,7 +1,8 @@
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLatest } from '@birdspotter/birding-core/useLatest.ts';
-import { readAreaLinkText } from './areaLinkText.ts';
+import { fetchShortAreaLink, LOADING_OUTLINE_NOTICE, readAreaLinkText, type AreaLinkRead } from './areaLinkText.ts';
+import type { ShortAreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
 import { browserCaches, deleteSavedMap } from './offlineMap.ts';
 import { noticeForAddressLoad, STORAGE_BLOCKED_MESSAGE, takeAreaLinkFromAddress, type AreaStartup } from './areaStartup.ts';
 import { settleAreaHandoff } from './areaHandoff.ts';
@@ -31,6 +32,11 @@ interface SavedAreasOptions {
 
 export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }: SavedAreasOptions) {
   const [saved, setSaved] = useState(startup.saved);
+  const savedRef = useLatest(saved);
+  const pendingLinkRef = useRef(startup.pendingLink);
+  // Counts the counter's choices, so a short link fetched after a later choice does not take the active area from it.
+  const choiceCountRef = useRef(0);
+  const shortLoadCountRef = useRef(0);
 
   function keep(next: SavedAreas): void {
     setSaved(next);
@@ -39,25 +45,64 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
     settleAreaHandoff(window, import.meta.env.BASE_URL, isSaved);
   }
 
-  /** @returns true when the text held an area and it is now the active one */
-  function loadAreaText(text: string, source: AreaLinkSource): boolean {
-    const read = readAreaLinkText(text);
+  /** @returns true when the link held an area and it is now the active one */
+  async function loadShortLink(link: ShortAreaLinkData, source: AreaLinkSource): Promise<boolean> {
+    const choiceCount = ++choiceCountRef.current;
+    shortLoadCountRef.current += 1;
+    setNotice(LOADING_OUTLINE_NOTICE);
+    const read = await fetchShortAreaLink(link);
+    shortLoadCountRef.current -= 1;
+    if (choiceCount === choiceCountRef.current) return keepRead(read, source);
+    // The counter chose another area while this one loaded: it is saved, and the choice stands.
+    if (shortLoadCountRef.current === 0) setNotice(null);
+    if (read.status === 'read') {
+      const latest = savedRef.current;
+      const next = withArea(latest, read.payload, read.data);
+      // The area takes the place of a found circle with the same code, so a choice of that circle passes to the area.
+      const isChoiceKept = next.areas.some((entry) => entry.key === latest.activeKey);
+      keep(isChoiceKept ? { ...next, activeKey: latest.activeKey } : next);
+    }
+    return false;
+  }
+
+  /** @returns true when the read held an area and it is now the active one */
+  function keepRead(read: AreaLinkRead, source: AreaLinkSource): boolean {
     if (read.status === 'failed') {
       setError(read.message);
       return false;
     }
     setError(null);
     setNotice(source === 'address' ? noticeForAddressLoad(hasStorageApartFromInstalledApp(window)) : null);
-    keep(withArea(saved, read.payload, read.data));
+    // A short link's fetch may have outlasted other changes, so the latest areas are the ones added to.
+    keep(withArea(savedRef.current, read.payload, read.data));
     onLoad();
     return true;
   }
+
+  /** @returns true when the text held an area and it is now the active one */
+  async function loadAreaText(text: string, source: AreaLinkSource): Promise<boolean> {
+    const read = readAreaLinkText(text);
+    if (read.status !== 'short') {
+      choiceCountRef.current += 1;
+      return keepRead(read, source);
+    }
+    return loadShortLink(read.link, source);
+  }
+
+  const loadShortLinkRef = useLatest(loadShortLink);
+  useEffect(() => {
+    // A ref, not state, so StrictMode's second run of this effect finds it taken and fetches nothing.
+    const link = pendingLinkRef.current;
+    if (link === null) return;
+    pendingLinkRef.current = null;
+    void loadShortLinkRef.current(link, 'address');
+  }, [loadShortLinkRef]);
 
   const loadAreaTextRef = useLatest(loadAreaText);
   useEffect(() => {
     function handleHashChange(): void {
       const link = takeAreaLinkFromAddress(window);
-      if (link !== null) loadAreaTextRef.current(link, 'address');
+      if (link !== null) void loadAreaTextRef.current(link, 'address');
     }
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -70,8 +115,12 @@ export function useSavedAreas({ startup, storage, setError, setNotice, onLoad }:
     areas: saved.areas,
     activeArea,
     loadAreaText,
-    pickArea: (key: string) => keep(withActiveArea(saved, key)),
+    pickArea: (key: string) => {
+      choiceCountRef.current += 1;
+      keep(withActiveArea(saved, key));
+    },
     saveCircle: (circle: FoundCircle) => {
+      choiceCountRef.current += 1;
       setError(null);
       setNotice(null);
       keep(withCircle(saved, circle));

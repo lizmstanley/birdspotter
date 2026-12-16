@@ -8,14 +8,19 @@ import {
   AreaLinkTooLargeError,
   AreaNoteTooLongError,
   buildAreaLink,
+  buildShortAreaLink,
+  decodeAnyAreaLink,
   decodeAreaLink,
   EffortFormUrlNotHttpsError,
   encodeAreaLink,
+  encodeShortAreaLink,
   InvalidAreaLinkError,
+  outlineBody,
   QR_MAX_BYTES_MEDIUM,
   ResultsEmailNotPlainError,
   UnsupportedAreaLinkVersionError,
   type AreaLinkData,
+  withStoredOutline,
 } from './areaLink.ts';
 
 const BASE_URL = 'https://example.test/cbc/scout/';
@@ -223,6 +228,80 @@ test('the link reports its length in UTF-8 bytes', () => {
   assert.equal(link.bytes, new TextEncoder().encode(link.url).length);
 });
 
+const OUTLINE_CODE = 'Ab3_-xY9zQ0';
+
+test('a short link decodes to every field but the outline, and the outline code', () => {
+  const area = { ...AREA, note: 'Gate code 12', effortShare: { kind: 'none' } } as const;
+  const decoded = decodeAnyAreaLink(encodeShortAreaLink(area, OUTLINE_CODE));
+  assert.equal(decoded.kind, 'short');
+  if (decoded.kind !== 'short') return;
+  assert.equal(decoded.link.outlineCode, OUTLINE_CODE);
+  assert.equal('outline' in decoded.link.fields, false);
+  assert.deepEqual({ ...decoded.link.fields, outline: AREA.outline }, area);
+});
+
+test('a short link joined with its stored outline is the same area as the full link', () => {
+  const decoded = decodeAnyAreaLink(encodeShortAreaLink(AREA, OUTLINE_CODE));
+  assert.equal(decoded.kind, 'short');
+  if (decoded.kind !== 'short') return;
+  assert.deepEqual(withStoredOutline(decoded.link.fields, outlineBody(AREA.outline)), decodeAreaLink(encodeAreaLink(AREA)));
+});
+
+test('the stored outline holds only the type and packed parts', () => {
+  assert.deepEqual(JSON.parse(outlineBody(AREA.outline)), { t: 'P', p: VALID_PACKED.p });
+});
+
+test('a full link decodes as full from either reader', () => {
+  assert.deepEqual(decodeAnyAreaLink(encodeAreaLink(AREA)), { kind: 'full', data: decodeAreaLink(encodeAreaLink(AREA)) });
+});
+
+test('the reader that needs the outline rejects a short link', () => {
+  assert.throws(
+    () => decodeAreaLink(encodeShortAreaLink(AREA, OUTLINE_CODE)),
+    (err: unknown) => err instanceof InvalidAreaLinkError && err.reason === 'outline not in the link'
+  );
+});
+
+test('encoding a malformed outline code throws InvalidAreaLinkError', () => {
+  for (const code of ['short', 'Ab3_-xY9zQ0x', 'Ab3_-xY9zQ/']) {
+    assert.throws(() => encodeShortAreaLink(AREA, code), InvalidAreaLinkError);
+  }
+});
+
+test('a short link keeps the full link\'s point counts and is shorter', () => {
+  const full = buildAreaLink(BASE_URL, AREA);
+  const short = buildShortAreaLink(BASE_URL, full, AREA, OUTLINE_CODE);
+  assert.ok(short.url.startsWith(`${BASE_URL}#`));
+  assert.equal(short.bytes, new TextEncoder().encode(short.url).length);
+  assert.ok(short.bytes < full.bytes);
+  assert.deepEqual([short.pointsIn, short.pointsKept], [full.pointsIn, full.pointsKept]);
+});
+
+test('a version 4 link still decodes with its effort share', () => {
+  const decoded = decodeAreaLink(packedPayload({ ...VALID_PACKED, v: 4, s: 'none' }));
+  assert.deepEqual(decoded.effortShare, { kind: 'none' });
+});
+
+test('an outline code in a version 4 link is ignored', () => {
+  assert.equal(decodeAnyAreaLink(packedPayload({ ...VALID_PACKED, v: 4, k: OUTLINE_CODE })).kind, 'full');
+});
+
+const REJECTED_STORED: readonly [string, string, string][] = [
+  ['text that is not JSON', '{t:', 'stored outline is not JSON'],
+  ['JSON that is not an object', '[1]', 'stored outline is not an object'],
+  ['an unknown type', JSON.stringify({ t: 'X', p: VALID_PACKED.p }), 'missing outline'],
+  ['a ring of three points', JSON.stringify({ t: 'P', p: [[[-9330001, 4490001, 10001, 0, 0, 10001]]] }), 'malformed outline'],
+];
+
+for (const [name, body, reason] of REJECTED_STORED) {
+  test(`a stored outline of ${name} throws InvalidAreaLinkError: ${reason}`, () => {
+    assert.throws(
+      () => withStoredOutline(AREA, body),
+      (err: unknown) => err instanceof InvalidAreaLinkError && err.reason === reason
+    );
+  });
+}
+
 test('a link from an unknown format version throws UnsupportedAreaLinkVersionError', () => {
   assert.throws(
     () => decodeAreaLink(packedPayload({ ...VALID_PACKED, v: AREA_LINK_FORMAT_VERSION + 1 })),
@@ -259,6 +338,9 @@ const REJECTED: readonly [string, string, string][] = [
   ['a form address with no choice', packedPayload({ ...VALID_PACKED, f: 'https://example.test/f' }), 'malformed effort share'],
   ['no share with an address', packedPayload({ ...VALID_PACKED, s: 'none', f: 'https://example.test/f' }), 'malformed effort share'],
   ['an unknown effort share', packedPayload({ ...VALID_PACKED, s: 'email' }), 'malformed effort share'],
+  ['an outline code of the wrong length', packedPayload({ ...VALID_PACKED, t: undefined, p: undefined, k: 'short' }), 'malformed outline code'],
+  ['an outline code that is not text', packedPayload({ ...VALID_PACKED, t: undefined, p: undefined, k: 12345678901 }), 'malformed outline code'],
+  ['both an outline and an outline code', packedPayload({ ...VALID_PACKED, k: OUTLINE_CODE }), 'both outline and outline code'],
   ['an outline over 20,000 points', packedPayload({ ...VALID_PACKED, t: 'L', p: [[[0, 0, ...Array(40_002).fill(0)]]] }), 'too many points'],
 ];
 

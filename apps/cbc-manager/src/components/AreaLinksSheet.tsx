@@ -1,20 +1,26 @@
 import { useMemo } from 'react';
-import type { AreaLinkEntry } from '../services/areaLinks';
+import { fullLengthNote, type AreaLinkEntry } from '../services/areaLinks';
 import { qrCodeDataUrl } from '../services/qrCode';
 import { SkippedAreaList } from './SkippedAreaList';
 
 interface Props {
   circleCode: string;
   circleName: string;
-  entries: readonly AreaLinkEntry[];
+  /** Null while the links are being made. */
+  entries: readonly AreaLinkEntry[] | null;
   backLabel: string;
   onBack: () => void;
+}
+
+export function FullLengthNote({ entries }: { entries: readonly AreaLinkEntry[] }) {
+  const note = fullLengthNote(entries);
+  return note && <p className="muted">{note}</p>;
 }
 
 export function AreaLinksSheet({ circleCode, circleName, entries, backLabel, onBack }: Props) {
   const printable = useMemo(
     () =>
-      entries.flatMap(({ areaCode, areaName, result }) =>
+      (entries ?? []).flatMap(({ areaCode, areaName, result }) =>
         result.status === 'ok'
           ? [{ areaCode, areaName, url: result.link.url, qrImageUrl: qrCodeDataUrl(result.link.url) }]
           : []
@@ -36,7 +42,16 @@ export function AreaLinksSheet({ circleCode, circleName, entries, backLabel, onB
         </div>
       </div>
       <div className="area-links-no-print">
-        <SkippedAreaList entries={entries} />
+        {entries === null ? (
+          <p className="muted" role="status">
+            Making links…
+          </p>
+        ) : (
+          <>
+            <SkippedAreaList entries={entries} />
+            <FullLengthNote entries={entries} />
+          </>
+        )}
       </div>
       <h2>
         {circleCode} {circleName}: Area Links for CBC Scout
