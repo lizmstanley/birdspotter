@@ -1139,6 +1139,20 @@ a.birding-nearby-place,
   padding: var(--birding-space-4);
 }
 
+.birding-about h2 {
+  margin: var(--birding-space-4) 0 var(--birding-space-1);
+  font-size: var(--birding-font-size-heading);
+}
+
+.birding-credits {
+  margin: 0;
+  padding-left: var(--birding-space-4);
+}
+
+.birding-credits li {
+  margin-bottom: var(--birding-space-2);
+}
+
 .birding-help h2 {
   margin: var(--birding-space-4) 0 var(--birding-space-1);
   font-size: var(--birding-font-size-heading);

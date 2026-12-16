@@ -38,7 +38,7 @@ const HOTSPOT_STYLE_ID = 'hotspot';
 const SIGHTING_STYLE_ID = 'sighting';
 const NOTABLE_STYLE_ID = 'notable';
 const PLACE_STYLE_ID = 'place';
-const EBIRD_CREDIT_HTML = `<p>Data: <a href="${EBIRD_SITE_URL}">eBird.org</a></p>`;
+const EBIRD_CREDIT_HTML = `<p>Data from <a href="${EBIRD_SITE_URL}">eBird.org</a></p>`;
 
 /** @returns `#rrggbb` with an opacity as KML's `aabbggrr` */
 export function toKmlColor(hex: string, opacity: number): string {
@@ -175,10 +175,12 @@ export function buildMapKml(input: MapKmlInput): string {
     folder('Notable eBird Sightings', input.notableSightings.map((s) => notableSightingPlacemark(s, hasAreas))),
     folder('Recent eBird Sightings', input.sightings.map((s) => sightingPlacemark(s, hasAreas))),
   ].join('');
+  const hasEbirdData = input.hotspots.length + input.notableSightings.length + input.sightings.length > 0;
+  const credit = hasEbirdData ? `<description>${escapeHtml(EBIRD_CREDIT_HTML)}</description>` : '';
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
-    `<name>${escapeHtml(input.title)}</name>${styles.join('')}${body}` +
+    `<name>${escapeHtml(input.title)}</name>${credit}${styles.join('')}${body}` +
     '</Document></kml>\n'
   );
 }

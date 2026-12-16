@@ -37,7 +37,7 @@ import { MapShowSettings } from './MapShowSettings.tsx';
 import { HabitatsPanel, type SpotRowRequest } from './HabitatsPanel.tsx';
 import { isMicrohabitatCircle, spotsShownFor, type MicrohabitatSpot } from './microhabitats.ts';
 import { activeSavedArea, entryCircleCenter, entryCircleCode } from './savedAreas.ts';
-import { BIRDSPOTTER_SIBLING, CBC_SCOUT } from './scoutIdentity.ts';
+import { BIRDSPOTTER_SIBLING, CBC_SCOUT, CBC_SCOUT_CREDITS } from './scoutIdentity.ts';
 import { readScoutSettings, type ScoutSettings } from './scoutSettings.ts';
 import { ScoutHelp } from './ScoutHelp.tsx';
 import { ScoutMap } from './ScoutMap.tsx';
@@ -417,7 +417,7 @@ export function CbcScoutApp({ installPrompt, areaStartup, storage }: CbcScoutApp
               <ScoutHelp distanceUnit={settings.distanceUnit} />
             </Help>
           )}
-          {screen === 'about' && <About siblingApp={BIRDSPOTTER_SIBLING} />}
+          {screen === 'about' && <About siblingApp={BIRDSPOTTER_SIBLING} credits={CBC_SCOUT_CREDITS} />}
         </BirdingScreen>
       )}
     </div>

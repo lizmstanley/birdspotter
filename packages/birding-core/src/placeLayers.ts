@@ -1,5 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
+import { EBIRD_SITE_URL } from './ebird.ts';
+import { INATURALIST_SITE_URL } from './inaturalist.ts';
 import type { MapPlaceProperties } from './mapPlaces.ts';
 
 const PLACE_SOURCE = 'birding-places';
@@ -20,6 +22,11 @@ export const INAT_SIGHTING_COLOR = '#7c3aed';
 const GROUP_COLOR = '#475569';
 const RING_COLOR = '#ffffff';
 
+// MapLibre lists this with the basemap's credits. eBird's API terms ask for credit wherever its data shows.
+const PLACE_CREDITS =
+  `<a href="${EBIRD_SITE_URL}" target="_blank" rel="noreferrer">eBird.org</a>, ` +
+  `<a href="${INATURALIST_SITE_URL}" target="_blank" rel="noreferrer">iNaturalist</a>`;
+
 const NO_PLACES: FeatureCollection<Point, MapPlaceProperties> = { type: 'FeatureCollection', features: [] };
 const IS_NOTABLE: maplibregl.ExpressionSpecification = ['==', ['get', 'notable'], 1];
 
@@ -31,6 +38,7 @@ export function addPlaceLayers(map: maplibregl.Map): void {
   map.addSource(PLACE_SOURCE, {
     type: 'geojson',
     data: NO_PLACES,
+    attribution: PLACE_CREDITS,
     cluster: true,
     clusterMaxZoom: GROUP_MAX_ZOOM,
     clusterRadius: GROUP_RADIUS_PX,

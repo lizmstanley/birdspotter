@@ -253,14 +253,14 @@ export function NearbyPanel({
           )}
         </>
       )}
-      {inat && isInatShown && (
-        <InatSightings inat={inat} rows={shownInat} groupTitles={groupTitles} now={now} distanceUnit={distanceUnit} />
-      )}
       <EbirdCredit
         refreshMinutes={refreshMinutes}
         hasNoSignal={data.hasNoSignal}
         sightingsFetchedAt={data.sightingsFetchedAt}
       />
+      {inat && isInatShown && (
+        <InatSightings inat={inat} rows={shownInat} groupTitles={groupTitles} now={now} distanceUnit={distanceUnit} />
+      )}
     </section>
   );
 }

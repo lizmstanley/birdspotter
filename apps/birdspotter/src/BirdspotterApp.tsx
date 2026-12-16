@@ -35,7 +35,7 @@ import { followPersonAgain, startTracking, stopFollowingPerson } from '@birdspot
 import { useLiveLocation } from '@birdspotter/birding-core/useLiveLocation.ts';
 import { useInatSightings } from '@birdspotter/birding-core/useInatSightings.ts';
 import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
-import { BIRDSPOTTER, CBC_SCOUT_SIBLING } from './appIdentity.ts';
+import { BIRDSPOTTER, BIRDSPOTTER_CREDITS, CBC_SCOUT_SIBLING } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
 import { BirdspotterMark } from './BirdspotterMark.tsx';
 import { waitForFirstFix } from './nearMe.ts';
@@ -297,7 +297,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               <BirdspotterHelp />
             </Help>
           )}
-          {screen === 'about' && <About siblingApp={CBC_SCOUT_SIBLING} />}
+          {screen === 'about' && <About siblingApp={CBC_SCOUT_SIBLING} credits={BIRDSPOTTER_CREDITS} />}
         </BirdingScreen>
       )}
     </div>

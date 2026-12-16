@@ -843,6 +843,18 @@ tbody tr:hover {
   margin-bottom: 8px;
 }
 
+/* The shared credits list, styled here because this app loads no birding.css. */
+.birding-credits {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.65;
+  font-size: 0.92rem;
+}
+
+.birding-credits li {
+  margin-bottom: 8px;
+}
+
 /* The shared eBird key form, styled here because this app loads no birding.css. */
 .birding-key {
   max-width: 520px;

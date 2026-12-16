@@ -7,6 +7,8 @@ export const MIN_PLACE_SEARCH_LENGTH = 2;
 
 const MAX_PLACES = 6;
 
+export const NOMINATIM_SITE_URL = 'https://nominatim.openstreetmap.org';
+
 export interface FoundPlace {
   /** The first two parts of the full place name, such as "Isabella, Lake County". */
   readonly name: string;
@@ -64,7 +66,7 @@ export async function searchPlaces(query: string): Promise<FoundPlace[]> {
   const text = query.trim();
   if (text.length < MIN_PLACE_SEARCH_LENGTH) return [];
   const url =
-    `https://nominatim.openstreetmap.org/search?format=json&limit=${MAX_PLACES}&addressdetails=1&q=` +
+    `${NOMINATIM_SITE_URL}/search?format=json&limit=${MAX_PLACES}&addressdetails=1&q=` +
     encodeURIComponent(text);
   const res = await fetch(url, {
     headers: { Accept: 'application/json' },

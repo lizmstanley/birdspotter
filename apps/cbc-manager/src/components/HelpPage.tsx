@@ -1,4 +1,11 @@
-import { About } from '@birdspotter/birding-core/About.tsx';
+import { About, DataCreditsList } from '@birdspotter/birding-core/About.tsx';
+import { CBC_DATA_CREDIT } from '@birdspotter/birding-core/audubonCircles.ts';
+import {
+  EBIRD_CREDIT,
+  MAP_CREDIT,
+  PLACE_SEARCH_CREDIT,
+  type DataCredit,
+} from '@birdspotter/birding-core/dataCredits.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import type { CbcDb } from '../db/cbcDb';
 import type { DataStore } from '../services/dataStore';
@@ -9,6 +16,8 @@ import { DataStoreSettings } from './DataStoreSettings';
 export const DISCUSSIONS_URL = 'https://github.com/lizmstanley/birdspotter/discussions';
 // The privacy page sits at the site root, two folders above cbc/manager/.
 const PRIVACY_URL = `${import.meta.env.BASE_URL}../../privacy/`;
+// The circle search falls back to the place search when no circle matches.
+const MANAGER_CREDITS: readonly DataCredit[] = [EBIRD_CREDIT, CBC_DATA_CREDIT, MAP_CREDIT, PLACE_SEARCH_CREDIT];
 const SERVER_COMMAND = 'npx @lizmstanley/cbc-local-db';
 const SERVER_DOWNLOADS_URL = 'https://github.com/lizmstanley/birdspotter/releases?q=cbc-local-db&expanded=true';
 
@@ -51,6 +60,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
         </div>
         <ul className="help-list">
           <li>One key works for every circle and for scouting.</li>
+          <li>
+            The sightings are recent eBird reports, there to help counters know what to look for on count day. They are not count records: only what a count&apos;s own parties find counts.
+          </li>
           <li>
             Your key is saved only in your browser&apos;s <code>localStorage</code> and sent
             directly from your browser to <code>api.ebird.org</code>.
@@ -241,7 +253,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             past a tenth of a mile (160 meters). With it off, they are newest first. Each place has a
             directions button (an arrow) that opens Apple Maps on iPhone and iPad, or Google Maps elsewhere.
             Notable sightings include reports still waiting for review. One an eBird reviewer has confirmed
-            is marked <strong>Notable, confirmed</strong>.
+            is marked <strong>Notable, confirmed</strong>. These sightings are recent eBird and iNaturalist reports,
+            there to help counters know what to look for on count day. They are not count records: only what a
+            count&apos;s own parties find counts.
           </li>
           <li>
             <strong>Hotspots:</strong> <strong>Hotspots to visit</strong> in your area, ranked by the species
@@ -329,7 +343,12 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
       </div>
 
       <div className="card">
-        <h3>7. About</h3>
+        <h3>7. Data and Credits</h3>
+        <DataCreditsList credits={MANAGER_CREDITS} />
+      </div>
+
+      <div className="card">
+        <h3>8. About</h3>
         <About />
       </div>
     </div>

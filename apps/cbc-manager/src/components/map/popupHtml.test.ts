@@ -31,7 +31,7 @@ test('only the click popup links to eBird', () => {
 });
 
 test('every popup credits eBird.org and the clickable ones link to it', () => {
-  assert.match(hotspotHoverHtml(hotspot), /Data: eBird\.org/);
+  assert.match(hotspotHoverHtml(hotspot), /Data from eBird\.org/);
   assert.match(hotspotClickHtml(hotspot), /href="https:\/\/ebird\.org"[^>]*>eBird\.org</);
   assert.match(sightingHtml(sighting), /href="https:\/\/ebird\.org"[^>]*>eBird\.org</);
 });
