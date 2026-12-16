@@ -76,7 +76,7 @@ export function useAreaActions(
     const center: [number, number] = [activeCircle.center_lng, activeCircle.center_lat];
     const res = await db.upsertCircleBoundaries(activeCircle.code, withoutCircleCenterPoints(boundaries, center));
     await reload();
-    flash(`Saved ${res.saved} KML/KMZ area boundaries and places for ${activeCircle.code}.`);
+    flash(`Saved ${res.saved} area boundaries and places for ${activeCircle.code}.`);
     return res;
   }
 
@@ -85,7 +85,7 @@ export function useAreaActions(
     const code = activeCircle.code;
     confirm({
       title: `Clear Map Boundaries for ${code}?`,
-      message: `This will remove all ${boundaryCount} imported KML / KMZ outlines and places from ${code}'s map. Your participant roster and assignments will be kept.`,
+      message: `This will remove all ${boundaryCount} imported area outlines and places from ${code}'s map. Your participant roster and assignments will be kept.`,
       confirmLabel: 'Clear Map Boundaries',
       showBackupPrompt: true,
       onConfirm: () =>
@@ -181,7 +181,7 @@ export function useAreaActions(
     const code = activeCircle.code;
     confirm({
       title: `Remove "${areaCode}" from ${code}?`,
-      message: `This removes "${areaCode}" from ${code}'s area list and unassigns any counters currently assigned to it. Its parties are removed from every season. Any KML map outline will remain on the map.`,
+      message: `This removes "${areaCode}" from ${code}'s area list and unassigns any counters currently assigned to it. Its parties are removed from every season. Its map outline will remain on the map.`,
       confirmLabel: `Remove ${areaCode}`,
       onConfirm: () =>
         attempt(async () => {

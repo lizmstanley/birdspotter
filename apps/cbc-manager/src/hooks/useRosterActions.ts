@@ -18,7 +18,7 @@ export function useRosterActions({ db, activeCircle, reload, flash, setError, co
     const code = activeCircle.code;
     confirm({
       title: `Clear Entire Roster for ${code}?`,
-      message: `This permanently deletes all participants, emails, multi-year assignments, and notes for ${code}. Your circle settings and KML map boundaries will be kept.`,
+      message: `This permanently deletes all participants, emails, multi-year assignments, and notes for ${code}. Your circle settings and map outlines will be kept.`,
       confirmLabel: 'Clear Roster',
       showBackupPrompt: true,
       onConfirm: () =>
@@ -62,7 +62,7 @@ export function useRosterActions({ db, activeCircle, reload, flash, setError, co
     confirm({
       title: `Restore Backup from ${file.name}?`,
       message:
-        'Restoring replaces the participants, emails, assignments, notes, and count years of every circle in this backup file. Areas and KML map boundaries are merged, not replaced.',
+        'Restoring replaces the participants, emails, assignments, notes, and count years of every circle in this backup file. Areas and map outlines are merged, not replaced.',
       confirmLabel: 'Restore Backup',
       showBackupPrompt: true,
       onConfirm: () =>

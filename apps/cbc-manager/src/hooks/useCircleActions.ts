@@ -83,7 +83,7 @@ export function useCircleActions(
       details: [
         'All participants, emails, and multi-year assignment history for this circle',
         'All areas, notes, and active restrictions',
-        'All imported KML / KMZ map boundaries',
+        'All imported area outlines and places',
       ],
       confirmLabel: `Permanently Delete ${target.code}`,
       requireTypedText: target.code,

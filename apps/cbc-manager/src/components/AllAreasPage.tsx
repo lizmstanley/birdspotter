@@ -67,7 +67,7 @@ export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, ass
             {areas.length === 0 ? (
               <tr>
                 <td colSpan={5} className="muted">
-                  No areas yet for {circleCode}. Import a KML / KMZ file on the map or a roster spreadsheet.
+                  No areas yet for {circleCode}. Import areas from Audubon or a KML / KMZ file on the map, or a roster spreadsheet.
                 </td>
               </tr>
             ) : (

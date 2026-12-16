@@ -42,3 +42,50 @@ export class BoundaryFileTooLargeError extends Error {
     this.name = 'BoundaryFileTooLargeError';
   }
 }
+
+export class AudubonSectorsRequestError extends Error {
+  readonly circleCode: string;
+  readonly status: number;
+
+  constructor(circleCode: string, status: number) {
+    super('audubonSectors: the area outlines request failed.');
+    this.circleCode = circleCode;
+    this.status = status;
+    this.name = 'AudubonSectorsRequestError';
+  }
+}
+
+export class AudubonSectorsRateLimitedError extends Error {
+  readonly circleCode: string;
+  /** null when the server named no wait in seconds */
+  readonly retryAfterSeconds: number | null;
+
+  constructor(circleCode: string, retryAfterSeconds: number | null) {
+    super('audubonSectors: too many area outline requests from this network.');
+    this.circleCode = circleCode;
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.name = 'AudubonSectorsRateLimitedError';
+  }
+}
+
+export class AudubonSectorsDuplicateCodeError extends Error {
+  readonly circleCode: string;
+  readonly areaCodes: readonly string[];
+
+  constructor(circleCode: string, areaCodes: readonly string[]) {
+    super('audubonSectors: two or more Audubon sectors give the same area code, so nothing was imported.');
+    this.circleCode = circleCode;
+    this.areaCodes = [...areaCodes];
+    this.name = 'AudubonSectorsDuplicateCodeError';
+  }
+}
+
+export class AudubonSectorsUnreachableError extends Error {
+  readonly circleCode: string;
+
+  constructor(circleCode: string, cause: unknown) {
+    super('audubonSectors: the CBC data server could not be reached.', { cause });
+    this.circleCode = circleCode;
+    this.name = 'AudubonSectorsUnreachableError';
+  }
+}
