@@ -4,8 +4,9 @@ import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
 import { BirdingMap, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
+import { EBIRD_KEY_REQUEST_URL } from '@birdspotter/birding-core/ebird.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
-import { FirstRunScreen } from '@birdspotter/birding-core/FirstRunScreen.tsx';
+import { EbirdKeyNeeded, EbirdKeyNeededPanel } from '@birdspotter/birding-core/EbirdKeyNeeded.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
 import { PinIcon } from '@birdspotter/birding-core/icons.tsx';
 import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
@@ -38,6 +39,9 @@ import { useNearbyData } from '@birdspotter/birding-core/useNearbyData.ts';
 import { BIRDSPOTTER, BIRDSPOTTER_CREDITS, CBC_SCOUT_SIBLING } from './appIdentity.ts';
 import { BirdspotterHelp } from './BirdspotterHelp.tsx';
 import { BirdspotterMark } from './BirdspotterMark.tsx';
+import { isFirstRunDone, markFirstRunDone } from './firstRun.ts';
+import { FirstRunScreen } from './FirstRunScreen.tsx';
+import { HOTSPOTS_KEY_TEXT, sightingsKeyPrompt } from './keyPrompt.ts';
 import { waitForFirstFix } from './nearMe.ts';
 import { PlaceSearch } from './PlaceSearch.tsx';
 import { placeBounds, placeLngLat } from './placeSearch.ts';
@@ -50,7 +54,7 @@ const PANELS: readonly Panel[] = ['sightings', 'hotspots'];
 
 const NO_INAT_SIGHTINGS: readonly InatSighting[] = [];
 
-const AFTER_INSTALL = 'Enter your eBird key and settings again.';
+const AFTER_INSTALL = 'Enter your eBird key, if you use one, and your settings again.';
 
 const PLACE_SEARCH_SENDS = "A place name you search for goes to OpenStreetMap's place search, Nominatim.";
 
@@ -65,6 +69,8 @@ interface BirdspotterAppProps {
 export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) {
   const [error, setError] = useState<string | null>(null);
   const { ebirdApiKey, saveEbirdKey } = useEbirdKey(setError);
+  // A key saved before the first screen existed means the person has been through it.
+  const [isFirstRunShown, setIsFirstRunShown] = useState(() => !ebirdApiKey && !isFirstRunDone(storage));
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [locationControl, setLocationControl] = useState<GeolocateControl | null>(null);
   const live = useLiveLocation(locationControl, storage, BIRDSPOTTER);
@@ -174,27 +180,59 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
     </>
   );
 
-  function saveKey(key: string, isChecked: boolean): void {
+  function changeKey(key: string, isChecked: boolean): void {
     // Set first, so a storage error from saving the key replaces it.
     setError((shown) => messageAfterKeySave(shown, isChecked));
     saveEbirdKey(key);
-  }
-
-  function changeKey(key: string, isChecked: boolean): void {
-    saveKey(key, isChecked);
     setScreen(null);
   }
 
+  function finishFirstRun(): void {
+    markFirstRunDone(storage);
+    setIsFirstRunShown(false);
+  }
+
+  function saveFirstKey(key: string, isChecked: boolean): void {
+    changeKey(key, isChecked);
+    finishFirstRun();
+  }
+
+  const openKeyScreen = () => setScreen('ebird-key');
+  const getKeyLink = (
+    <a href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
+      Get a free key
+    </a>
+  );
+  const keyPrompt = sightingsKeyPrompt(ebirdApiKey !== '', settings.isInatShown);
+  const sightingsKeyNeeded = keyPrompt && (
+    <EbirdKeyNeeded text={keyPrompt.text} onAddKey={openKeyScreen}>
+      {getKeyLink}
+      {keyPrompt.isInatOffered && (
+        <button type="button" onClick={() => changeSettings({ ...settings, isInatShown: true })}>
+          Show iNaturalist sightings
+        </button>
+      )}
+    </EbirdKeyNeeded>
+  );
+
   return (
     <div className="birdspotter">
-      {ebirdApiKey && <BirdingBar title={BIRDSPOTTER.name} mark={<BirdspotterMark />} onOpen={setScreen} />}
+      {!isFirstRunShown && <BirdingBar title={BIRDSPOTTER.name} mark={<BirdspotterMark />} onOpen={setScreen} />}
       <InstallBanner appName={BIRDSPOTTER.name} afterInstall={AFTER_INSTALL} installPrompt={installPrompt} />
       {error && (
         <p className="birdspotter-error" role="alert">
           {error}
         </p>
       )}
-      {ebirdApiKey ? (
+      {isFirstRunShown ? (
+        <FirstRunScreen
+          isInatShown={settings.isInatShown}
+          onInatShownChange={(isInatShown) => changeSettings({ ...settings, isInatShown })}
+          onSaveKey={saveFirstKey}
+          onContinue={finishFirstRun}
+          onHelp={() => setScreen('help')}
+        />
+      ) : (
         <>
           {live.error && <LocationMessage problem={live.error} className="birdspotter-error" />}
           {layout !== 'list' && <PlaceSearch isReady={map !== null} onPick={goToFoundPlace} />}
@@ -238,7 +276,12 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               </div>
             }
           >
-            {panel === 'sightings' && (
+            {panel === 'sightings' && keyPrompt?.isInatOffered && (
+              <section className="birding-panel" aria-label="Sightings">
+                {sightingsKeyNeeded}
+              </section>
+            )}
+            {panel === 'sightings' && !keyPrompt?.isInatOffered && (
               <NearbyPanel
                 isInRegion={null}
                 groupTitles={null}
@@ -250,11 +293,17 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
                 backDays={settings.backDays}
                 onBackDaysChange={(backDays) => changeSettings({ ...settings, backDays })}
                 refreshMinutes={settings.refreshMinutes}
-                onFixKey={() => setScreen('ebird-key')}
+                onFixKey={openKeyScreen}
                 emptyActions={emptyActions}
+                keyNeeded={sightingsKeyNeeded}
               />
             )}
-            {panel === 'hotspots' && (
+            {panel === 'hotspots' && !ebirdApiKey && (
+              <EbirdKeyNeededPanel text={HOTSPOTS_KEY_TEXT} onAddKey={openKeyScreen}>
+                {getKeyLink}
+              </EbirdKeyNeededPanel>
+            )}
+            {panel === 'hotspots' && ebirdApiKey && (
               <SuggestionsPanel
                 isInRegion={null}
                 data={nearby}
@@ -263,17 +312,19 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
                 distanceUnit={settings.distanceUnit}
                 backDays={settings.backDays}
                 refreshMinutes={settings.refreshMinutes}
-                onFixKey={() => setScreen('ebird-key')}
+                onFixKey={openKeyScreen}
                 emptyActions={emptyActions}
               />
             )}
           </ListsFrame>
         </>
-      ) : (
-        <FirstRunScreen appName={BIRDSPOTTER.name} onSave={saveKey} onHelp={() => setScreen('help')} />
       )}
       {screen && (
-        <BirdingScreen screen={screen} closeText={ebirdApiKey ? 'Back to map' : 'Back'} onClose={() => setScreen(null)}>
+        <BirdingScreen
+          screen={screen}
+          closeText={isFirstRunShown ? 'Back' : 'Back to map'}
+          onClose={() => setScreen(null)}
+        >
           {screen === 'ebird-key' && (
             <EbirdKeyForm appName={BIRDSPOTTER.name} device="phone" savedKey={ebirdApiKey} onSave={changeKey} />
           )}

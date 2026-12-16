@@ -28,7 +28,7 @@ One npm workspace: three browser-only apps, a shared birding core, static site p
 | Circle manager (compiler's web app) | `apps/cbc-manager/` | `cbc/manager/` | PGlite in IndexedDB `idb://cbc-circle-manager-pg19`, or the local database server; the choice in `localStorage` `cbc_manager_data_store`; Auto-Save handle in IndexedDB `cbc-circle-manager-autosave` |
 | Local database server (Node, npm `@lizmstanley/cbc-local-db`) | `apps/cbc-local-db/` | `127.0.0.1:5480` HTTP, `:5481` Postgres | PGlite in `<data folder>/pgdata`, token in `<data folder>/token`; data folder `~/cbc-local-db` by default |
 | CBC Scout (field counters' phone app) | `apps/cbc-scout/` | `cbc/scout/` | `localStorage`: `cbc_scout_areas`, `cbc_scout_active_area`, `cbc_scout_tracking`, `cbc_scout_settings`, `cbc_scout_session`. iPhone and iPad only: cookie `cbc_scout_area_handoff` |
-| Birdspotter (any birder's phone app) | `apps/birdspotter/` | `app/` | `localStorage`: `lgb_settings`, `lgb_tracking` |
+| Birdspotter (any birder's phone app) | `apps/birdspotter/` | `app/` | `localStorage`: `lgb_settings`, `lgb_tracking`, `lgb_first_run_done` |
 | Birding core | `packages/birding-core/src/` | imported as `@birdspotter/birding-core/<file>` | keys passed in by each app |
 | Site pages | `site/` | `/`, `cbc/`, `privacy/` | none. Plain HTML, relative links, no script, no manifest |
 

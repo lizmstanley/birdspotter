@@ -179,3 +179,57 @@ body,
   width: 100%;
   text-align: start;
 }
+
+.birdspotter-first-run {
+  flex: 1;
+  width: 100%;
+  max-width: 32rem;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--birding-space-4);
+  overflow-y: auto;
+}
+
+.birdspotter-first-run h1 {
+  margin: 0 0 var(--birding-space-2);
+  font-size: var(--birding-font-size-large);
+}
+
+.birdspotter-first-run h2 {
+  margin: var(--birding-space-5) 0 var(--birding-space-2);
+  font-size: var(--birding-font-size-heading);
+}
+
+.birdspotter-first-run .birding-key {
+  padding: 0;
+}
+
+.birdspotter-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--birding-space-2);
+  font-weight: var(--birding-font-weight-strong);
+}
+
+.birdspotter-first-run-warning {
+  font-weight: var(--birding-font-weight-strong);
+}
+
+.birdspotter-first-run > .birding-button-primary {
+  margin-top: var(--birding-space-4);
+}
+
+.birdspotter-link-button {
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Without a key, the prompt stands out in the lists, so a new user sees what a key adds. */
+.birdspotter .birding-key-needed {
+  padding: var(--birding-space-3);
+  border: 2px solid var(--birding-bar-color);
+  border-radius: 8px;
+}

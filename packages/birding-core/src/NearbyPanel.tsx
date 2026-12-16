@@ -50,6 +50,8 @@ interface NearbyPanelProps {
   readonly onFixKey: () => void;
   /** The app's next steps for an empty Recent sightings list, after the core's. */
   readonly emptyActions?: ReactNode;
+  /** Shown in place of the eBird lists while there is no eBird key; absent with one. */
+  readonly keyNeeded?: ReactNode;
 }
 
 interface SightingContext {
@@ -142,6 +144,7 @@ export function NearbyPanel({
   refreshMinutes,
   onFixKey,
   emptyActions,
+  keyNeeded,
 }: NearbyPanelProps) {
   const now = useMinuteClock();
   const backDaysName = useId();
@@ -170,6 +173,7 @@ export function NearbyPanel({
   const notablePlaces: PlacesSource = { kind: 'notable', reports: data.notable };
   const regularPlaces = regularPlacesSource(data);
   const isOneCopy = refreshMinutes === null;
+  const hasEbird = !keyNeeded;
   const isShown = isListShown(origin, data);
   // iNaturalist fails or loads apart from eBird, so its list shows whenever it has something to say.
   const isInatShown = inat !== null && (isShown || isInatListShown(inat));
@@ -197,7 +201,7 @@ export function NearbyPanel({
         )}
         {(isShown || isInatShown) && <SpeciesPicker choices={choices} picked={picked} onPick={setPicked} />}
         {(isShown || isInatShown) && <SortPicker order={order} hasOrigin={origin !== null} onChange={setChosenOrder} />}
-        {refreshSightings && (
+        {hasEbird && refreshSightings && (
           <button
             type="button"
             onClick={() => {
@@ -209,9 +213,15 @@ export function NearbyPanel({
             Refresh sightings
           </button>
         )}
+        {!hasEbird && refreshInat && (
+          <button type="button" onClick={refreshInat} disabled={inat?.isLoading}>
+            Refresh sightings
+          </button>
+        )}
       </div>
       <NearbyStatus data={data} live={live} origin={origin} onFixKey={onFixKey} />
-      {isShown && (
+      {keyNeeded}
+      {hasEbird && isShown && (
         <>
           {shown.notable.length > 0 && (
             <>
@@ -253,11 +263,13 @@ export function NearbyPanel({
           )}
         </>
       )}
-      <EbirdCredit
-        refreshMinutes={refreshMinutes}
-        hasNoSignal={data.hasNoSignal}
-        sightingsFetchedAt={data.sightingsFetchedAt}
-      />
+      {hasEbird && (
+        <EbirdCredit
+          refreshMinutes={refreshMinutes}
+          hasNoSignal={data.hasNoSignal}
+          sightingsFetchedAt={data.sightingsFetchedAt}
+        />
+      )}
       {inat && isInatShown && (
         <InatSightings inat={inat} rows={shownInat} groupTitles={groupTitles} now={now} distanceUnit={distanceUnit} />
       )}

@@ -15,6 +15,9 @@ export const BIRDSPOTTER: BirdingApp = {
   settingsStorageKey: 'lgb_settings',
 };
 
+/** Set once the person leaves the first screen, so it never shows again. */
+export const FIRST_RUN_DONE_STORAGE_KEY = 'lgb_first_run_done';
+
 export const CBC_SCOUT_SIBLING: SiblingApp = {
   name: 'CBC Scout',
   url: 'https://lizstanley.com/birdspotter/cbc/scout/',

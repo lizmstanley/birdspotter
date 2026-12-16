@@ -2,6 +2,22 @@
 export function BirdspotterHelp() {
   return (
     <>
+      <h2>The eBird key is optional</h2>
+      <p>
+        The first time you open Birdspotter, it asks two things. <strong>iNaturalist sightings</strong> is on unless you
+        switch it off; the phone then sends iNaturalist your location or the place you pick, and the days back. No
+        account is needed. The <strong>eBird key</strong> is optional. A free eBird key adds far more sightings, notable
+        and rare birds, and hotspots. Tap <strong>Continue</strong> with or without one. With iNaturalist sightings off
+        and no key, Birdspotter shows no sightings until you turn them on or add a key.
+      </p>
+      <p>
+        Without a key, the map shows iNaturalist sightings as purple dots, and <strong>Sightings</strong> lists them
+        under a box that says what a key adds, with <strong>Add eBird key</strong> and <strong>Get a free key</strong>.{' '}
+        <strong>Hotspots</strong> shows the same box. It stays until you save a key. To add or change the key any time,
+        open the menu and tap <strong>eBird key</strong>. The phone keeps a note that you have left the first screen, so it
+        does not show again.
+      </p>
+
       <h2>Birds around another place</h2>
       <p>
         To see what is around a place other than where you are, such as a park you plan to visit, type its name in the
