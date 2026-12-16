@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
 import type { AreaBoundaryRow, AreaOption, AssignmentRow, SavedCircle } from '../db/pgliteDb';
-import { buildEveryAreaLink, hasLeaderPhone } from '../services/areaLinks';
-import { AreaLinksCard } from './AreaLinksCard';
+import { useAreaLinks } from '../hooks/useAreaLinks';
+import { AreaLinksPanel } from './AreaLinksPanel';
 import { AreaLinksSheet } from './AreaLinksSheet';
 import { areaDisplayName } from './map/mapText';
 
@@ -17,25 +16,16 @@ interface Props {
 
 export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, assignments, onSelectArea }: Props) {
   const circleCode = circle.code;
-  const [isPhoneLeftOut, setIsPhoneLeftOut] = useState(true);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  function showSheet(isOpen: boolean) {
-    setIsSheetOpen(isOpen);
-    // The sheet and the table differ in height, so the old scroll position would land mid-page, past the buttons.
-    window.scrollTo(0, 0);
-  }
-  const sheetEntries = useMemo(
-    () => (isSheetOpen ? buildEveryAreaLink(circle, areaBoundaries, assignments, areas, isPhoneLeftOut) : []),
-    [isSheetOpen, circle, areaBoundaries, assignments, areas, isPhoneLeftOut]
-  );
+  const areaLinks = useAreaLinks(circle, areaBoundaries, assignments, areas);
 
-  if (isSheetOpen) {
+  if (areaLinks.isSheetOpen) {
     return (
       <AreaLinksSheet
         circleCode={circleCode}
         circleName={circle.name}
-        entries={sheetEntries}
-        onBack={() => showSheet(false)}
+        entries={areaLinks.sheetEntries}
+        backLabel="Back to All Areas"
+        onBack={() => areaLinks.showSheet(false)}
       />
     );
   }
@@ -46,6 +36,19 @@ export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, ass
 
   return (
     <div className="stack">
+      {areas.length > 0 && (
+        <div className="card">
+          <h2>Area Links for CBC Scout</h2>
+          <AreaLinksPanel
+            circleCode={circleCode}
+            hasLeaderPhone={areaLinks.hasLeaderPhone}
+            isPhoneLeftOut={areaLinks.isPhoneLeftOut}
+            onPhoneLeftOutChange={areaLinks.setIsPhoneLeftOut}
+            buildLinks={areaLinks.buildLinks}
+            onPrint={() => areaLinks.showSheet(true)}
+          />
+        </div>
+      )}
       <div className="card">
         <h2>
           {circleCode} &mdash; All Areas ({areas.length})
@@ -106,16 +109,6 @@ export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, ass
           </tbody>
         </table>
       </div>
-      {areas.length > 0 && (
-        <AreaLinksCard
-          circleCode={circleCode}
-          hasLeaderPhone={hasLeaderPhone(assignments)}
-          isPhoneLeftOut={isPhoneLeftOut}
-          onPhoneLeftOutChange={setIsPhoneLeftOut}
-          buildLinks={() => buildEveryAreaLink(circle, areaBoundaries, assignments, areas, isPhoneLeftOut)}
-          onPrint={() => showSheet(true)}
-        />
-      )}
     </div>
   );
 }

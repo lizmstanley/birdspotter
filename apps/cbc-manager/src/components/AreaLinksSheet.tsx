@@ -7,10 +7,11 @@ interface Props {
   circleCode: string;
   circleName: string;
   entries: readonly AreaLinkEntry[];
+  backLabel: string;
   onBack: () => void;
 }
 
-export function AreaLinksSheet({ circleCode, circleName, entries, onBack }: Props) {
+export function AreaLinksSheet({ circleCode, circleName, entries, backLabel, onBack }: Props) {
   const printable = useMemo(
     () =>
       entries.flatMap(({ areaCode, areaName, result }) =>
@@ -30,7 +31,7 @@ export function AreaLinksSheet({ circleCode, circleName, entries, onBack }: Prop
             Print
           </button>
           <button type="button" onClick={onBack}>
-            Back to All Areas
+            {backLabel}
           </button>
         </div>
       </div>

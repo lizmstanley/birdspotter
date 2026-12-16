@@ -29,6 +29,7 @@ interface Props {
   onCopyBcc: (emails: string[], label: string) => void;
   onShareLink: (title: string, url: string) => void;
   onCopyLink: (url: string) => void;
+  onOpenAllAreas: () => void;
   onToggleCounted: (areaCode: string, isCounted: boolean) => Promise<void>;
   onToggleResultsReceived: (areaCode: string, received: boolean) => Promise<void>;
   onSaveCounterNote: (areaCode: string, note: string) => Promise<void>;
@@ -60,6 +61,7 @@ export function AreaDetailPage({
   onCopyBcc,
   onShareLink,
   onCopyLink,
+  onOpenAllAreas,
   onToggleCounted,
   onToggleResultsReceived,
   onSaveCounterNote,
@@ -149,6 +151,7 @@ export function AreaDetailPage({
             linkData={areaLinkData}
             onShareLink={onShareLink}
             onCopyLink={onCopyLink}
+            onOpenAllAreas={onOpenAllAreas}
           />
         )}
 

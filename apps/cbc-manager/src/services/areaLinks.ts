@@ -84,3 +84,10 @@ export function areaLinkCsvRows(entries: readonly AreaLinkEntry[]): Record<strin
     result.status === 'ok' ? [{ 'Area Code': areaCode, 'Area Name': areaName, Link: result.link.url }] : []
   );
 }
+
+/** @returns one `name: link` line per area whose link was made, for pasting into an email */
+export function areaLinksPlainText(entries: readonly AreaLinkEntry[]): string {
+  return entries
+    .flatMap(({ areaName, result }) => (result.status === 'ok' ? [`${areaName}: ${result.link.url}`] : []))
+    .join('\n');
+}
