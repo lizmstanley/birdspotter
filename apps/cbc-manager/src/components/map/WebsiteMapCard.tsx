@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isOuterCircleBoundary } from './mapText';
 import type { AreaBoundaryItem } from './types';
-import { buildWebsiteMapHtml, isEbirdDataUrl, websiteMapFileName, type WebsiteMapInput } from './websiteMap';
+import { buildWebsiteMapHtml, ebirdAsOfText, websiteMapFileName, type WebsiteMapInput } from './websiteMap';
 
 interface Props {
   circleCode: string;
@@ -10,6 +10,8 @@ interface Props {
   /** Area outlines only */
   areas: readonly AreaBoundaryItem[];
   notCountedAreaCodes: readonly string[];
+  /** The eBird data loaded on the map, or null with none loaded */
+  ebird: WebsiteMapInput['ebird'];
 }
 
 function downloadHtml(fileName: string, html: string) {
@@ -21,11 +23,19 @@ function downloadHtml(fileName: string, html: string) {
   URL.revokeObjectURL(url);
 }
 
-export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes }: Props) {
-  const [ebirdDataUrl, setEbirdDataUrl] = useState('');
+function ebirdNote(ebird: WebsiteMapInput['ebird']): string {
+  const hasPoints = ebird !== null && ebird.hotspots.length + ebird.sightings.length + ebird.notableSightings.length > 0;
+  if (!hasPoints) return 'To include eBird hotspots and sightings, load eBird data on the map above first.';
+  const { hotspots, sightings, notableSightings, fetchedAt } = ebird;
+  return (
+    `It includes the eBird data loaded on the map above: ${hotspots.length} hotspots, ${notableSightings.length} ` +
+    `notable species, and ${sightings.length} other recent species (${ebirdAsOfText(fetchedAt)}). The eBird points ` +
+    'are a snapshot, so for newer sightings, load eBird data again and make the map again.'
+  );
+}
+
+export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes, ebird }: Props) {
   const [status, setStatus] = useState<string | null>(null);
-  const address = ebirdDataUrl.trim();
-  const isAddressValid = address === '' || isEbirdDataUrl(address);
   const areaCount = areas.filter((a) => !isOuterCircleBoundary(a.code, a.label)).length;
 
   function buildHtml(): string {
@@ -35,7 +45,7 @@ export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCount
       circle,
       areas,
       notCountedAreaCodes,
-      ebirdDataUrl: address === '' ? null : address,
+      ebird,
     });
   }
 
@@ -61,37 +71,12 @@ export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCount
         in your site builder, or download the file, upload it to your site, and show it in an iframe. The areas are
         written into the map, so after you change them, make it again.
       </p>
-      <label className="website-map-field">
-        <span>Your eBird data address (optional)</span>
-        <input
-          type="url"
-          inputMode="url"
-          spellCheck={false}
-          placeholder="https://"
-          value={ebirdDataUrl}
-          aria-invalid={!isAddressValid}
-          onChange={(e) => {
-            setEbirdDataUrl(e.target.value);
-            setStatus(null);
-          }}
-        />
-      </label>
-      <p className="muted">
-        An address you run that answers your circle&apos;s eBird hotspots, recent sightings, and notable sightings as
-        JSON (<code>fetchedAt</code>, <code>hotspots</code>, <code>sightings</code>, <code>notableSightings</code>, in
-        eBird API 2.0 form). The map reads it each time the page opens and shows the points, credited to eBird. It must
-        allow requests from your site (CORS). If it can&apos;t be read, the map shows without them.
-      </p>
-      {!isAddressValid && (
-        <p className="website-map-warning" role="alert">
-          Enter one address that starts with https://, or leave it empty.
-        </p>
-      )}
+      <p className="muted">{ebirdNote(ebird)}</p>
       <div className="row-actions">
-        <button type="button" className="btn-primary" disabled={!isAddressValid} onClick={copyHtml}>
+        <button type="button" className="btn-primary" onClick={copyHtml}>
           Copy HTML
         </button>
-        <button type="button" disabled={!isAddressValid} onClick={saveHtml}>
+        <button type="button" onClick={saveHtml}>
           Download HTML
         </button>
       </div>

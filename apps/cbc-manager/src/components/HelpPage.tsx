@@ -111,12 +111,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <strong>Download HTML</strong> makes a live map of your circle and its areas, with their labels, for your
             count&apos;s website. Paste the HTML into an HTML or embed block, or upload the file and show it in an
             iframe. It needs no key or account, and no server of yours. The areas are written into it, so after you
-            change them, make it again. To show eBird hotspots and recent and notable sightings too, give your own eBird
-            data address: an <code>https</code> address that answers JSON with <code>fetchedAt</code>,{' '}
-            <code>hotspots</code>, <code>sightings</code>, and <code>notableSightings</code>, each a list in eBird API
-            2.0 form. The map reads it each time the page opens, and credits eBird.org on every point. The address must
-            allow requests from the site the map runs on (CORS); if it can&apos;t be read, the map shows without the
-            eBird points.
+            change them, make it again. To show eBird hotspots and recent and notable sightings too, load eBird data on
+            the map first. The map includes what is loaded, with the time it came from eBird and a link to eBird.org.
+            Those points are a snapshot: for newer sightings, load eBird data again and make the map again.
           </li>
         </ul>
       </div>

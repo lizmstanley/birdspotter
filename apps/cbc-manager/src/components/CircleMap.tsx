@@ -228,6 +228,16 @@ export function CircleMap({
           circle={{ lat: centerLat, lng: centerLng, radiusMiles }}
           areas={outlines}
           notCountedAreaCodes={notCountedAreaCodes}
+          ebird={
+            ebird.fetchedAt === null
+              ? null
+              : {
+                  hotspots: ebird.hotspots,
+                  sightings: ebird.sightings,
+                  notableSightings: ebird.notableSightings,
+                  fetchedAt: ebird.fetchedAt,
+                }
+          }
         />
       </section>
 

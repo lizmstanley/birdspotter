@@ -19,6 +19,8 @@ export function useEbirdData({ ebirdApiKey, setStatus }: EbirdDataOptions) {
   const [hotspots, setHotspots] = useState<readonly EbirdHotspot[]>([]);
   const [sightings, setSightings] = useState<readonly EbirdObservation[]>([]);
   const [notableSightings, setNotableSightings] = useState<readonly EbirdObservation[]>([]);
+  /** When the oldest loaded list came from eBird, in epoch milliseconds; null with nothing loaded */
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const latestRequestRef = useRef(0);
 
@@ -27,6 +29,7 @@ export function useEbirdData({ ebirdApiKey, setStatus }: EbirdDataOptions) {
     setHotspots([]);
     setSightings([]);
     setNotableSightings([]);
+    setFetchedAt(null);
   }
 
   async function load(circleCode: string, lat: number, lng: number, radiusMiles: number) {
@@ -38,20 +41,22 @@ export function useEbirdData({ ebirdApiKey, setStatus }: EbirdDataOptions) {
     setIsBusy(true);
     setStatus(null);
     try {
-      const [{ items: hs }, { items: obs }, notable] = await Promise.all([
+      const [hotspotList, sightingList, notable] = await Promise.all([
         fetchHotspotsInCircle(ebirdApiKey, lat, lng, radiusMiles),
         fetchRecentSightingsInCircle(ebirdApiKey, lat, lng, radiusMiles, backDays),
         // A notable failure alone still shows the hotspots and recent sightings.
         fetchRecentNotableSightingsInCircle(ebirdApiKey, lat, lng, radiusMiles, backDays).then(
-          ({ items }) => ({ items, error: null }),
-          (error: unknown) => ({ items: [], error })
+          ({ items, fetchedAt }) => ({ items, fetchedAt, error: null }),
+          (error: unknown) => ({ items: [], fetchedAt: null, error })
         ),
       ]);
       if (request !== latestRequestRef.current) return;
-      const groups = groupNotableSightings(obs, notable.items);
+      const hs = hotspotList.items;
+      const groups = groupNotableSightings(sightingList.items, notable.items);
       setHotspots(hs);
       setSightings(groups.recent);
       setNotableSightings(groups.notable);
+      setFetchedAt(Math.min(hotspotList.fetchedAt, sightingList.fetchedAt, notable.fetchedAt ?? Infinity));
       const found =
         notable.error === null
           ? `Found ${hs.length} hotspots, ${groups.notable.length} notable species, and ${groups.recent.length} other recent species inside ${circleCode}.`
@@ -66,5 +71,5 @@ export function useEbirdData({ ebirdApiKey, setStatus }: EbirdDataOptions) {
     }
   }
 
-  return { backDays, setBackDays, hotspots, sightings, notableSightings, isBusy, clear, load };
+  return { backDays, setBackDays, hotspots, sightings, notableSightings, fetchedAt, isBusy, clear, load };
 }

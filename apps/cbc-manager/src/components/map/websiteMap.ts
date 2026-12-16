@@ -1,6 +1,11 @@
 import type * as MapLibre from 'maplibre-gl';
 import { BASEMAP_STYLE_URL } from '@birdspotter/birding-core/basemap.ts';
-import { EBIRD_SITE_URL, buildCirclePolygon } from '@birdspotter/birding-core/ebird.ts';
+import {
+  EBIRD_SITE_URL,
+  buildCirclePolygon,
+  type EbirdHotspot,
+  type EbirdObservation,
+} from '@birdspotter/birding-core/ebird.ts';
 import { computeGeometryCenter, type GeoJsonGeometry } from '../../services/kmlParser.ts';
 import { buildAreaFeatures } from './areaFeatures.ts';
 import { areaDisplayName, escapeHtml } from './mapText.ts';
@@ -9,7 +14,15 @@ import type { AreaBoundaryItem } from './types.ts';
 /** Must equal the manager's `maplibre-gl` pin, so the map on a website draws as the app's does. */
 export const WEBSITE_MAP_MAPLIBRE_VERSION = '6.20.0';
 const MAPLIBRE_CDN_URL = `https://cdn.jsdelivr.net/npm/maplibre-gl@${WEBSITE_MAP_MAPLIBRE_VERSION}/dist`;
-const EBIRD_DATA_URL_MAX_LENGTH = 2000;
+
+/** The eBird data loaded on the manager's map, written into the website map as it is now. */
+export interface WebsiteMapEbird {
+  readonly hotspots: readonly EbirdHotspot[];
+  readonly sightings: readonly EbirdObservation[];
+  readonly notableSightings: readonly EbirdObservation[];
+  /** When the oldest of the lists came from eBird, in epoch milliseconds */
+  readonly fetchedAt: number;
+}
 
 export interface WebsiteMapInput {
   readonly circleCode: string;
@@ -18,8 +31,8 @@ export interface WebsiteMapInput {
   /** Area outlines only; place points stay off the website map */
   readonly areas: readonly AreaBoundaryItem[];
   readonly notCountedAreaCodes: readonly string[];
-  /** The compiler's own eBird data address, or null for an areas-only map */
-  readonly ebirdDataUrl: string | null;
+  /** Null for an areas-only map */
+  readonly ebird: WebsiteMapEbird | null;
 }
 
 interface Feature<P> {
@@ -40,6 +53,34 @@ interface AreaStyle {
   readonly lineWidth: number;
 }
 
+export interface WebsiteMapHotspot {
+  readonly locId: string;
+  readonly locName: string;
+  readonly numSpeciesAllTime: number | null;
+}
+
+export interface WebsiteMapSighting {
+  readonly comName: string;
+  readonly howMany: number | null;
+  /** The day seen, as YYYY-MM-DD */
+  readonly date: string;
+  readonly subId: string;
+  readonly isNotable: boolean;
+}
+
+/** Every sighting reported at one eBird location, notable ones first */
+export interface WebsiteMapLocation {
+  readonly locId: string;
+  readonly locName: string;
+  readonly isNotable: boolean;
+  readonly sightings: readonly WebsiteMapSighting[];
+}
+
+export interface WebsiteMapEbirdLayers {
+  readonly hotspots: FeatureCollection<WebsiteMapHotspot>;
+  readonly locations: FeatureCollection<WebsiteMapLocation>;
+}
+
 /** What the page script reads: plain JSON, written into the page. */
 export interface WebsiteMapConfig {
   readonly styleUrl: string;
@@ -48,17 +89,8 @@ export interface WebsiteMapConfig {
   readonly circle: FeatureCollection<Record<string, never>>;
   readonly areas: FeatureCollection<AreaStyle>;
   readonly labels: FeatureCollection<{ readonly text: string }>;
-  readonly ebirdDataUrl: string | null;
-}
-
-/** @returns whether `text` can be the eBird data address: one `https` address, which a site on `https` may read */
-export function isEbirdDataUrl(text: string): boolean {
-  if (!text.startsWith('https://') || text.length > EBIRD_DATA_URL_MAX_LENGTH || /\s/.test(text)) return false;
-  try {
-    return new URL(text).protocol === 'https:';
-  } catch {
-    return false;
-  }
+  /** Null when no eBird point was loaded */
+  readonly ebird: WebsiteMapEbirdLayers | null;
 }
 
 /** @returns the file name the download saves, the same each time so a new copy replaces the old one on the site */
@@ -66,10 +98,27 @@ export function websiteMapFileName(circleCode: string): string {
   return `${circleCode.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}-website-map.html`;
 }
 
+/** @returns the note under the map, such as "eBird data as of Dec 16, 2026, 9:05 AM CST", in this computer's time zone */
+export function ebirdAsOfText(fetchedAt: number): string {
+  const when = new Date(fetchedAt).toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+  return `eBird data as of ${when}`;
+}
+
 function boundsOf(ring: readonly (readonly number[])[]): readonly [number, number, number, number] {
   const lngs = ring.map(([lng]) => lng);
   const lats = ring.map(([, lat]) => lat);
   return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}
+
+function pointFeature<P>(lng: number, lat: number, properties: P): Feature<P> {
+  return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lng, lat] } };
 }
 
 function areaFeatures(input: WebsiteMapInput): FeatureCollection<AreaStyle> {
@@ -85,16 +134,53 @@ function labelFeatures(input: WebsiteMapInput): FeatureCollection<{ readonly tex
   const features = buildAreaFeatures(input.areas, input.notCountedAreaCodes).flatMap(({ properties: p, geometry }) => {
     const center = p.isOuter ? null : computeGeometryCenter(geometry);
     if (!center) return [];
-    return [{ type: 'Feature' as const, properties: { text: areaDisplayName(p.code) }, geometry: { type: 'Point' as const, coordinates: center } }];
+    return [pointFeature(center[0], center[1], { text: areaDisplayName(p.code) })];
   });
   return { type: 'FeatureCollection', features };
 }
 
-/** @throws Error when `ebirdDataUrl` is set and is not one `https` address */
-export function buildWebsiteMapConfig(input: WebsiteMapInput): WebsiteMapConfig {
-  if (input.ebirdDataUrl !== null && !isEbirdDataUrl(input.ebirdDataUrl)) {
-    throw new Error('websiteMap: the eBird data address must be one https address');
+function hotspotFeatures(hotspots: readonly EbirdHotspot[]): FeatureCollection<WebsiteMapHotspot> {
+  const features = hotspots.map((h) =>
+    pointFeature(h.lng, h.lat, { locId: h.locId, locName: h.locName, numSpeciesAllTime: h.numSpeciesAllTime ?? null })
+  );
+  return { type: 'FeatureCollection', features };
+}
+
+function sightingOf(o: EbirdObservation, isNotable: boolean): WebsiteMapSighting {
+  return { comName: o.comName, howMany: o.howMany ?? null, date: o.obsDt.slice(0, 10), subId: o.subId, isNotable };
+}
+
+function locationFeatures(ebird: WebsiteMapEbird): FeatureCollection<WebsiteMapLocation> {
+  const reports = [
+    ...ebird.notableSightings.map((o) => ({ o, isNotable: true })),
+    ...ebird.sightings.map((o) => ({ o, isNotable: false })),
+  ];
+  const byLocId = new Map<string, (typeof reports)[number][]>();
+  for (const report of reports) {
+    const group = byLocId.get(report.o.locId);
+    if (group) group.push(report);
+    else byLocId.set(report.o.locId, [report]);
   }
+  const features = [...byLocId.values()].map((group) => {
+    const [{ o: first }] = group;
+    const sightings = group
+      .map(({ o, isNotable }) => sightingOf(o, isNotable))
+      .sort((a, b) => Number(b.isNotable) - Number(a.isNotable) || a.comName.localeCompare(b.comName));
+    const isNotable = sightings.some((s) => s.isNotable);
+    return pointFeature(first.lng, first.lat, { locId: first.locId, locName: first.locName, isNotable, sightings });
+  });
+  return { type: 'FeatureCollection', features };
+}
+
+function ebirdLayers(ebird: WebsiteMapEbird | null): WebsiteMapEbirdLayers | null {
+  if (!ebird) return null;
+  const hotspots = hotspotFeatures(ebird.hotspots);
+  const locations = locationFeatures(ebird);
+  if (hotspots.features.length === 0 && locations.features.length === 0) return null;
+  return { hotspots, locations };
+}
+
+export function buildWebsiteMapConfig(input: WebsiteMapInput): WebsiteMapConfig {
   const outline = buildCirclePolygon(input.circle.lng, input.circle.lat, input.circle.radiusMiles);
   return {
     styleUrl: BASEMAP_STYLE_URL,
@@ -103,7 +189,7 @@ export function buildWebsiteMapConfig(input: WebsiteMapInput): WebsiteMapConfig 
     circle: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: outline.geometry }] },
     areas: areaFeatures(input),
     labels: labelFeatures(input),
-    ebirdDataUrl: input.ebirdDataUrl,
+    ebird: ebirdLayers(input.ebird),
   };
 }
 
@@ -112,11 +198,18 @@ function scriptJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
-/** @returns one HTML document that draws the circle and its areas, and the eBird points when an address is set */
+function ebirdCreditHtml(creditId: string, fetchedAt: number): string {
+  const link = `<a href="${EBIRD_SITE_URL}" target="_blank" rel="noopener">eBird.org</a>`;
+  return `<p id="${creditId}">${escapeHtml(ebirdAsOfText(fetchedAt))}. Data from ${link}.</p>\n`;
+}
+
+/** @returns one HTML document that draws the circle, its areas, and the eBird points loaded when it was made */
 export function buildWebsiteMapHtml(input: WebsiteMapInput): string {
   const config = buildWebsiteMapConfig(input);
   const mapId = `cbc-map-${input.circleCode.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`;
+  const creditId = `${mapId}-credit`;
   const title = `${input.circleCode} ${input.circleName} count circle`;
+  const credit = config.ebird && input.ebird ? ebirdCreditHtml(creditId, input.ebird.fetchedAt) : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -129,11 +222,12 @@ export function buildWebsiteMapHtml(input: WebsiteMapInput): string {
 #${mapId} .cbc-map-popup { max-height: 240px; overflow-y: auto; }
 #${mapId} .cbc-map-popup p, #${mapId} .cbc-map-popup ul { margin: 4px 0; padding-left: 0; list-style: none; }
 #${mapId} .cbc-map-popup .is-notable { font-weight: bold; }
+#${creditId} { margin: 4px 0 0; font-size: 0.85em; }
 </style>
 </head>
 <body>
 <div id="${mapId}" role="region" aria-label="${escapeHtml(title)} map"></div>
-<script type="module">
+${credit}<script type="module">
 import * as maplibregl from '${MAPLIBRE_CDN_URL}/maplibre-gl.mjs';
 (${runWebsiteMap.toString()})(maplibregl, document.getElementById('${mapId}'), ${scriptJson(config)});
 </script>
@@ -148,97 +242,8 @@ import * as maplibregl from '${MAPLIBRE_CDN_URL}/maplibre-gl.mjs';
  */
 export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElement, config: WebsiteMapConfig): void {
   const doc = container.ownerDocument;
-  const FETCH_TIMEOUT_MS = 15_000;
   const COLORS = { hotspots: '#059669', sightings: '#d97706', notable: '#dc2626' };
   const LAYERS = { hotspots: 'cbc-ebird-hotspots', sightings: 'cbc-ebird-sightings' };
-  const OBS_DATE = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
-
-  interface Hotspot {
-    readonly locId: string;
-    readonly locName: string;
-    readonly lat: number;
-    readonly lng: number;
-    readonly numSpeciesAllTime?: number;
-  }
-  interface Observation {
-    readonly speciesCode: string;
-    readonly comName: string;
-    readonly locId: string;
-    readonly locName: string;
-    readonly obsDt: string;
-    readonly howMany?: number;
-    readonly lat: number;
-    readonly lng: number;
-    readonly subId: string;
-  }
-  interface EbirdData {
-    readonly hotspots: readonly Hotspot[];
-    readonly sightings: readonly Observation[];
-    readonly notableSightings: readonly Observation[];
-  }
-  interface Location {
-    readonly locName: string;
-    readonly lat: number;
-    readonly lng: number;
-    readonly sightings: readonly (Observation & { readonly isNotable: boolean })[];
-  }
-
-  function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null;
-  }
-  function isPlace(value: Record<string, unknown>, keys: readonly string[]): boolean {
-    return keys.every((key) => typeof value[key] === 'string') && Number.isFinite(value.lat) && Number.isFinite(value.lng);
-  }
-  function isHotspot(value: unknown): value is Hotspot {
-    return (
-      isRecord(value) &&
-      isPlace(value, ['locId', 'locName']) &&
-      (value.numSpeciesAllTime === undefined || Number.isFinite(value.numSpeciesAllTime))
-    );
-  }
-  function isObservation(value: unknown): value is Observation {
-    return (
-      isRecord(value) &&
-      isPlace(value, ['speciesCode', 'comName', 'locId', 'locName', 'obsDt', 'subId']) &&
-      OBS_DATE.test(String(value.obsDt)) &&
-      (value.howMany === undefined || Number.isFinite(value.howMany))
-    );
-  }
-  function parseEbirdData(body: unknown): EbirdData | undefined {
-    if (!isRecord(body)) return undefined;
-    const { hotspots, sightings, notableSightings } = body;
-    if (!Array.isArray(hotspots) || !hotspots.every(isHotspot)) return undefined;
-    if (!Array.isArray(sightings) || !sightings.every(isObservation)) return undefined;
-    if (!Array.isArray(notableSightings) || !notableSightings.every(isObservation)) return undefined;
-    return { hotspots, sightings, notableSightings };
-  }
-
-  async function fetchEbirdData(url: string): Promise<EbirdData | undefined> {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = parseEbirdData(await response.json());
-      if (!data) console.warn('Count circle map: the eBird data has an unexpected shape');
-      return data;
-    } catch (error) {
-      console.warn('Count circle map: could not read the eBird data', error);
-      return undefined;
-    }
-  }
-
-  function byLocation(data: EbirdData): Map<string, Location> {
-    const keyOf = (o: Observation) => `${o.subId}|${o.speciesCode}`;
-    const notableKeys = new Set(data.notableSightings.map(keyOf));
-    const seen = new Set<string>();
-    const grouped = new Map<string, Location>();
-    for (const o of [...data.notableSightings, ...data.sightings]) {
-      if (seen.has(keyOf(o))) continue;
-      seen.add(keyOf(o));
-      const location = grouped.get(o.locId) ?? { locName: o.locName, lat: o.lat, lng: o.lng, sightings: [] };
-      grouped.set(o.locId, { ...location, sightings: [...location.sightings, { ...o, isNotable: notableKeys.has(keyOf(o)) }] });
-    }
-    return grouped;
-  }
 
   function element(tag: string, text?: string): HTMLElement {
     const node = doc.createElement(tag);
@@ -263,26 +268,23 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
     content.append(title, ...body, credit);
     return content;
   }
-  function hotspotTitle(h: Hotspot): HTMLElement {
+  function hotspotTitle(h: WebsiteMapHotspot): HTMLElement {
     const title = element('strong');
     title.append(link(ebirdUrl('hotspot', h.locId), h.locName));
     return title;
   }
-  function hotspotLines(h: Hotspot): HTMLElement[] {
-    const species = h.numSpeciesAllTime === undefined ? [] : [element('p', `All-time species: ${h.numSpeciesAllTime}`)];
+  function hotspotLines(h: WebsiteMapHotspot): HTMLElement[] {
+    const species = h.numSpeciesAllTime === null ? [] : [element('p', `All-time species: ${h.numSpeciesAllTime}`)];
     return [element('p', 'eBird hotspot'), ...species];
   }
-  function hotspotPopup(h: Hotspot): HTMLElement {
+  function hotspotPopup(h: WebsiteMapHotspot): HTMLElement {
     return popupContent(hotspotTitle(h), hotspotLines(h));
   }
   // A sighting at a hotspot sits on the hotspot's point, above it, so its popup carries the hotspot too.
-  function sightingsPopup(location: Location, hotspot: Hotspot | undefined): HTMLElement {
+  function sightingsPopup(location: WebsiteMapLocation, hotspot: WebsiteMapHotspot | undefined): HTMLElement {
     const list = element('ul');
-    const sorted = [...location.sightings].sort(
-      (a, b) => Number(b.isNotable) - Number(a.isNotable) || a.comName.localeCompare(b.comName)
-    );
-    for (const s of sorted) {
-      const item = element('li', `${s.isNotable ? 'Notable: ' : ''}${s.comName}: ${s.howMany ?? 'present'}, ${s.obsDt.slice(0, 10)} `);
+    for (const s of location.sightings) {
+      const item = element('li', `${s.isNotable ? 'Notable: ' : ''}${s.comName}: ${s.howMany ?? 'present'}, ${s.date} `);
       if (s.isNotable) item.className = 'is-notable';
       item.append(link(ebirdUrl('checklist', s.subId), 'checklist'));
       list.append(item);
@@ -291,29 +293,12 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
     return popupContent(hotspotTitle(hotspot), [...hotspotLines(hotspot), list]);
   }
 
-  function pointFeature(lng: number, lat: number, properties: Record<string, string | boolean>) {
-    return { type: 'Feature' as const, properties, geometry: { type: 'Point' as const, coordinates: [lng, lat] } };
-  }
-
-  function addEbirdLayers(map: MapLibre.Map, data: EbirdData): void {
+  function addEbirdLayers(map: MapLibre.Map, ebird: WebsiteMapEbirdLayers): void {
     const attribution = `<a href="${config.ebirdSiteUrl}" target="_blank" rel="noopener">eBird</a>`;
-    const hotspots = new Map(data.hotspots.map((h) => [h.locId, h]));
-    const locations = byLocation(data);
-    map.addSource(LAYERS.hotspots, {
-      type: 'geojson',
-      attribution,
-      data: { type: 'FeatureCollection', features: [...hotspots.values()].map((h) => pointFeature(h.lng, h.lat, { locId: h.locId })) },
-    });
-    map.addSource(LAYERS.sightings, {
-      type: 'geojson',
-      attribution,
-      data: {
-        type: 'FeatureCollection',
-        features: [...locations].map(([locId, l]) =>
-          pointFeature(l.lng, l.lat, { locId, isNotable: l.sightings.some((s) => s.isNotable) })
-        ),
-      },
-    });
+    const hotspots = new Map(ebird.hotspots.features.map((f) => [f.properties.locId, f.properties]));
+    const locations = new Map(ebird.locations.features.map((f) => [f.properties.locId, f.properties]));
+    map.addSource(LAYERS.hotspots, { type: 'geojson', attribution, data: ebird.hotspots as never });
+    map.addSource(LAYERS.sightings, { type: 'geojson', attribution, data: ebird.locations as never });
     const stroke = { 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 };
     map.addLayer({
       id: LAYERS.hotspots,
@@ -395,8 +380,6 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
   });
   map.once('load', () => {
     addAreaLayers(map);
-    const url = config.ebirdDataUrl;
-    if (!url) return;
-    void fetchEbirdData(url).then((data) => data && addEbirdLayers(map, data));
+    if (config.ebird) addEbirdLayers(map, config.ebird);
   });
 }
