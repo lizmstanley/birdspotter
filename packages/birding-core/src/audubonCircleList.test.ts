@@ -21,14 +21,17 @@ const BLOOMINGTON = {
 };
 const OLD_LIST = JSON.stringify([{ ...BLOOMINGTON, circleName: 'Old name' }]);
 
-/** An in-memory Cache Storage holding one cache, enough for the list's one saved response. */
+/** An in-memory Cache Storage holding one cache, keyed by URL. */
 function installCaches(t: TestContext): Map<string, Response> {
   const entries = new Map<string, Response>();
+  const urlOf = (key: string | Request) => (typeof key === 'string' ? key : key.url);
   const cache = {
-    match: async (url: string) => entries.get(url)?.clone(),
-    put: async (url: string, response: Response) => {
-      entries.set(url, response);
+    match: async (key: string | Request) => entries.get(urlOf(key))?.clone(),
+    put: async (key: string | Request, response: Response) => {
+      entries.set(urlOf(key), response);
     },
+    keys: async () => [...entries.keys()].map((url) => new Request(url)),
+    delete: async (key: string | Request) => entries.delete(urlOf(key)),
   };
   setCaches(t, { open: async () => cache } as unknown as CacheStorage);
   return entries;
@@ -69,6 +72,28 @@ test('a copy saved less than a year ago is used without asking the data server',
 
   assert.equal(sent.length, 0);
   assert.equal(circles[0].name, 'Old name');
+});
+
+test('a copy saved under an earlier server address serves a search with no signal', async (t) => {
+  installCaches(t).set('https://earlier.example/circles', savedCopy(OLD_LIST, NOW - 1000));
+  const sent = mockDataServer(t, () => Promise.reject(new TypeError('Failed to fetch')));
+
+  const circles = await loadCircleList(NOW);
+
+  assert.equal(sent.length, 0);
+  assert.equal(circles[0].name, 'Old name');
+});
+
+test('a copy from an earlier server address is checked with its ETag, then kept only under the current address', async (t) => {
+  const entries = installCaches(t);
+  entries.set('https://earlier.example/circles', savedCopy(OLD_LIST, NOW - YEAR_MS));
+  const sent = mockDataServer(t, () => new Response(null, { status: 304 }));
+
+  await loadCircleList(NOW);
+  await settle();
+
+  assert.deepEqual(sent.map((s) => [s.url, s.ifNoneMatch]), [[LIST_URL, '"old"']]);
+  assert.deepEqual([...entries.keys()], [LIST_URL]);
 });
 
 /** Lets the background refresh, which only touches in-memory stand-ins, run to its end. */

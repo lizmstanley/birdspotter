@@ -6,7 +6,7 @@ import { isLatitude, isLongitude } from './coordinates.ts';
 import { AudubonCircleListError } from './errors.ts';
 import { FETCH_TIMEOUT_MS, isRecord, isRequestFailure } from './http.ts';
 
-export const CBC_DATA_URL = 'https://nas-cbc-circles-worker.nas-cbc-circles-worker.workers.dev';
+export const CBC_DATA_URL = 'https://cbc-data.lizstanley.com';
 
 export interface ListedCircle {
   readonly code: string;
@@ -23,7 +23,8 @@ interface SavedCopy {
   readonly savedAt: number;
 }
 
-const LIST_URL = `${CBC_DATA_URL}/circles`;
+const LIST_PATH = '/circles';
+const LIST_URL = `${CBC_DATA_URL}${LIST_PATH}`;
 // Cache names never change once shipped. CBC Scout's service worker deletes only `cbc-scout-*` caches.
 const CACHE_NAME = 'cbc-circle-list';
 const SAVED_AT_HEADER = 'X-Saved-At';
@@ -130,7 +131,7 @@ function textOrNull(value: unknown): string | null {
 async function readSavedCopy(): Promise<SavedCopy | null> {
   if (typeof caches === 'undefined') return null;
   try {
-    const cached = await (await caches.open(CACHE_NAME)).match(LIST_URL);
+    const cached = await matchSavedList(await caches.open(CACHE_NAME));
     if (!cached) return null;
     const savedAt = Number(cached.headers.get(SAVED_AT_HEADER));
     if (!Number.isFinite(savedAt)) return null;
@@ -141,12 +142,24 @@ async function readSavedCopy(): Promise<SavedCopy | null> {
   }
 }
 
+// A copy saved under an earlier server address still serves a search with no signal, until the next download
+// replaces it.
+async function matchSavedList(cache: Cache): Promise<Response | undefined> {
+  const exact = await cache.match(LIST_URL);
+  if (exact) return exact;
+  const earlier = (await cache.keys()).find((request) => new URL(request.url).pathname === LIST_PATH);
+  return earlier ? cache.match(earlier) : undefined;
+}
+
 async function saveCopy(copy: SavedCopy): Promise<void> {
   if (typeof caches === 'undefined') return;
   const headers = new Headers({ 'Content-Type': 'application/json', [SAVED_AT_HEADER]: String(copy.savedAt) });
   if (copy.etag) headers.set('ETag', copy.etag);
   try {
-    await (await caches.open(CACHE_NAME)).put(LIST_URL, new Response(copy.body, { headers }));
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(LIST_URL, new Response(copy.body, { headers }));
+    const others = (await cache.keys()).filter((request) => request.url !== LIST_URL);
+    await Promise.all(others.map((request) => cache.delete(request)));
   } catch (err) {
     // A full or refused store only costs the next start a download.
     if (err instanceof DOMException) return;
