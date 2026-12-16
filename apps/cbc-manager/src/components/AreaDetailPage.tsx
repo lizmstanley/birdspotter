@@ -92,7 +92,7 @@ export function AreaDetailPage({
               {areaInfo?.cities ? ` (${areaInfo.cities})` : ''}
             </h2>
             {areaLabel && areaLabel !== areaCode && (
-              <p className="muted">KML / Sector Label: {areaLabel}</p>
+              <p className="muted">Map Outline Label: {areaLabel}</p>
             )}
           </div>
           <div className="row-actions">

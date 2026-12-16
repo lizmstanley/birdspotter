@@ -9,7 +9,12 @@ import {
   EbirdUnreachableError,
 } from '@birdspotter/birding-core/errors.ts';
 import { EbirdUsernameInUseError, EmailInUseError, LegacyMigrationError, PeopleWithoutEmailError } from '../db/errors.ts';
-import { InvalidCoordinatesError } from './errors.ts';
+import {
+  AudubonSectorsDuplicateCodeError,
+  AudubonSectorsRateLimitedError,
+  AudubonSectorsRequestError,
+  InvalidCoordinatesError,
+} from './errors.ts';
 
 test('a failed eBird or Audubon request shows its HTTP status', () => {
   assert.equal(
@@ -72,5 +77,26 @@ test('an email or eBird username already in use names the person who has it, so 
   assert.equal(
     describeError(new EbirdUsernameInUseError('beaex', 7, 'Bea Example')),
     'people: another person in this circle has that eBird username. It belongs to Bea Example.'
+  );
+});
+
+test('a failed area outlines request shows its HTTP status', () => {
+  assert.equal(
+    describeError(new AudubonSectorsRequestError('MNBL', 502)),
+    'audubonSectors: the area outlines request failed. (HTTP 502)'
+  );
+});
+
+test('too many area outline requests says how long to wait', () => {
+  const prefix = 'audubonSectors: too many area outline requests from this network.';
+  assert.equal(describeError(new AudubonSectorsRateLimitedError('MNBL', 42)), `${prefix} Wait 42 seconds and try again.`);
+  assert.equal(describeError(new AudubonSectorsRateLimitedError('MNBL', 1)), `${prefix} Wait 1 second and try again.`);
+  assert.equal(describeError(new AudubonSectorsRateLimitedError('MNBL', null)), `${prefix} Wait a minute and try again.`);
+});
+
+test('sectors that share an area code are named', () => {
+  assert.equal(
+    describeError(new AudubonSectorsDuplicateCodeError('MNBL', ['12', 'LAKES'])),
+    'audubonSectors: two or more Audubon sectors give the same area code, so nothing was imported. Codes: 12, LAKES.'
   );
 });
