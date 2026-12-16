@@ -16,14 +16,18 @@ export interface AreaLeader {
   readonly email?: string;
 }
 
-export interface AreaLinkData {
+export interface AreaLinkData extends AreaLinkFields {
+  readonly outline: AreaOutlineGeometry;
+}
+
+/** Everything an area link carries but the outline. */
+export interface AreaLinkFields {
   readonly circleCode: string;
   readonly circleName: string;
   /** [longitude, latitude] */
   readonly circleCenter: readonly [number, number];
   readonly areaCode: string;
   readonly areaLabel?: string;
-  readonly outline: AreaOutlineGeometry;
   readonly leaders: readonly AreaLeader[];
   /** The compiler's free-text note for the area's counters. Anyone with the link can read it. */
   readonly note?: string;
@@ -39,23 +43,42 @@ export interface AreaLink {
   readonly bytes: number;
   readonly pointsIn: number;
   readonly pointsKept: number;
+  /** The outline the link carries, or that its outline code names: the area's, simplified to fit a QR code. */
+  readonly outline: AreaOutlineGeometry;
 }
+
+/** A link whose outline sits on the CBC data server under `outlineCode`, read before the area can be used. */
+export interface ShortAreaLinkData {
+  readonly fields: AreaLinkFields;
+  readonly outlineCode: string;
+}
+
+export type DecodedAreaLink =
+  | { readonly kind: 'full'; readonly data: AreaLinkData }
+  | { readonly kind: 'short'; readonly link: ShortAreaLinkData };
 
 /** Byte-mode capacity of the largest QR code (version 40) at medium error correction. */
 export const QR_MAX_BYTES_MEDIUM = 2331;
-export const AREA_LINK_FORMAT_VERSION = 4;
+export const AREA_LINK_FORMAT_VERSION = 5;
 /** Counted in UTF-16 code units, as a textarea's `maxLength` and `String.length` count. */
 export const AREA_NOTE_MAX_LENGTH = 300;
 // Saved areas on counters' phones are stored as version 1 payloads, so the reader keeps it.
 const FORMAT_VERSION_WITHOUT_NOTE = 1;
 const FORMAT_VERSION_WITHOUT_RESULTS_EMAIL = 2;
 const FORMAT_VERSION_WITHOUT_EFFORT_SHARE = 3;
+const FORMAT_VERSION_WITHOUT_OUTLINE_CODE = 4;
 const READABLE_FORMAT_VERSIONS: readonly unknown[] = [
   FORMAT_VERSION_WITHOUT_NOTE,
   FORMAT_VERSION_WITHOUT_RESULTS_EMAIL,
   FORMAT_VERSION_WITHOUT_EFFORT_SHARE,
+  FORMAT_VERSION_WITHOUT_OUTLINE_CODE,
   AREA_LINK_FORMAT_VERSION,
 ];
+const OUTLINE_CODE = /^[A-Za-z0-9_-]{11}$/;
+
+export function isOutlineCode(value: unknown): value is string {
+  return typeof value === 'string' && OUTLINE_CODE.test(value);
+}
 
 const MAX_OUTLINE_POINTS = 20_000;
 const MIN_RING_POINTS = 4;
@@ -70,15 +93,18 @@ interface PackedLeader {
   readonly e?: string;
 }
 
-interface PackedAreaLink {
+interface PackedOutline {
+  readonly t: TypeCode;
+  readonly p: readonly (readonly (readonly number[])[])[];
+}
+
+interface PackedFields {
   readonly v: number;
   readonly c: string;
   readonly n: string;
   readonly o: readonly [number, number];
   readonly a: string;
   readonly b?: string;
-  readonly t: TypeCode;
-  readonly p: readonly (readonly (readonly number[])[])[];
   readonly l?: readonly PackedLeader[];
   readonly m?: string;
   readonly r?: string;
@@ -87,6 +113,9 @@ interface PackedAreaLink {
   /** The form address, present only with `s: 'form'`. */
   readonly f?: string;
 }
+
+/** A link holds either the packed outline or, from version 5, `k`, the code the outline is stored under. */
+type PackedAreaLink = PackedFields & (PackedOutline | { readonly k: string });
 
 export class InvalidAreaLinkError extends Error {
   readonly reason: string;
@@ -197,39 +226,62 @@ function packLeader(leader: AreaLeader): PackedLeader {
   };
 }
 
-function packEffortShare(share: EffortShare | undefined): Pick<PackedAreaLink, 's' | 'f'> {
+function packEffortShare(share: EffortShare | undefined): Pick<PackedFields, 's' | 'f'> {
   if (!share || share.kind === 'email') return {};
   if (share.kind === 'none') return { s: 'none' };
   if (!isEffortFormUrl(share.url)) throw new EffortFormUrlNotHttpsError(share.url);
   return { s: 'form', f: share.url };
 }
 
+function packOutline(outline: AreaOutlineGeometry): PackedOutline {
+  return { t: TYPE_CODES[outline.type], p: geometryParts(outline).map((part) => part.map((line) => packLine(line))) };
+}
+
+/** @returns the outline as the CBC data server stores it: the link's packed `t` and `p` fields as JSON */
+export function outlineBody(outline: AreaOutlineGeometry): string {
+  return JSON.stringify(packOutline(outline));
+}
+
+function packFields(fields: AreaLinkFields): PackedFields {
+  const note = fields.note?.trim() ? fields.note : undefined;
+  if (note && note.length > AREA_NOTE_MAX_LENGTH) throw new AreaNoteTooLongError(note.length);
+  const resultsEmail = fields.resultsEmail?.trim();
+  if (resultsEmail !== undefined && !isPlainEmail(resultsEmail)) throw new ResultsEmailNotPlainError(resultsEmail);
+  return {
+    v: AREA_LINK_FORMAT_VERSION,
+    c: fields.circleCode,
+    n: fields.circleName,
+    o: [toScaled(fields.circleCenter[0]), toScaled(fields.circleCenter[1])],
+    a: fields.areaCode,
+    ...(fields.areaLabel ? { b: fields.areaLabel } : {}),
+    ...(fields.leaders.length > 0 ? { l: fields.leaders.map(packLeader) } : {}),
+    ...(note ? { m: note } : {}),
+    ...(resultsEmail ? { r: resultsEmail } : {}),
+    ...packEffortShare(fields.effortShare),
+  };
+}
+
+function toPayload(packed: PackedAreaLink): string {
+  return toBase64Url(deflateSync(strToU8(JSON.stringify(packed)), { level: 9 }));
+}
+
 /**
- * @returns the base64url text that goes after `#` in an area link
+ * @returns the base64url text that goes after `#` in an area link that carries its outline
  * @throws AreaNoteTooLongError when the note is over `AREA_NOTE_MAX_LENGTH`, since the reader would reject it
  * @throws ResultsEmailNotPlainError when the results email is not a plain address, since the reader would reject it
  * @throws EffortFormUrlNotHttpsError when the effort form address is not https, since the reader would reject it
  */
 export function encodeAreaLink(data: AreaLinkData): string {
-  const note = data.note?.trim() ? data.note : undefined;
-  if (note && note.length > AREA_NOTE_MAX_LENGTH) throw new AreaNoteTooLongError(note.length);
-  const resultsEmail = data.resultsEmail?.trim();
-  if (resultsEmail !== undefined && !isPlainEmail(resultsEmail)) throw new ResultsEmailNotPlainError(resultsEmail);
-  const packed: PackedAreaLink = {
-    v: AREA_LINK_FORMAT_VERSION,
-    c: data.circleCode,
-    n: data.circleName,
-    o: [toScaled(data.circleCenter[0]), toScaled(data.circleCenter[1])],
-    a: data.areaCode,
-    ...(data.areaLabel ? { b: data.areaLabel } : {}),
-    t: TYPE_CODES[data.outline.type],
-    p: geometryParts(data.outline).map((part) => part.map((line) => packLine(line))),
-    ...(data.leaders.length > 0 ? { l: data.leaders.map(packLeader) } : {}),
-    ...(note ? { m: note } : {}),
-    ...(resultsEmail ? { r: resultsEmail } : {}),
-    ...packEffortShare(data.effortShare),
-  };
-  return toBase64Url(deflateSync(strToU8(JSON.stringify(packed)), { level: 9 }));
+  return toPayload({ ...packFields(data), ...packOutline(data.outline) });
+}
+
+/**
+ * @returns the base64url text that goes after `#` in an area link whose outline is stored under `outlineCode`
+ * @throws as `encodeAreaLink` does, and InvalidAreaLinkError when the code is not one the reader accepts
+ */
+export function encodeShortAreaLink(fields: AreaLinkFields, outlineCode: string): string {
+  if (!isOutlineCode(outlineCode)) throw new InvalidAreaLinkError('malformed outline code');
+  return toPayload({ ...packFields(fields), k: outlineCode });
 }
 
 function isText(value: unknown): value is string {
@@ -294,7 +346,8 @@ function readResultsEmail(version: unknown, value: unknown): string | undefined 
 }
 
 function readEffortShare(version: unknown, kind: unknown, url: unknown): EffortShare | undefined {
-  if (version !== AREA_LINK_FORMAT_VERSION) return undefined;
+  if (version === FORMAT_VERSION_WITHOUT_NOTE || version === FORMAT_VERSION_WITHOUT_RESULTS_EMAIL) return undefined;
+  if (version === FORMAT_VERSION_WITHOUT_EFFORT_SHARE) return undefined;
   if (kind === undefined && url === undefined) return undefined;
   if (kind === 'none' && url === undefined) return { kind: 'none' };
   if (kind === 'form' && typeof url === 'string' && isEffortFormUrl(url)) return { kind: 'form', url };
@@ -320,15 +373,7 @@ function readOutline(type: unknown, parts: unknown): AreaOutlineGeometry {
   return outline;
 }
 
-/**
- * @param payload the text after `#` in an area link
- * @throws InvalidAreaLinkError when the payload is damaged or not an area link
- * @throws UnsupportedAreaLinkVersionError when the payload has a format version this code does not read
- */
-export function decodeAreaLink(payload: string): AreaLinkData {
-  const packed = readPacked(payload);
-  if (!isRecord(packed)) throw new InvalidAreaLinkError('not an object');
-  if (!READABLE_FORMAT_VERSIONS.includes(packed.v)) throw new UnsupportedAreaLinkVersionError(packed.v);
+function readFields(packed: Record<string, unknown>): AreaLinkFields {
   if (!isText(packed.c) || !isText(packed.n) || !isText(packed.a) || !isOptionalText(packed.b)) {
     throw new InvalidAreaLinkError('missing circle or area');
   }
@@ -343,12 +388,63 @@ export function decodeAreaLink(payload: string): AreaLinkData {
     circleCenter: [lng, lat],
     areaCode: packed.a,
     ...(packed.b !== undefined ? { areaLabel: packed.b } : {}),
-    outline: readOutline(packed.t, packed.p),
     leaders: readLeaders(packed.l),
     ...(note !== undefined ? { note } : {}),
     ...(resultsEmail !== undefined ? { resultsEmail } : {}),
     ...(effortShare !== undefined ? { effortShare } : {}),
   };
+}
+
+function readOutlineCode(version: unknown, value: unknown): string | null {
+  if (version !== AREA_LINK_FORMAT_VERSION || value === undefined) return null;
+  if (!isOutlineCode(value)) throw new InvalidAreaLinkError('malformed outline code');
+  return value;
+}
+
+/**
+ * @param payload the text after `#` in an area link
+ * @returns the area, or its other fields and the code of the outline still to be read
+ * @throws InvalidAreaLinkError when the payload is damaged or not an area link
+ * @throws UnsupportedAreaLinkVersionError when the payload has a format version this code does not read
+ */
+export function decodeAnyAreaLink(payload: string): DecodedAreaLink {
+  const packed = readPacked(payload);
+  if (!isRecord(packed)) throw new InvalidAreaLinkError('not an object');
+  if (!READABLE_FORMAT_VERSIONS.includes(packed.v)) throw new UnsupportedAreaLinkVersionError(packed.v);
+  const fields = readFields(packed);
+  const outlineCode = readOutlineCode(packed.v, packed.k);
+  if (outlineCode !== null) {
+    if (packed.t !== undefined || packed.p !== undefined) throw new InvalidAreaLinkError('both outline and outline code');
+    return { kind: 'short', link: { fields, outlineCode } };
+  }
+  return { kind: 'full', data: { ...fields, outline: readOutline(packed.t, packed.p) } };
+}
+
+/**
+ * @param payload the text after `#` in an area link that carries its outline, as every saved area does
+ * @throws InvalidAreaLinkError when the payload is damaged, not an area link, or holds an outline code in place of the outline
+ * @throws UnsupportedAreaLinkVersionError when the payload has a format version this code does not read
+ */
+export function decodeAreaLink(payload: string): AreaLinkData {
+  const decoded = decodeAnyAreaLink(payload);
+  if (decoded.kind === 'short') throw new InvalidAreaLinkError('outline not in the link');
+  return decoded.data;
+}
+
+/**
+ * @param body the stored outline, as `outlineBody` wrote it
+ * @returns the area with the outline read from the body
+ * @throws InvalidAreaLinkError when the body is not a readable outline
+ */
+export function withStoredOutline(fields: AreaLinkFields, body: string): AreaLinkData {
+  let packed: unknown;
+  try {
+    packed = JSON.parse(body);
+  } catch {
+    throw new InvalidAreaLinkError('stored outline is not JSON');
+  }
+  if (!isRecord(packed)) throw new InvalidAreaLinkError('stored outline is not an object');
+  return { ...fields, outline: readOutline(packed.t, packed.p) };
 }
 
 function simplified(geometry: AreaOutlineGeometry, toleranceDegrees: number): AreaOutlineGeometry {
@@ -372,8 +468,18 @@ export function buildAreaLink(baseUrl: string, data: AreaLinkData): AreaLink {
     const url = `${baseUrl}#${encodeAreaLink({ ...data, outline })}`;
     lastBytes = encoder.encode(url).length;
     if (lastBytes <= QR_MAX_BYTES_MEDIUM) {
-      return { url, bytes: lastBytes, pointsIn: countPoints(data.outline), pointsKept: countPoints(outline) };
+      return { url, bytes: lastBytes, pointsIn: countPoints(data.outline), pointsKept: countPoints(outline), outline };
     }
   }
   throw new AreaLinkTooLargeError(lastBytes);
+}
+
+/**
+ * @param fullLink the link `buildAreaLink` made for the same area, whose outline is stored under `outlineCode`
+ * @returns the same link with the outline code in place of the outline
+ * @throws as `encodeShortAreaLink` does
+ */
+export function buildShortAreaLink(baseUrl: string, fullLink: AreaLink, fields: AreaLinkFields, outlineCode: string): AreaLink {
+  const url = `${baseUrl}#${encodeShortAreaLink(fields, outlineCode)}`;
+  return { ...fullLink, url, bytes: new TextEncoder().encode(url).length };
 }

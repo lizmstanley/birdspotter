@@ -1,5 +1,6 @@
 import type { KeyValueStorage } from '@birdspotter/birding-core/storage.ts';
-import { readAreaLinkText } from './areaLinkText.ts';
+import type { ShortAreaLinkData } from '@birdspotter/cbc-manager/services/areaLink.ts';
+import { LOADING_OUTLINE_NOTICE, readAreaLinkText } from './areaLinkText.ts';
 import { NO_SAVED_AREAS, readSavedAreas, withArea, writeSavedAreas, type SavedAreas } from './savedAreas.ts';
 
 export interface AreaStartup {
@@ -10,6 +11,8 @@ export interface AreaStartup {
   readonly isSaved: boolean;
   readonly error: string | null;
   readonly notice: string | null;
+  /** The opening link when it is short: its outline is fetched once the app is up. */
+  readonly pendingLink: ShortAreaLinkData | null;
 }
 
 export const STORAGE_BLOCKED_MESSAGE =
@@ -40,6 +43,11 @@ export function takeAreaLinkFromAddress(win: Window): string | null {
   return href;
 }
 
+function startNotice(readStatus: string | undefined, hasStorageApart: boolean): string | null {
+  if (readStatus === 'short') return LOADING_OUTLINE_NOTICE;
+  return readStatus === 'read' ? noticeForAddressLoad(hasStorageApart) : null;
+}
+
 interface StoredStart {
   readonly saved: SavedAreas;
   readonly isStorageBlocked: boolean;
@@ -59,6 +67,7 @@ function readStoredAreas(storage: KeyValueStorage | null): StoredStart {
 /**
  * Reads the saved areas, adds the area a browser tab handed over and then the one from the opening link, so the link's
  * is the active one, and saves the result. A handed-over payload that cannot be read adds nothing and says nothing.
+ * A short opening link is handed back as `pendingLink`, since its outline needs a fetch.
  * @param startLink the page address when it carried area data, else null
  * @param hasStorageApart true when the installed app does not see what this page saves
  * @param handoffPayload the area payload a browser tab left for this installed app, else null
@@ -89,6 +98,7 @@ export function startSavedAreas(
     isSavedListRead: !stored.isStorageBlocked,
     isSaved: !isBlocked,
     error: errors.length > 0 ? errors.join(' ') : null,
-    notice: read?.status === 'read' ? noticeForAddressLoad(hasStorageApart) : null,
+    notice: startNotice(read?.status, hasStorageApart),
+    pendingLink: read?.status === 'short' ? read.link : null,
   };
 }

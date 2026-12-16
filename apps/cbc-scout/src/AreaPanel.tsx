@@ -24,7 +24,7 @@ interface AreaPanelProps {
   readonly position: LngLat | null;
   /** Location is on, though it may have no first fix yet. */
   readonly isTracking: boolean;
-  readonly onLoadText: (text: string, source: AreaLinkSource) => boolean;
+  readonly onLoadText: (text: string, source: AreaLinkSource) => Promise<boolean>;
   readonly onSaveCircle: (circle: FoundCircle) => void;
   readonly onPick: (key: string) => void;
   readonly onRemove: (key: string) => void;
@@ -49,13 +49,13 @@ function LeaderList({ leaders }: { readonly leaders: readonly AreaLeader[] }) {
   );
 }
 
-function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => boolean; readonly onClose: () => void }) {
+function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => Promise<boolean>; readonly onClose: () => void }) {
   const [draft, setDraft] = useState('');
   const [hint, setHint] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (onLoad(draft)) onClose();
+    if (await onLoad(draft)) onClose();
   }
 
   async function handleClipboard() {
@@ -65,11 +65,11 @@ function PasteForm({ onLoad, onClose }: { readonly onLoad: (text: string) => boo
       return;
     }
     setDraft(text);
-    if (onLoad(text)) onClose();
+    if (await onLoad(text)) onClose();
   }
 
   return (
-    <form className="scout-paste" onSubmit={handleSubmit}>
+    <form className="scout-paste" onSubmit={(event) => void handleSubmit(event)}>
       <label htmlFor="area-link">Area link</label>
       <textarea
         id="area-link"
@@ -292,7 +292,7 @@ export function AreaPanel({
       {entry === 'scan' && (
         <AreaScanner
           onRead={(text) => {
-            onLoadText(text, 'scan');
+            void onLoadText(text, 'scan');
             closeEntry();
           }}
           onClose={closeEntry}

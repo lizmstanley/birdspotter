@@ -116,6 +116,12 @@
         eBird hotspots and sightings in the circle. Nothing else goes with it. The server answers only for the circles
         it serves, and the phone saves its lists with the other eBird results.
       </p>
+      <p>
+        A short area link holds a code for the area's outline in place of the outline, which the compiler's web app
+        stored on the server when it made the link. When CBC Scout opens a short link, it sends the server that code,
+        once, to read the outline. Nothing else goes with it: the leaders, the note, and the emails stay in the link.
+        The phone then keeps the area with its outline, as it keeps any other area.
+      </p>
 
       <h3>The Bloomington count's site, at <code>bloomingtoncbc.org</code></h3>
       <p>
@@ -247,7 +253,8 @@
       <p>
         A saved area holds the area outline, the name, phone, and email of the area's leaders, your compiler's note
         for counters, and the email address your compiler wants effort sent to. That data comes in the part of the area link after the <code>#</code>, which a browser never
-        sends to a server when it opens the link. CBC Scout removes it from the address bar once it has read it. On
+        sends to a server when it opens the link. A short link's outline is read from the CBC data server by its
+        code, as described above. CBC Scout removes it from the address bar once it has read it. On
         iPhone and iPad, the cookie described under GitHub Pages above does send the active area's data to GitHub.
       </p>
       <p>

@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
+import type { BuildAreaLinks } from '../hooks/useAreaLinks';
 import { areaLinkCsvRows, areaLinksPlainText, type AreaLinkEntry } from '../services/areaLinks';
 import { isoDay } from '../services/countDay';
 import { describeError } from '../services/describeError';
+import { FullLengthNote } from './AreaLinksSheet';
 import { csvSafeRows } from './import/workbook';
 import { SkippedAreaList } from './SkippedAreaList';
 
@@ -11,7 +13,7 @@ interface Props {
   hasLeaderPhone: boolean;
   isPhoneLeftOut: boolean;
   onPhoneLeftOutChange: (isPhoneLeftOut: boolean) => void;
-  buildLinks: () => AreaLinkEntry[];
+  buildLinks: BuildAreaLinks;
   onPrint: () => void;
   /** Lists every area's link below the buttons */
   isListShown?: boolean;
@@ -20,6 +22,7 @@ interface Props {
 interface Outcome {
   message: string;
   skipped: AreaLinkEntry[];
+  entries: readonly AreaLinkEntry[];
 }
 
 function downloadCsv(circleCode: string, entries: readonly AreaLinkEntry[]): string {
@@ -60,32 +63,61 @@ export function AreaLinksPanel({
   isListShown = false,
 }: Props) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const listed = useMemo(() => (isListShown ? buildLinks() : []), [isListShown, buildLinks]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [made, setMade] = useState<{ build: BuildAreaLinks; entries: readonly AreaLinkEntry[] } | null>(null);
+  // Links made with an older phone choice are not shown; null while the current ones are being made.
+  const listed = made?.build === buildLinks ? made.entries : null;
 
-  function exportCsv() {
-    const entries = buildLinks();
+  useEffect(() => {
+    if (!isListShown) return;
+    let isCurrent = true;
+    void buildLinks().then((entries) => {
+      if (isCurrent) setMade({ build: buildLinks, entries });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isListShown, buildLinks]);
+
+  async function buildWithProgress(): Promise<AreaLinkEntry[]> {
+    setOutcome(null);
+    setProgress('Making links…');
+    try {
+      return await buildLinks((doneCount) => setProgress(`Making links: ${doneCount} done…`));
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  async function exportCsv() {
+    const entries = await buildWithProgress();
     const skipped = skippedEntries(entries);
     const count = entries.length - skipped.length;
     const message =
       count > 0
         ? `Saved ${linkCount(count)} to ${downloadCsv(circleCode, entries)}.`
         : 'No area has a link yet, so no file was saved.';
-    setOutcome({ message, skipped });
+    setOutcome({ message, skipped, entries });
   }
 
   async function copyLinks() {
-    const entries = buildLinks();
+    const entries = await buildWithProgress();
     const skipped = skippedEntries(entries);
     const text = areaLinksPlainText(entries);
     if (!text) {
-      setOutcome({ message: 'No area has a link yet, so nothing was copied.', skipped });
+      setOutcome({ message: 'No area has a link yet, so nothing was copied.', skipped, entries });
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
-      setOutcome({ message: `Copied ${linkCount(entries.length - skipped.length)}, one area per line.`, skipped });
+      setOutcome({ message: `Copied ${linkCount(entries.length - skipped.length)}, one area per line.`, skipped, entries });
     } catch (err) {
-      setOutcome({ message: `Copy failed: ${describeError(err)}`, skipped: [] });
+      // Some browsers allow a copy only right after the click, and making the links can take longer.
+      const message =
+        err instanceof DOMException && err.name === 'NotAllowedError'
+          ? 'The links are ready. Click Copy Links again to copy them.'
+          : `Copy failed: ${describeError(err)}`;
+      setOutcome({ message, skipped: [], entries: [] });
     }
   }
 
@@ -98,31 +130,48 @@ export function AreaLinksPanel({
       </p>
       {hasLeaderPhone && (
         <label className="share-area-option">
-          <input type="checkbox" checked={isPhoneLeftOut} onChange={(e) => onPhoneLeftOutChange(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={isPhoneLeftOut}
+            disabled={progress !== null}
+            onChange={(e) => onPhoneLeftOutChange(e.target.checked)}
+          />
           <span>Leave out phone numbers, for a sheet or file you post or pass around</span>
         </label>
       )}
       <div className="row-actions">
-        <button type="button" className="btn-primary" onClick={onPrint}>
+        <button type="button" className="btn-primary" disabled={progress !== null} onClick={onPrint}>
           Print Links
         </button>
-        <button type="button" onClick={exportCsv}>
+        <button type="button" disabled={progress !== null} onClick={() => void exportCsv()}>
           Download CSV
         </button>
-        <button type="button" className="icon-text-btn" onClick={() => void copyLinks()}>
+        <button type="button" className="icon-text-btn" disabled={progress !== null} onClick={() => void copyLinks()}>
           <CopyIcon />
           Copy Links
         </button>
       </div>
+      {progress && (
+        <p className="muted" role="status">
+          {progress}
+        </p>
+      )}
       {outcome && (
         <>
           <p className="muted" role="status">
             {outcome.message}
           </p>
           <SkippedAreaList entries={outcome.skipped} />
+          <FullLengthNote entries={outcome.entries} />
         </>
       )}
-      {isListShown && (
+      {isListShown && listed === null && (
+        <p className="muted" role="status">
+          Making links…
+        </p>
+      )}
+      {listed && <FullLengthNote entries={listed} />}
+      {isListShown && listed && (
         <ul className="area-links-text-list">
           {listed.map(({ areaCode, areaName, result }) => (
             <li key={areaCode}>

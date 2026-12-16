@@ -68,7 +68,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
 ## Import boundaries
 
 - Allowed: CBC Scout imports core and web app. Birdspotter imports core only. Web app imports core. Core imports no app.
-- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/effortShare.ts`, `services/pastedParty.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
+- CBC Scout imports web app files by package path, e.g. `@birdspotter/cbc-manager/services/areaLink.ts`. Shared today: `services/areaLink.ts`, `services/cbcCircle.ts`, `services/effortShare.ts`, `services/outlineStore.ts`, `services/pastedParty.ts`, `services/plainEmail.ts`, `components/map/mapLayers.ts`, `components/map/mapText.ts`.
 - `apps/cbc-manager/package.json` `exports` lists only those files. A new shared file needs an `exports` entry.
 - `eslint.config.js` `no-restricted-imports` enforces:
   - Core: no relative import leaving the package, no other `@birdspotter/` package, no `@electric-sql/pglite` or subpaths.
@@ -113,10 +113,11 @@ Skills live in `.agents/skills/<name>/SKILL.md`. Read the skill before doing its
   - Birdspotter's worker caches its files network first, except `assets/` cache first, and touches only caches prefixed `birdspotter-`.
   - Never remove a fetch handler. Chrome offers install only when one exists.
 - **Area link format** (`areaLink.ts`).
-  - Payload goes after `#`, so opening a link sends it to no server. The one exception is the area cookie below.
+  - Payload goes after `#`, so opening a link sends it to no server. The exceptions are the area cookie below and a short link's outline code.
   - Shape change bumps `AREA_LINK_FORMAT_VERSION`. Scout rejects unknown versions with `UnsupportedAreaLinkVersionError`.
-  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1, 2, and 3 readers stay.
+  - Saved areas are stored as payloads and decoded on start (`savedAreas.ts`). A bump without a reader for the old version wipes every counter's saved areas. Version 1 to 4 readers stay.
   - Circles found by search sit in the same `cbc_scout_areas` list as `{ circle }` objects, checked by `storedCircleOrNull`. A shape change keeps a reader for the old shape.
+  - Short links (version 5): the manager stores the outline alone with `storeOutline` (`outlineStore.ts`, `POST /outlines` on `CBC_DATA_URL`) and the link carries its code `k` in place of `t` and `p`. When storing fails, the manager hands out the full link and says so. Scout fetches the outline once (`GET /outlines/<code>`) and saves the area as a full payload; saved areas and the area cookie never hold a code. Only the outline goes to the server, never a note, leader, or email.
   - `buildAreaLink` simplifies the outline to fit `QR_MAX_BYTES_MEDIUM`, else throws `AreaLinkTooLargeError`. It never cuts the area note (max `AREA_NOTE_MAX_LENGTH`).
   - Carries only leader name, phone, email, the area note (`areas.counter_note`, free text anyone with the link can read), the circle's results email (`saved_circles.results_email`), and its effort share choice (`saved_circles.effort_share`, `effort_form_url`). Nothing else about people. Nothing from Audubon's leader list.
   - Scout shows the note as plain text, never a link. `leaderContact.ts` makes `tel:`/`mailto:` only from a plain phone or email.

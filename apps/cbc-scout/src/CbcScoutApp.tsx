@@ -70,7 +70,7 @@ type ScoutScreen = Screen | 'areas';
 const SCOUT_SCREENS: readonly AppScreen<'areas'>[] = [{ id: 'areas', title: 'Your areas' }];
 
 const CIRCLE_SEARCH_SENDS =
-  "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Share effort opens the compiler's web form or site, with the count's effort in its address, only when the area link names one and the counter taps it.";
+  "Find circle downloads Audubon's list of count circles from the CBC data server, once a year at most; searching it and Circles near me run on the phone. Showing a found circle sends its code to the same server to read its leaders, which are never kept. With no eBird key, an area's circle code goes to the same server for the circle's eBird lists. Opening a short area link sends the same server the link's outline code, once, to read the area's outline; the leaders, note, and emails stay in the link. Share effort opens the compiler's web form or site, with the count's effort in its address, only when the area link names one and the counter taps it.";
 
 const HABITAT_SPOTS_SENDS =
   "On a Bloomington, Minnesota (MNBL) circle or area, CBC Scout asks bloomingtoncbc.org for the count's habitat spots each time it opens, and when you switch to it from another circle or set the spots to Show, unless they are hidden in Settings. Nothing about you or your area goes with it. The phone keeps the last good copy.";

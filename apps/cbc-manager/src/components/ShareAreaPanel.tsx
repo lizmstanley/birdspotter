@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AreaLinkData } from '../services/areaLink';
-import { makeAreaLink, withoutPhones } from '../services/areaLinks';
+import { makeAreaLink, withoutPhones, type AreaLinkResult } from '../services/areaLinks';
 import { qrCodeDataUrl } from '../services/qrCode';
+
+type ShownResult = Extract<AreaLinkResult, { status: 'error' }> | (Extract<AreaLinkResult, { status: 'ok' }> & { qrImageUrl: string });
 
 interface Props {
   title: string;
@@ -32,16 +34,26 @@ function effortShareSummary(linkData: AreaLinkData): string {
 
 export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpenAllAreas }: Props) {
   const [isPhoneLeftOut, setIsPhoneLeftOut] = useState(false);
-  const result = useMemo(() => {
-    const made = makeAreaLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData);
-    return made.status === 'ok' ? { ...made, qrImageUrl: qrCodeDataUrl(made.link.url) } : made;
-  }, [linkData, isPhoneLeftOut]);
+  const [made, setMade] = useState<{ linkData: AreaLinkData; isPhoneLeftOut: boolean; result: ShownResult } | null>(null);
   const canShare = typeof navigator.share === 'function';
 
-  if (result.status === 'error') {
+  useEffect(() => {
+    let isCurrent = true;
+    void makeAreaLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData).then((result) => {
+      if (!isCurrent) return;
+      const shown = result.status === 'ok' ? { ...result, qrImageUrl: qrCodeDataUrl(result.link.url) } : result;
+      setMade({ linkData, isPhoneLeftOut, result: shown });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [linkData, isPhoneLeftOut]);
+
+  // A link made for other data or another phone choice is not shown while the current one is being made.
+  const result = made?.linkData === linkData && made.isPhoneLeftOut === isPhoneLeftOut ? made.result : null;
+  if (result?.status === 'error') {
     return <div className="error-box share-area-panel">{result.message}</div>;
   }
-  const { link, qrImageUrl } = result;
 
   return (
     <div className="share-area-panel">
@@ -56,6 +68,36 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpe
           <span>Leave out phone numbers, for a link or code you post in public</span>
         </label>
       )}
+      {result === null ? (
+        <p className="muted" role="status">
+          Making the link…
+        </p>
+      ) : (
+        <MadeLink title={title} result={result} canShare={canShare} onShareLink={onShareLink} onCopyLink={onCopyLink} />
+      )}
+      <p className="muted">
+        Every area&apos;s link can be printed or downloaded at once from{' '}
+        <button type="button" className="link-btn" onClick={onOpenAllAreas}>
+          All Areas
+        </button>
+        .
+      </p>
+    </div>
+  );
+}
+
+interface MadeLinkProps {
+  title: string;
+  result: Extract<ShownResult, { status: 'ok' }>;
+  canShare: boolean;
+  onShareLink: (title: string, url: string) => void;
+  onCopyLink: (url: string) => void;
+}
+
+function MadeLink({ title, result, canShare, onShareLink, onCopyLink }: MadeLinkProps) {
+  const { link, qrImageUrl, fullLengthReason } = result;
+  return (
+    <>
       <div className="row-actions">
         {canShare && (
           <button type="button" className="btn-primary" onClick={() => onShareLink(title, link.url)}>
@@ -66,6 +108,12 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpe
           Copy Link
         </button>
       </div>
+      {fullLengthReason && (
+        <p className="muted">
+          This is the full-length link, because the outline could not be saved for a short link: {fullLengthReason}. It
+          still works.
+        </p>
+      )}
       {link.pointsKept < link.pointsIn && (
         <p className="muted">
           The outline was simplified to fit: {link.pointsKept} of {link.pointsIn} points kept.
@@ -78,13 +126,6 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpe
         </p>
       )}
       <img className="share-area-qr" src={qrImageUrl} alt={`QR code for the ${title} link`} />
-      <p className="muted">
-        Every area&apos;s link can be printed or downloaded at once from{' '}
-        <button type="button" className="link-btn" onClick={onOpenAllAreas}>
-          All Areas
-        </button>
-        .
-      </p>
-    </div>
+    </>
   );
 }

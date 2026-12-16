@@ -107,6 +107,17 @@ export function withArea(saved: SavedAreas, payload: string, data: AreaLinkData)
 }
 
 /**
+ * Saves an area without taking the active choice from another entry. The area takes the place of a found circle with
+ * the same code, so a choice of that circle passes to the area.
+ * @returns the areas with this one added, or replacing its saved copy
+ */
+export function withAreaKeepingChoice(saved: SavedAreas, payload: string, data: AreaLinkData): SavedAreas {
+  const next = withArea(saved, payload, data);
+  const isChoiceKept = next.areas.some((entry) => entry.key === saved.activeKey);
+  return isChoiceKept ? { ...next, activeKey: saved.activeKey } : next;
+}
+
+/**
  * A circle that already has a saved area is not saved again: its latest area becomes active instead.
  * @returns the areas with this circle added, or replacing its saved copy, and made active
  */
