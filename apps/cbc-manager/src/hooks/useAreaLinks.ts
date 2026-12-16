@@ -4,7 +4,7 @@ import { buildEveryAreaLink, hasLeaderPhone, type AreaLinkEntry } from '../servi
 
 export type BuildAreaLinks = (onProgress?: (doneCount: number) => void) => Promise<AreaLinkEntry[]>;
 
-/** The phone choice and print sheet behind every place that hands out all area links at once */
+/** The phone choice and QR code view behind every place that hands out all area links at once */
 export function useAreaLinks(
   circle: SavedCircle,
   areaBoundaries: readonly AreaBoundaryRow[],
@@ -12,7 +12,7 @@ export function useAreaLinks(
   areas: readonly AreaOption[]
 ) {
   const [isPhoneLeftOut, setIsPhoneLeftOut] = useState(true);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [areQrCodesShown, setAreQrCodesShown] = useState(false);
   const [made, setMade] = useState<{ build: BuildAreaLinks; entries: readonly AreaLinkEntry[] } | null>(null);
   const buildLinks = useCallback<BuildAreaLinks>(
     (onProgress) => buildEveryAreaLink(circle, areaBoundaries, assignments, areas, isPhoneLeftOut, onProgress),
@@ -20,7 +20,7 @@ export function useAreaLinks(
   );
 
   useEffect(() => {
-    if (!isSheetOpen) return;
+    if (!areQrCodesShown) return;
     let isCurrent = true;
     void buildLinks().then((entries) => {
       if (isCurrent) setMade({ build: buildLinks, entries });
@@ -28,14 +28,14 @@ export function useAreaLinks(
     return () => {
       isCurrent = false;
     };
-  }, [isSheetOpen, buildLinks]);
+  }, [areQrCodesShown, buildLinks]);
 
   // Links made with an older phone choice or area list are not shown; null while the current ones are being made.
-  const sheetEntries = isSheetOpen && made?.build === buildLinks ? made.entries : null;
+  const qrCodeEntries = areQrCodesShown && made?.build === buildLinks ? made.entries : null;
 
-  function showSheet(isOpen: boolean) {
-    setIsSheetOpen(isOpen);
-    // The sheet and the page differ in height, so the old scroll position would land mid-page, past the buttons.
+  function showQrCodes(isShown: boolean) {
+    setAreQrCodesShown(isShown);
+    // The QR code view and the page differ in height, so the old scroll position would land mid-page, past the buttons.
     window.scrollTo(0, 0);
   }
 
@@ -44,8 +44,8 @@ export function useAreaLinks(
     setIsPhoneLeftOut,
     hasLeaderPhone: hasLeaderPhone(assignments),
     buildLinks,
-    isSheetOpen,
-    sheetEntries,
-    showSheet,
+    areQrCodesShown,
+    qrCodeEntries,
+    showQrCodes,
   };
 }

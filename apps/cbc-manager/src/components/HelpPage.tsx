@@ -245,11 +245,12 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           <li>
             <strong>Send every area:</strong> use <strong>Area Links for CBC Scout</strong> at the top of{' '}
             <strong>All Areas</strong>, or click <strong>Share area links</strong> under <strong>Share map</strong>{' '}
-            on the Map tab, which also lists every link. <strong>Print Links</strong> makes a sheet with each area&apos;s name,
-            QR code, and link, <strong>Download CSV</strong> saves one row per area, and <strong>Copy Links</strong>{' '}
+            on the Map tab, which also lists every link. <strong>Show QR codes</strong> shows one area&apos;s name and
+            QR code at a time, large enough for a counter to scan from your screen, with <strong>Previous</strong> and{' '}
+            <strong>Next</strong> to move between areas. <strong>Download CSV</strong> saves one row per area, and <strong>Copy Links</strong>{' '}
             copies each area&apos;s name and link, one per line, to paste into an email. Each link is the one{' '}
             <strong>Share Area</strong> makes. <strong>Leave out phone numbers</strong> starts ticked here,
-            since a printed sheet often gets posted or passed around. An area with no link, such as one with no saved
+            since links often get posted or passed around. An area with no link, such as one with no saved
             outline, is listed with the reason, and the rest still go out.
           </li>
           <li>

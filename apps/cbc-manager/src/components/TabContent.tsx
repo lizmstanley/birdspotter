@@ -11,7 +11,7 @@ import { countCountersByArea } from '../services/rosterSummary';
 import { AREA_RETURN_LABELS, type AreaReturnTab, type SelectedArea, type Tab } from '../tabs';
 import { AllAreasPage } from './AllAreasPage';
 import { AreaLinksDialog } from './AreaLinksDialog';
-import { AreaLinksSheet } from './AreaLinksSheet';
+import { AreaQrCodes } from './AreaQrCodes';
 import { AreaDetailPage } from './AreaDetailPage';
 import { AssignmentsTab } from './AssignmentsTab';
 import { AwaitingResultsPage } from './AwaitingResultsPage';
@@ -151,24 +151,24 @@ function MapTab({ circle, data, notCountedAreas, areaActions, ebirdApiKey, onOpe
   const areaLinks = useAreaLinks(circle, data.areaBoundaries, assignments, data.areas);
   const [isAreaLinksOpen, setIsAreaLinksOpen] = useState(false);
 
-  function printAreaLinks() {
+  function showAreaQrCodes() {
     setIsAreaLinksOpen(false);
-    areaLinks.showSheet(true);
+    areaLinks.showQrCodes(true);
   }
 
   return (
     <>
-      {areaLinks.isSheetOpen && (
-        <AreaLinksSheet
+      {areaLinks.areQrCodesShown && (
+        <AreaQrCodes
           circleCode={circle.code}
           circleName={circle.name}
-          entries={areaLinks.sheetEntries}
+          entries={areaLinks.qrCodeEntries}
           backLabel="Back to Map"
-          onBack={() => areaLinks.showSheet(false)}
+          onBack={() => areaLinks.showQrCodes(false)}
         />
       )}
-      {/* Hidden, not unmounted, so the map keeps its view and loaded eBird data behind the print sheet. */}
-      <div hidden={areaLinks.isSheetOpen}>
+      {/* Hidden, not unmounted, so the map keeps its view and loaded eBird data behind the QR codes. */}
+      <div hidden={areaLinks.areQrCodesShown}>
         <CircleMap
           key={circle.code}
           activeCode={circle.code}
@@ -193,7 +193,7 @@ function MapTab({ circle, data, notCountedAreas, areaActions, ebirdApiKey, onOpe
           isPhoneLeftOut={areaLinks.isPhoneLeftOut}
           onPhoneLeftOutChange={areaLinks.setIsPhoneLeftOut}
           buildLinks={areaLinks.buildLinks}
-          onPrint={printAreaLinks}
+          onShowQrCodes={showAreaQrCodes}
           onClose={() => setIsAreaLinksOpen(false)}
         />
       )}
