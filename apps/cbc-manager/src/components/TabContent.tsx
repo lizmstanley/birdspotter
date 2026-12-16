@@ -95,9 +95,10 @@ export function TabContent(props: Props) {
     case 'areas':
       return (
         <AllAreasPage
-          circleCode={circle.code}
+          circle={circle}
           areResultsDue={areResultsDue}
           areas={data.areas}
+          areaBoundaries={data.areaBoundaries}
           assignments={assignments}
           onSelectArea={(code) => props.onOpenArea(code, null, 'areas')}
         />
