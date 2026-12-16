@@ -41,9 +41,14 @@ async function compileWasm(file: Blob): Promise<WebAssembly.Module> {
 /**
  * Opens PGlite with `citext`, in `dataDir`, or in memory when it is undefined.
  * @param files PGlite's files, for a build that carries them inside; omit to load them from node_modules
+ * @param loadDataDir a data folder saved by PGlite's `dumpDataDir`, to start from; omit for an empty database
  */
-export async function openPglite(dataDir: string | undefined, files?: PgliteFiles): Promise<PGlite> {
-  if (!files) return PGlite.create(dataDir, { extensions: { citext } });
+export async function openPglite(
+  dataDir: string | undefined,
+  files?: PgliteFiles,
+  loadDataDir?: Blob
+): Promise<PGlite> {
+  if (!files) return PGlite.create(dataDir, { extensions: { citext }, loadDataDir });
 
   const [pgliteWasmModule, initdbWasmModule] = await Promise.all([
     compileWasm(files.pgliteWasm),
@@ -63,6 +68,7 @@ export async function openPglite(dataDir: string | undefined, files?: PgliteFile
       pgliteWasmModule,
       initdbWasmModule,
       fsBundle: files.fsBundle,
+      loadDataDir,
       extensions: { citext: copiedCitext },
     });
   } finally {

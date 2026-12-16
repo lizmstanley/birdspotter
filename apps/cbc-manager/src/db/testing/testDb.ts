@@ -24,14 +24,46 @@ export const viewsSql = readFileSync(new URL('../../../db/views.sql', import.met
 /** `npm run test:local-db` sets this, so the same suites run against the local database server. */
 const overLocalServer = process.env.CBC_TEST_DB === 'local-server';
 const servers: RunningServer[] = [];
+const loaded: PGlite[] = [];
 
 // Each server holds a whole database in memory, so one left open per test until the file ends can exhaust the CI runner.
-afterEach(() => Promise.all(servers.splice(0).map((server) => server.close())));
+afterEach(() =>
+  Promise.all([...servers.splice(0).map((server) => server.close()), ...loaded.splice(0).map((db) => db.close())])
+);
 
 /** An empty database: in-memory PGlite, or a local database server holding one. */
 export async function openMemoryClient(): Promise<DbClient> {
   if (!overLocalServer) return PGlite.create({ extensions: { citext } });
   const server = await startServer({ httpPort: 0, pgPort: null });
+  servers.push(server);
+  return new HttpDbClient(server.httpUrl, server.token);
+}
+
+let snapshot: Promise<Blob> | null = null;
+
+/** The migrated database, saved once per test process: migrating takes seconds, loading a copy milliseconds. */
+function migratedSnapshot(): Promise<Blob> {
+  snapshot ??= (async () => {
+    const source = await PGlite.create({ extensions: { citext } });
+    try {
+      await dbOver(source).init();
+      return await source.dumpDataDir('none');
+    } finally {
+      await source.close();
+    }
+  })();
+  return snapshot;
+}
+
+/** A database of its own at the latest version, with views, started from the saved copy. */
+async function openMigratedClient(): Promise<DbClient> {
+  const data = await migratedSnapshot();
+  if (!overLocalServer) {
+    const db = await PGlite.create({ extensions: { citext }, loadDataDir: data });
+    loaded.push(db);
+    return db;
+  }
+  const server = await startServer({ httpPort: 0, pgPort: null, initialData: data });
   servers.push(server);
   return new HttpDbClient(server.httpUrl, server.token);
 }
@@ -48,7 +80,7 @@ export async function initBefore(client: DbClient, migrationName: string): Promi
 }
 
 export async function openTestDb(): Promise<{ db: CbcDb; client: DbClient }> {
-  const client = await openMemoryClient();
+  const client = await openMigratedClient();
   const db = dbOver(client);
   await db.init();
   return { db, client };
