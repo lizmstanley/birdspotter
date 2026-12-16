@@ -1,9 +1,27 @@
 import { loadCircleList, type ListedCircle } from './audubonCircleList.ts';
 import { audubonCirclePageUrl, fetchAudubonCircleDetails } from './audubonCirclePage.ts';
+import type { DataCredit } from './dataCredits.ts';
 import { AudubonRequestError, AudubonUnreachableError } from './errors.ts';
 import { distanceMiles, type LngLat } from './nearby.ts';
 
 export const MIN_CIRCLE_SEARCH_LENGTH = 2;
+
+/**
+ * The credit Audubon's CBC Data Terms of Use require, word for word, on anything that shows circle data. Birds Canada
+ * is linked as well, since the circle list holds Canadian circles.
+ */
+export const CBC_DATA_CREDIT: DataCredit = {
+  source: 'christmas-bird-count',
+  parts: [
+    'CBC data assets are provided by the ',
+    { text: 'National Audubon Society', url: 'https://www.audubon.org' },
+    ' and through the generous efforts of ',
+    { text: 'Birds Canada', url: 'https://www.birdscanada.org' },
+    ' and countless volunteers across the Western Hemisphere. More about the ',
+    { text: 'Christmas Bird Count', url: 'https://www.christmasbirdcount.org' },
+    '.',
+  ],
+};
 
 /** Most circles a search lists. */
 const MAX_CIRCLE_RESULTS = 20;

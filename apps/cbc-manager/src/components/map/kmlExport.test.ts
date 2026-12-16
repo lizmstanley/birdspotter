@@ -152,3 +152,12 @@ test('an imported place exports as a named point in its own folder', () => {
     /<Folder><name>Places<\/name><Placemark><name>Oak Feeder<\/name><styleUrl>#place<\/styleUrl><Point><coordinates>-93.2,44.9<\/coordinates><\/Point><\/Placemark><\/Folder>/
   );
 });
+
+test('a document with eBird places credits eBird.org in its description, and one without does not', () => {
+  const withHotspot = buildMapKml({ ...EMPTY, hotspots: [HOTSPOT] });
+  assert.match(
+    withHotspot,
+    /<Document><name>[^<]*<\/name><description>&lt;p&gt;Data from &lt;a href=&quot;https:\/\/ebird\.org&quot;&gt;eBird\.org&lt;\/a&gt;&lt;\/p&gt;<\/description>/
+  );
+  assert.doesNotMatch(buildMapKml(EMPTY), /<Document><name>[^<]*<\/name><description>/);
+});

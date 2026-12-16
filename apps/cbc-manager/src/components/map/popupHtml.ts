@@ -7,8 +7,8 @@ import {
 } from '@birdspotter/birding-core/ebird.ts';
 import { escapeHtml } from './mapText.ts';
 
-const EBIRD_SOURCE_TEXT_HTML = '<div class="tooltip-source">Data: eBird.org</div>';
-const EBIRD_SOURCE_LINK_HTML = `<div class="tooltip-source">Data: <a href="${EBIRD_SITE_URL}" target="_blank" rel="noreferrer">eBird.org</a></div>`;
+const EBIRD_SOURCE_TEXT_HTML = '<div class="tooltip-source">Data from eBird.org</div>';
+const EBIRD_SOURCE_LINK_HTML = `<div class="tooltip-source">Data from <a href="${EBIRD_SITE_URL}" target="_blank" rel="noreferrer">eBird.org</a></div>`;
 
 function hotspotSummaryHtml(h: EbirdHotspot): string {
   return `<div class="tooltip-tag tag-hotspot">Hotspot</div>

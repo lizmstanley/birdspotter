@@ -55,7 +55,7 @@ interface EbirdCreditProps {
 export function EbirdCredit({ refreshMinutes, hasNoSignal, sightingsFetchedAt }: EbirdCreditProps) {
   return (
     <p className="birding-nearby-credit">
-      Bird data from{' '}
+      Data from{' '}
       <a href={EBIRD_SITE_URL} target="_blank" rel="noreferrer">
         eBird.org
       </a>

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
 import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
-import { INATURALIST_SITE_URL } from './inaturalist.ts';
 import { AppleInstallStepsList } from './InstallBanner.tsx';
 import { allowLocationSteps } from './locationHelp.ts';
 
@@ -159,13 +158,10 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         </a>
       </p>
 
-      <h2>Data from iNaturalist</h2>
+      <h2>Data and credits</h2>
       <p>
-        iNaturalist sightings are data from{' '}
-        <a href={INATURALIST_SITE_URL} target="_blank" rel="noreferrer">
-          iNaturalist
-        </a>
-        , shared by their observers under the license each row shows.
+        To see where {appName}&apos;s data comes from, with links to each source, open the menu and tap{' '}
+        <strong>About</strong>.
       </p>
 
       <h2>Questions and ideas</h2>

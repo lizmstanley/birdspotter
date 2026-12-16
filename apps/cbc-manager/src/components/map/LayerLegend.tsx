@@ -89,7 +89,7 @@ export function LayerLegend({
         Recent Sighting ({sightingCount})
       </button>
       <span className="legend-item">
-        Bird data:
+        Data from
         <a href={EBIRD_SITE_URL} target="_blank" rel="noreferrer">
           eBird.org
         </a>

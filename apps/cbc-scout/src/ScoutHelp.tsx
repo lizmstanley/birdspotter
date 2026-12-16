@@ -50,6 +50,10 @@ export function ScoutHelp({ distanceUnit }: { readonly distanceUnit: DistanceUni
         iNaturalist sightings cover the same circle and keep to your area the same way. They need no eBird key: with
         none saved, <strong>Sightings</strong> still lists them, and the map shows their purple dots. With an area loaded, the place sent to iNaturalist is the circle&apos;s center, as for eBird.
       </p>
+      <p>
+        These sightings are recent eBird and iNaturalist reports, there to help you know what to look for on count
+        day. They are not count records: only what your count&apos;s own parties find counts.
+      </p>
 
       <h2>Habitat spots on the Bloomington count</h2>
       <p>
