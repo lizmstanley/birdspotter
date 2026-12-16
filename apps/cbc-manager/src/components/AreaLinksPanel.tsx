@@ -4,7 +4,7 @@ import type { BuildAreaLinks } from '../hooks/useAreaLinks';
 import { areaLinkCsvRows, areaLinksPlainText, type AreaLinkEntry } from '../services/areaLinks';
 import { isoDay } from '../services/countDay';
 import { describeError } from '../services/describeError';
-import { FullLengthNote } from './AreaLinksSheet';
+import { FullLengthNote } from './AreaQrCodes';
 import { csvSafeRows } from './import/workbook';
 import { SkippedAreaList } from './SkippedAreaList';
 
@@ -14,7 +14,7 @@ interface Props {
   isPhoneLeftOut: boolean;
   onPhoneLeftOutChange: (isPhoneLeftOut: boolean) => void;
   buildLinks: BuildAreaLinks;
-  onPrint: () => void;
+  onShowQrCodes: () => void;
   /** Lists every area's link below the buttons */
   isListShown?: boolean;
 }
@@ -59,7 +59,7 @@ export function AreaLinksPanel({
   isPhoneLeftOut,
   onPhoneLeftOutChange,
   buildLinks,
-  onPrint,
+  onShowQrCodes,
   isListShown = false,
 }: Props) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -124,8 +124,8 @@ export function AreaLinksPanel({
   return (
     <div className="area-links-panel">
       <p className="muted">
-        Every area&apos;s link at once, the same link Share Area makes on the area&apos;s page. Print a sheet with each
-        area&apos;s QR code and link, download a CSV file with one row per area, or copy every area&apos;s name and link
+        Every area&apos;s link at once, the same link Share Area makes on the area&apos;s page. Show each area&apos;s QR
+        code on your screen for counters to scan, download a CSV file with one row per area, or copy every area&apos;s name and link
         to paste into an email.
       </p>
       {hasLeaderPhone && (
@@ -136,12 +136,12 @@ export function AreaLinksPanel({
             disabled={progress !== null}
             onChange={(e) => onPhoneLeftOutChange(e.target.checked)}
           />
-          <span>Leave out phone numbers, for a sheet or file you post or pass around</span>
+          <span>Leave out phone numbers, for links you post or pass around</span>
         </label>
       )}
       <div className="row-actions">
-        <button type="button" className="btn-primary" disabled={progress !== null} onClick={onPrint}>
-          Print Links
+        <button type="button" className="btn-primary" disabled={progress !== null} onClick={onShowQrCodes}>
+          Show QR codes
         </button>
         <button type="button" disabled={progress !== null} onClick={() => void exportCsv()}>
           Download CSV

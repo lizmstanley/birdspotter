@@ -1407,37 +1407,36 @@ code {
   margin: 0;
 }
 
-.area-links-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+.area-qr-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 16px;
   margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
-.area-links-entry {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  break-inside: avoid;
+.area-qr-shown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
-.card .area-links-entry h3 {
-  margin: 0 0 6px;
+.card .area-qr-shown h3 {
+  margin: 14px 0 8px;
+  font-size: 1.5rem;
 }
 
-.area-links-qr {
+.area-qr-image {
   display: block;
-  width: 100%;
-  max-width: 240px;
+  width: min(100%, 60vh, 520px);
   height: auto;
   image-rendering: pixelated;
 }
 
-.area-links-url {
-  margin: 6px 0 0;
-  font-size: 0.7rem;
+.area-qr-url {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
@@ -1463,29 +1462,6 @@ code {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--forest-900);
-}
-
-@media print {
-  .shell:has(.area-links-sheet) > :not(main),
-  .area-links-sheet .area-links-no-print {
-    display: none;
-  }
-
-  body:has(.area-links-sheet) {
-    background: none;
-  }
-
-  .shell:has(.area-links-sheet) {
-    max-width: none;
-    padding: 0;
-  }
-
-  .area-links-sheet {
-    padding: 0;
-    border: none;
-    box-shadow: none;
-    overflow: visible;
-  }
 }
 
 .party-form {

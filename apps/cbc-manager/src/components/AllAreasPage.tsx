@@ -1,7 +1,7 @@
 import type { AreaBoundaryRow, AreaOption, AssignmentRow, SavedCircle } from '../db/pgliteDb';
 import { useAreaLinks } from '../hooks/useAreaLinks';
 import { AreaLinksPanel } from './AreaLinksPanel';
-import { AreaLinksSheet } from './AreaLinksSheet';
+import { AreaQrCodes } from './AreaQrCodes';
 import { areaDisplayName } from './map/mapText';
 
 interface Props {
@@ -18,14 +18,14 @@ export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, ass
   const circleCode = circle.code;
   const areaLinks = useAreaLinks(circle, areaBoundaries, assignments, areas);
 
-  if (areaLinks.isSheetOpen) {
+  if (areaLinks.areQrCodesShown) {
     return (
-      <AreaLinksSheet
+      <AreaQrCodes
         circleCode={circleCode}
         circleName={circle.name}
-        entries={areaLinks.sheetEntries}
+        entries={areaLinks.qrCodeEntries}
         backLabel="Back to All Areas"
-        onBack={() => areaLinks.showSheet(false)}
+        onBack={() => areaLinks.showQrCodes(false)}
       />
     );
   }
@@ -45,7 +45,7 @@ export function AllAreasPage({ circle, areResultsDue, areas, areaBoundaries, ass
             isPhoneLeftOut={areaLinks.isPhoneLeftOut}
             onPhoneLeftOutChange={areaLinks.setIsPhoneLeftOut}
             buildLinks={areaLinks.buildLinks}
-            onPrint={() => areaLinks.showSheet(true)}
+            onShowQrCodes={() => areaLinks.showQrCodes(true)}
           />
         </div>
       )}
