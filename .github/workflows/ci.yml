@@ -55,7 +55,7 @@ jobs:
             pkg:npm/@birdspotter/cbc-manager, pkg:npm/@birdspotter/cbc-scout,
             pkg:npm/@lizmstanley/cbc-local-db, pkg:npm/@lizmstanley/birding-schema
 
-  # Runs on every PR rather than behind a path filter: it takes seconds, and ci-ok must always report.
+  # The job always runs so ci-ok always reports; its lint steps run only when a workflow file changed.
   workflow-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,10 +63,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
-        with:
-          args: -color
-      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+      - name: Check for workflow changes
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git fetch --quiet --depth=1 origin "$BASE_SHA" && ! git diff --quiet "$BASE_SHA" HEAD -- .github; then
+            echo "workflows=true" >> "$GITHUB_OUTPUT"
+          elif ! git cat-file -e "$BASE_SHA" 2>/dev/null; then
+            echo "workflows=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install actionlint 1.7.12
+        if: steps.changed.outputs.workflows == 'true'
+        env:
+          TARBALL: actionlint_1.7.12_linux_amd64.tar.gz
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$TARBALL" "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$TARBALL"
+          echo "$SHA256  $RUNNER_TEMP/$TARBALL" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$TARBALL" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint
+        if: steps.changed.outputs.workflows == 'true'
+        run: '"$RUNNER_TEMP/actionlint" -color'
+      - if: steps.changed.outputs.workflows == 'true'
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: 1.33.1
           advanced-security: false
