@@ -6,9 +6,10 @@ import {
   WEBSITE_MAP_MAPLIBRE_VERSION,
   buildWebsiteMapConfig,
   buildWebsiteMapHtml,
-  isEbirdDataUrl,
+  ebirdAsOfText,
   runWebsiteMap,
   websiteMapFileName,
+  type WebsiteMapEbird,
   type WebsiteMapInput,
 } from './websiteMap.ts';
 
@@ -35,14 +36,13 @@ const INPUT: WebsiteMapInput = {
     { code: 'Outer Circle', label: 'Count circle', boundary_geojson: SQUARE },
   ],
   notCountedAreaCodes: ['2'],
-  ebirdDataUrl: null,
+  ebird: null,
 };
-
-const EBIRD_URL = 'https://data.example.org/mnbl.json';
 
 const SIGHTING = {
   speciesCode: 'snoowl1',
   comName: 'Snowy <b>Owl</b>',
+  sciName: 'Bubo scandiacus',
   locId: 'L9',
   locName: 'Airport fields',
   obsDt: '2026-11-22 15:00',
@@ -52,12 +52,17 @@ const SIGHTING = {
   subId: 'S100',
 };
 
-const EBIRD_BODY = {
-  fetchedAt: '2026-12-16T12:00:00Z',
+const EBIRD: WebsiteMapEbird = {
   hotspots: [{ locId: 'L1', locName: 'Lake Marsh', lat: 44.85, lng: -93.25, numSpeciesAllTime: 212 }],
-  sightings: [SIGHTING, { ...SIGHTING, speciesCode: 'bkcchi', comName: 'Black-capped Chickadee', howMany: undefined }],
+  sightings: [
+    { ...SIGHTING, speciesCode: 'bkcchi', comName: 'Black-capped Chickadee', howMany: undefined },
+    { ...SIGHTING, speciesCode: 'amcro', comName: 'American Crow', locId: 'L1', locName: 'Lake Marsh', subId: 'S200' },
+  ],
   notableSightings: [SIGHTING],
+  fetchedAt: new Date(2026, 11, 16, 9, 5).getTime(),
 };
+
+const NO_EBIRD_POINTS: WebsiteMapEbird = { ...EBIRD, hotspots: [], sightings: [], notableSightings: [] };
 
 describe('buildWebsiteMapHtml', () => {
   test('loads the MapLibre version the manager pins', () => {
@@ -82,11 +87,29 @@ describe('buildWebsiteMapHtml', () => {
   });
 
   test('runs the page script with the map element and the config', () => {
-    const html = buildWebsiteMapHtml({ ...INPUT, ebirdDataUrl: EBIRD_URL });
+    const html = buildWebsiteMapHtml({ ...INPUT, ebird: EBIRD });
     assert.match(html, /<div id="cbc-map-mnbl" /);
     const call = /\)\(maplibregl, document\.getElementById\('cbc-map-mnbl'\), (.*)\);\n<\/script>/.exec(html);
     assert.ok(call, 'the script calls the page script');
-    assert.deepEqual(JSON.parse(call[1]), JSON.parse(JSON.stringify(buildWebsiteMapConfig({ ...INPUT, ebirdDataUrl: EBIRD_URL }))));
+    assert.deepEqual(JSON.parse(call[1]), JSON.parse(JSON.stringify(buildWebsiteMapConfig({ ...INPUT, ebird: EBIRD }))));
+  });
+
+  test('credits eBird.org under the map with the time the eBird data was loaded', () => {
+    const html = buildWebsiteMapHtml({ ...INPUT, ebird: EBIRD });
+    const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
+    assert.ok(credit, 'the page has the eBird credit');
+    assert.equal(
+      credit[1],
+      `${ebirdAsOfText(EBIRD.fetchedAt)}. Data from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>.`
+    );
+  });
+
+  test('leaves the eBird credit out with no eBird points', () => {
+    for (const ebird of [null, NO_EBIRD_POINTS]) {
+      const html = buildWebsiteMapHtml({ ...INPUT, ebird });
+      assert.doesNotMatch(html, /<p id="cbc-map-mnbl-credit">/);
+      assert.doesNotMatch(html, /eBird data as of/);
+    }
   });
 });
 
@@ -111,18 +134,61 @@ describe('buildWebsiteMapConfig', () => {
     assert.ok(Math.abs(north - south - 15 / 69.05) < 0.01, `${north - south} degrees of latitude`);
   });
 
-  test('refuses an eBird data address that is not https', () => {
-    assert.throws(() => buildWebsiteMapConfig({ ...INPUT, ebirdDataUrl: 'http://data.example.org/x.json' }), /https/);
+  test('writes each hotspot with only the fields its popup shows', () => {
+    const ebird = buildWebsiteMapConfig({ ...INPUT, ebird: EBIRD }).ebird;
+    assert.deepEqual(ebird?.hotspots.features, [
+      {
+        type: 'Feature',
+        properties: { locId: 'L1', locName: 'Lake Marsh', numSpeciesAllTime: 212 },
+        geometry: { type: 'Point', coordinates: [-93.25, 44.85] },
+      },
+    ]);
+  });
+
+  test('groups sightings by location, notable first, with only the fields the popup shows', () => {
+    const ebird = buildWebsiteMapConfig({ ...INPUT, ebird: EBIRD }).ebird;
+    assert.deepEqual(
+      ebird?.locations.features.map((f) => [f.geometry.coordinates, f.properties]),
+      [
+        [
+          [-93.24, 44.86],
+          {
+            locId: 'L9',
+            locName: 'Airport fields',
+            isNotable: true,
+            sightings: [
+              { comName: 'Snowy <b>Owl</b>', howMany: 2, date: '2026-11-22', subId: 'S100', isNotable: true },
+              { comName: 'Black-capped Chickadee', howMany: null, date: '2026-11-22', subId: 'S100', isNotable: false },
+            ],
+          },
+        ],
+        [
+          [-93.24, 44.86],
+          {
+            locId: 'L1',
+            locName: 'Lake Marsh',
+            isNotable: false,
+            sightings: [{ comName: 'American Crow', howMany: 2, date: '2026-11-22', subId: 'S200', isNotable: false }],
+          },
+        ],
+      ]
+    );
+  });
+
+  test('has no eBird layers with no eBird data or none loaded', () => {
+    assert.equal(buildWebsiteMapConfig(INPUT).ebird, null);
+    assert.equal(buildWebsiteMapConfig({ ...INPUT, ebird: NO_EBIRD_POINTS }).ebird, null);
+  });
+
+  test('keeps hotspots alone when no sighting was loaded', () => {
+    const ebird = buildWebsiteMapConfig({ ...INPUT, ebird: { ...NO_EBIRD_POINTS, hotspots: EBIRD.hotspots } }).ebird;
+    assert.equal(ebird?.hotspots.features.length, 1);
+    assert.deepEqual(ebird?.locations.features, []);
   });
 });
 
-test('isEbirdDataUrl takes only one https address', () => {
-  assert.equal(isEbirdDataUrl(EBIRD_URL), true);
-  assert.equal(isEbirdDataUrl('http://data.example.org/x.json'), false);
-  assert.equal(isEbirdDataUrl('https://data.example.org/a b'), false);
-  assert.equal(isEbirdDataUrl('javascript:alert(1)'), false);
-  assert.equal(isEbirdDataUrl(`https://example.org/${'a'.repeat(2000)}`), false);
-  assert.equal(isEbirdDataUrl('https://'), false);
+test('ebirdAsOfText gives the date and time in this computer\'s time zone', () => {
+  assert.match(ebirdAsOfText(EBIRD.fetchedAt), /^eBird data as of Dec 16, 2026, 9:05\sAM \S+$/);
 });
 
 test('websiteMapFileName keeps one name per circle', () => {
@@ -215,109 +281,80 @@ const CONTAINER = { ownerDocument: { createElement: (tag: string) => new FakeEle
 // The page carries the function's source text, so the tests run that text, not the module's binding.
 const runFromSource = new Function(`return (${runWebsiteMap.toString()});`)() as typeof runWebsiteMap;
 
-const realFetch = globalThis.fetch;
 afterEach(() => {
-  globalThis.fetch = realFetch;
   FakePopup.opened = [];
 });
 
-function stubFetch(respond: () => Promise<Response>): string[] {
-  const urls: string[] = [];
-  globalThis.fetch = (async (url: string) => {
-    urls.push(url);
-    return respond();
-  }) as typeof fetch;
-  return urls;
-}
-
-async function loadMap(ebirdDataUrl: string | null): Promise<FakeMap> {
-  runFromSource(FAKE_MAPLIBRE, CONTAINER, buildWebsiteMapConfig({ ...INPUT, ebirdDataUrl }));
+function loadMap(ebird: WebsiteMapEbird | null): FakeMap {
+  runFromSource(FAKE_MAPLIBRE, CONTAINER, buildWebsiteMapConfig({ ...INPUT, ebird }));
   const map = FakeMap.last;
   map.emit('style.load');
   map.emit('load');
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setImmediate(resolve));
   return map;
+}
+
+function clickOn(map: FakeMap, layer: string, locId: string): FakeElement {
+  map.rendered = [{ properties: { locId }, layer: { id: layer } }];
+  map.emit('click', { point: [0, 0], lngLat: [0, 0] });
+  const [popup] = FakePopup.opened;
+  assert.ok(popup, 'a popup opens');
+  return popup;
 }
 
 const AREA_LAYERS = ['cbc-areas-fill', 'cbc-areas-line', 'cbc-circle-line', 'cbc-area-labels'];
 
 describe('runWebsiteMap', () => {
-  test('draws the circle and areas and reads nothing with no eBird address', async () => {
-    const urls = stubFetch(async () => Response.json(EBIRD_BODY));
-    const map = await loadMap(null);
-    assert.deepEqual(map.layers, AREA_LAYERS);
-    assert.deepEqual(urls, []);
+  test('draws only the circle and areas with no eBird data', () => {
+    for (const ebird of [null, NO_EBIRD_POINTS]) {
+      const map = loadMap(ebird);
+      assert.deepEqual(map.layers, AREA_LAYERS);
+      assert.equal(map.sources.has('cbc-ebird-hotspots'), false);
+    }
   });
 
-  test('adds hotspots and sightings per location, credited to eBird', async () => {
-    const urls = stubFetch(async () => Response.json(EBIRD_BODY));
-    const map = await loadMap(EBIRD_URL);
-    assert.deepEqual(urls, [EBIRD_URL]);
+  test('adds hotspots and sightings per location from the page, credited to eBird', (t) => {
+    const fetch = t.mock.method(globalThis, 'fetch');
+    const map = loadMap(EBIRD);
+    assert.equal(fetch.mock.callCount(), 0);
     assert.deepEqual(map.layers, [...AREA_LAYERS, 'cbc-ebird-hotspots', 'cbc-ebird-sightings']);
     const sightings = map.sources.get('cbc-ebird-sightings');
     assert.deepEqual(
-      sightings?.data.features.map((f) => f.properties),
-      [{ locId: 'L9', isNotable: true }]
+      sightings?.data.features.map((f) => [f.properties.locId, f.properties.isNotable]),
+      [
+        ['L9', true],
+        ['L1', false],
+      ]
     );
     assert.match(sightings?.attribution ?? '', /href="https:\/\/ebird\.org"/);
     assert.match(map.sources.get('cbc-ebird-hotspots')?.attribution ?? '', /href="https:\/\/ebird\.org"/);
   });
 
-  test('opens a sightings popup with the names as text and an eBird credit', async () => {
-    stubFetch(async () => Response.json(EBIRD_BODY));
-    const map = await loadMap(EBIRD_URL);
-    map.rendered = [{ properties: { locId: 'L9' }, layer: { id: 'cbc-ebird-sightings' } }];
-    map.emit('click', { point: [0, 0], lngLat: [0, 0] });
-    const [popup] = FakePopup.opened;
-    assert.ok(popup, 'a popup opens');
+  test('opens a sightings popup with the names as text and an eBird credit', () => {
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', 'L9');
     const items = popup.find('li');
     assert.deepEqual(items.map((li) => li.textContent), [
       'Notable: Snowy <b>Owl</b>: 2, 2026-11-22 ',
       'Black-capped Chickadee: present, 2026-11-22 ',
     ]);
+    assert.equal(items[0].className, 'is-notable');
     assert.equal(items[0].find('a')[0].attributes.get('href'), 'https://ebird.org/checklist/S100');
     assert.match(popup.allText, /Data from eBird\.org$/);
     assert.equal(popup.find('a').at(-1)?.attributes.get('href'), 'https://ebird.org');
   });
 
-  test('links the hotspot in the popup of sightings made there', async () => {
-    const atHotspot = { ...SIGHTING, locId: 'L1', locName: 'Lake Marsh' };
-    stubFetch(async () => Response.json({ ...EBIRD_BODY, sightings: [atHotspot], notableSightings: [] }));
-    const map = await loadMap(EBIRD_URL);
-    map.rendered = [{ properties: { locId: 'L1' }, layer: { id: 'cbc-ebird-sightings' } }];
-    map.emit('click', { point: [0, 0], lngLat: [0, 0] });
-    const [popup] = FakePopup.opened;
+  test('links the hotspot in the popup of sightings made there', () => {
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', 'L1');
     assert.equal(popup.find('a')[0].attributes.get('href'), 'https://ebird.org/hotspot/L1');
     assert.match(popup.allText, /All-time species: 212/);
-    assert.equal(popup.find('li').length, 1);
+    assert.deepEqual(popup.find('li').map((li) => li.textContent), ['American Crow: 2, 2026-11-22 ']);
   });
 
-  test('opens a hotspot popup linking the hotspot', async () => {
-    stubFetch(async () => Response.json(EBIRD_BODY));
-    const map = await loadMap(EBIRD_URL);
-    map.rendered = [{ properties: { locId: 'L1' }, layer: { id: 'cbc-ebird-hotspots' } }];
-    map.emit('click', { point: [0, 0], lngLat: [0, 0] });
-    const [popup] = FakePopup.opened;
+  test('opens a hotspot popup linking the hotspot', () => {
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-hotspots', 'L1');
     assert.equal(popup.find('a')[0].attributes.get('href'), 'https://ebird.org/hotspot/L1');
     assert.match(popup.allText, /All-time species: 212/);
+    assert.equal(popup.find('li').length, 0);
   });
-
-  const failures: [string, () => Promise<Response>][] = [
-    ['the read fails', async () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['the address answers an error', async () => new Response('nope', { status: 403 })],
-    ['the body is not JSON', async () => new Response('<html>')],
-    ['the body has another shape', async () => Response.json({ ...EBIRD_BODY, sightings: [{ comName: 'x' }] })],
-  ];
-  for (const [when, respond] of failures) {
-    test(`keeps the areas map when ${when}`, async (t) => {
-      t.mock.method(console, 'warn', () => {});
-      stubFetch(respond);
-      const map = await loadMap(EBIRD_URL);
-      assert.deepEqual(map.layers, AREA_LAYERS);
-      assert.equal(map.sources.has('cbc-ebird-hotspots'), false);
-    });
-  }
 
   test('swaps in an empty style when the basemap fails to load', () => {
     runFromSource(FAKE_MAPLIBRE, CONTAINER, buildWebsiteMapConfig(INPUT));
