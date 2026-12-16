@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { loadAudubonAreas, type AudubonAreasResult } from '../services/audubonCircleAreas';
 import { searchCircles, withCirclePageDetails, type CircleSearchResult } from '../services/circleSearch';
 import { parseCircleCenter } from '../services/circleCenter';
 import { describeError } from '../services/describeError';
@@ -19,6 +20,7 @@ export interface NewCirclePayload {
   count_date?: string | null;
   audubon_url?: string | null;
   initialBoundaries?: ParsedAreaBoundary[];
+  audubonAreas?: AudubonAreasResult;
 }
 
 interface Props {
@@ -88,6 +90,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
     try {
       const c = await withCirclePageDetails(result);
       const circle = c.source === 'audubon' ? c : undefined;
+      const audubonAreas = circle ? await loadAudubonAreas(c.code) : undefined;
       await onAdd({
         code: c.code,
         name: c.name,
@@ -96,6 +99,8 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
         center_lng: c.lng,
         count_date: circle?.countDate ?? null,
         audubon_url: circle?.joinUrl ?? null,
+        initialBoundaries: audubonAreas?.status === 'found' ? [...audubonAreas.areas] : undefined,
+        audubonAreas,
       });
     } catch (err) {
       onStatus(describeError(err));
@@ -109,7 +114,7 @@ function SearchSection({ onAdd, onStatus }: SectionProps) {
       <h3>1. Search by Circle Code or Place Name</h3>
       <p className="muted">
         Searches Audubon&apos;s list of count circles, then OpenStreetMap places. Adding an Audubon circle
-        pulls its count date from its Audubon circle page. Reference:{' '}
+        pulls its count date and area outlines from its Audubon circle page. Reference:{' '}
         <a href="https://cbc.audubon.org/en/join" target="_blank" rel="noreferrer">
           cbc.audubon.org/en/join
         </a>
