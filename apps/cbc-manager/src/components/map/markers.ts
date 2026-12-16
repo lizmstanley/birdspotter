@@ -1,13 +1,15 @@
 import * as maplibregl from 'maplibre-gl';
 import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
 import { areaDisplayName } from './mapText.ts';
 import { BINOCULARS_SVG, BIRD_SVG } from './mapIcons.ts';
-import { hotspotClickHtml, hotspotHoverHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
+import { hotspotClickHtml, hotspotHoverHtml, inatSightingHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
 
 const MARKER_LOOKS = {
   hotspot: { className: 'marker-hotspot', svg: BINOCULARS_SVG },
   sighting: { className: 'marker-sighting', svg: BIRD_SVG },
   notable: { className: 'marker-notable', svg: BIRD_SVG },
+  inat: { className: 'marker-inat', svg: BIRD_SVG },
 } as const;
 
 function createIconMarkerElement(kind: keyof typeof MARKER_LOOKS, title: string): HTMLDivElement {
@@ -59,6 +61,12 @@ export function addSightingMarker(map: maplibregl.Map, s: EbirdObservation): map
 export function addNotableSightingMarker(map: maplibregl.Map, s: EbirdObservation): maplibregl.Marker {
   const el = createIconMarkerElement('notable', `Notable sighting: ${s.comName}`);
   const html = notableSightingHtml(s);
+  return addIconMarker(map, el, s, html, html);
+}
+
+export function addInatSightingMarker(map: maplibregl.Map, s: InatSighting): maplibregl.Marker {
+  const el = createIconMarkerElement('inat', `iNaturalist sighting: ${s.comName}`);
+  const html = inatSightingHtml(s);
   return addIconMarker(map, el, s, html, html);
 }
 

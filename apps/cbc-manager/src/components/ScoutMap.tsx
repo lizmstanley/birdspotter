@@ -27,6 +27,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
   const [showHotspots, setShowHotspots] = useState(true);
   const [showSightings, setShowSightings] = useState(true);
   const [showNotableSightings, setShowNotableSightings] = useState(true);
+  const [showInatSightings, setShowInatSightings] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
 
   const ebird = useEbirdData({ ebirdApiKey, setStatus });
@@ -61,9 +62,11 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
     hotspots: ebird.hotspots,
     sightings: ebird.sightings,
     notableSightings: ebird.notableSightings,
+    inatSightings: ebird.inatSightings,
     showHotspots,
     showSightings,
     showNotableSightings,
+    showInatSightings,
   });
 
   function exportKml() {
@@ -131,9 +134,11 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
           hotspotCount={ebird.hotspots.length}
           sightingCount={ebird.sightings.length}
           notableSightingCount={ebird.notableSightings.length}
+          inatSightingCount={ebird.inatSightings.length}
           hotspots={{ isShown: showHotspots, toggle: () => setShowHotspots((v) => !v) }}
           sightings={{ isShown: showSightings, toggle: () => setShowSightings((v) => !v) }}
           notableSightings={{ isShown: showNotableSightings, toggle: () => setShowNotableSightings((v) => !v) }}
+          inatSightings={{ isShown: showInatSightings, toggle: () => setShowInatSightings((v) => !v) }}
         />
 
         {status && <p className="status-banner">{status}</p>}

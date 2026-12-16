@@ -61,7 +61,19 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
         <ul className="help-list">
           <li>One key works for every circle and for scouting.</li>
           <li>
-            The sightings are recent eBird reports, there to help counters know what to look for on count day. They are not count records: only what a count&apos;s own parties find counts.
+            The sightings are recent eBird and iNaturalist reports, there to help counters know what to look for on count day. They are not count records: only what a count&apos;s own parties find counts.
+          </li>
+          <li>
+            <strong>iNaturalist sightings:</strong> <strong>Load Hotspots &amp; Sightings</strong> on a map also
+            asks iNaturalist for research-grade bird observations with an open location inside the circle over the
+            same days back, and shows the latest of each species, with its observer and license. It sends{' '}
+            <code>api.inaturalist.org</code> the circle&apos;s center, its radius, and the first day to search, with
+            no key. The browser keeps those results for up to 6 hours, as it does eBird&apos;s sightings. Observations
+            come from{' '}
+            <a href="https://www.inaturalist.org" target="_blank" rel="noreferrer">
+              iNaturalist
+            </a>
+            , shared by their observers under the license each one shows.
           </li>
           <li>
             Your key is saved only in your browser&apos;s <code>localStorage</code> and sent
@@ -113,7 +125,10 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             iframe. It needs no key or account, and no server of yours. The areas are written into it, so after you
             change them, make it again. To show eBird hotspots and recent and notable sightings too, load eBird data on
             the map first. The map includes what is loaded, with the time it came from eBird and a link to eBird.org.
-            Those points are a snapshot: for newer sightings, load eBird data again and make the map again.
+            It includes the iNaturalist sightings loaded too, each with its observer and license, with the time they
+            came from iNaturalist and a link to iNaturalist. It leaves out an iNaturalist sighting marked all rights
+            reserved, since its observer has not licensed it for another site. Those points are a snapshot: for newer
+            sightings, load eBird data again and make the map again.
           </li>
         </ul>
       </div>

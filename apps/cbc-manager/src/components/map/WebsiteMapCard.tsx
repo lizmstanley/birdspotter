@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { isOuterCircleBoundary } from './mapText';
 import type { AreaBoundaryItem } from './types';
-import { buildWebsiteMapHtml, ebirdAsOfText, websiteMapFileName, type WebsiteMapInput } from './websiteMap';
+import {
+  buildWebsiteMapHtml,
+  ebirdAsOfText,
+  inatAsOfText,
+  isLicensedForWebsite,
+  websiteMapFileName,
+  type WebsiteMapInput,
+} from './websiteMap';
 
 interface Props {
   circleCode: string;
@@ -12,6 +19,8 @@ interface Props {
   notCountedAreaCodes: readonly string[];
   /** The eBird data loaded on the map, or null with none loaded */
   ebird: WebsiteMapInput['ebird'];
+  /** The iNaturalist sightings loaded on the map, or null with none loaded */
+  inat: WebsiteMapInput['inat'];
 }
 
 function downloadHtml(fileName: string, html: string) {
@@ -34,7 +43,29 @@ function ebirdNote(ebird: WebsiteMapInput['ebird']): string {
   );
 }
 
-export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes, ebird }: Props) {
+function inatNote(inat: WebsiteMapInput['inat']): string | null {
+  if (inat === null || inat.sightings.length === 0) return null;
+  const shown = inat.sightings.filter(isLicensedForWebsite).length;
+  const reserved = inat.sightings.length - shown;
+  if (shown === 0) {
+    return (
+      'It leaves out the iNaturalist sightings loaded on the map: each is marked all rights reserved, since its ' +
+      'observer has not licensed it for another site.'
+    );
+  }
+  const leftOut =
+    reserved === 0
+      ? ''
+      : ` It leaves out ${reserved === 1 ? '1 sighting' : `${reserved} sightings`} marked all rights reserved, ` +
+        'since those observers have not licensed them for another site.';
+  return (
+    `It includes ${shown === 1 ? '1 iNaturalist sighting' : `${shown} iNaturalist sightings`} loaded on the map ` +
+    `(${inatAsOfText(inat.fetchedAt)}), each with its observer and license.${leftOut}`
+  );
+}
+
+export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes, ebird, inat }: Props) {
+  const inatText = inatNote(inat);
   const [status, setStatus] = useState<string | null>(null);
   const areaCount = areas.filter((a) => !isOuterCircleBoundary(a.code, a.label)).length;
 
@@ -46,6 +77,7 @@ export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCount
       areas,
       notCountedAreaCodes,
       ebird,
+      inat,
     });
   }
 
@@ -72,6 +104,7 @@ export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCount
         written into the map, so after you change them, make it again.
       </p>
       <p className="muted">{ebirdNote(ebird)}</p>
+      {inatText && <p className="muted">{inatText}</p>}
       <div className="row-actions">
         <button type="button" className="btn-primary" onClick={copyHtml}>
           Copy HTML
