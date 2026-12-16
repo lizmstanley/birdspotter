@@ -1432,6 +1432,30 @@ code {
   overflow-wrap: anywhere;
 }
 
+.area-links-text-list {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.area-links-text-list li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.icon-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-map-title {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--forest-900);
+}
+
 @media print {
   .shell:has(.area-links-sheet) > :not(main),
   .area-links-sheet .area-links-no-print {

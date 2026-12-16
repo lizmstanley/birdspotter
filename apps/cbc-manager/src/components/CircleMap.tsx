@@ -34,6 +34,8 @@ export interface CircleMapProps {
   onClearBoundaries?: () => Promise<void>;
   /** The compiler's eBird API key, the same for every circle. Empty when none is saved. */
   ebirdApiKey: string;
+  /** Opens every area's CBC Scout link. Absent when the circle has no areas. */
+  onShareAreaLinks?: () => void;
 }
 
 export function CircleMap({
@@ -49,6 +51,7 @@ export function CircleMap({
   onImportBoundaries,
   onClearBoundaries,
   ebirdApiKey,
+  onShareAreaLinks,
 }: CircleMapProps) {
   const [showCircleOverlay, setShowCircleOverlay] = useState(true);
   const [showAreas, setShowAreas] = useState(true);
@@ -202,13 +205,31 @@ export function CircleMap({
         <div ref={containerRef} className="map-container" />
       </div>
 
-      <WebsiteMapCard
-        circleCode={activeCode}
-        circleName={activeName}
-        circle={{ lat: centerLat, lng: centerLng, radiusMiles }}
-        areas={outlines}
-        notCountedAreaCodes={notCountedAreaCodes}
-      />
+      <section className="stack share-map" aria-labelledby="share-map-title">
+        <h2 id="share-map-title" className="share-map-title">
+          Share map
+        </h2>
+        {onShareAreaLinks && (
+          <div className="card">
+            <h2>Area Links for CBC Scout</h2>
+            <p className="muted">
+              Every area&apos;s CBC Scout link in one place, to print, download, or copy into an email to your counters.
+            </p>
+            <div className="row-actions">
+              <button type="button" className="btn-primary" onClick={onShareAreaLinks}>
+                Share area links
+              </button>
+            </div>
+          </div>
+        )}
+        <WebsiteMapCard
+          circleCode={activeCode}
+          circleName={activeName}
+          circle={{ lat: centerLat, lng: centerLng, radiusMiles }}
+          areas={outlines}
+          notCountedAreaCodes={notCountedAreaCodes}
+        />
+      </section>
 
       {notableSightingRows.length > 0 && (
         <SightingsTable circleCode={activeCode} rows={notableSightingRows} hasAreas={hasAreas} isNotable />

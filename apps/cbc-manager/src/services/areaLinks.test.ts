@@ -4,6 +4,7 @@ import type { AreaBoundaryRow, AssignmentRow, SavedCircle } from '../db/types.ts
 import { decodeAreaLink, type AreaLinkData } from './areaLink.ts';
 import {
   areaLinkCsvRows,
+  areaLinksPlainText,
   buildEveryAreaLink,
   hasLeaderPhone,
   makeAreaLink,
@@ -199,6 +200,17 @@ test('the CSV has one row per area with a link', () => {
     ]
   );
   assert.equal(rows[1].Link, entries[1].result.status === 'ok' ? entries[1].result.link.url : '');
+});
+
+test('the copied text has one name and link line per area with a link', () => {
+  const entries = buildEveryAreaLink(CIRCLE, BOUNDARIES, ASSIGNMENTS, AREAS, true);
+  const urls = entries.map((entry) => (entry.result.status === 'ok' ? entry.result.link.url : null));
+  assert.equal(areaLinksPlainText(entries), `Area 13: ${urls[0]}\n12 - Richfield: ${urls[1]}`);
+});
+
+test('the copied text is empty when no area has a link', () => {
+  const entries = buildEveryAreaLink(CIRCLE, [], ASSIGNMENTS, AREAS, true);
+  assert.equal(areaLinksPlainText(entries), '');
 });
 
 test('a leader phone counts only on an area leader with an area', () => {

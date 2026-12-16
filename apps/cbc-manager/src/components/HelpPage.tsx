@@ -106,7 +106,8 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             .
           </li>
           <li>
-            <strong>Map for Your Website:</strong> On the Map tab, <strong>Copy HTML</strong> or{' '}
+            <strong>Map for Your Website:</strong> On the Map tab, under <strong>Share map</strong>,{' '}
+            <strong>Copy HTML</strong> or{' '}
             <strong>Download HTML</strong> makes a live map of your circle and its areas, with their labels, for your
             count&apos;s website. Paste the HTML into an HTML or embed block, or upload the file and show it in an
             iframe. It needs no key or account, and no server of yours. The areas are written into it, so after you
@@ -223,13 +224,15 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <strong>Scan QR code</strong>. CBC Scout keeps every area it loads, one active at a time.
             The link carries the area leader&apos;s contact and the <strong>Note for counters</strong> you save
             on the area&apos;s page, such as where to meet or which feeders they may visit. Anyone with the link
-            can read the note.
+            can read the note. To send every area at once, use <strong>All Areas</strong>.
           </li>
           <li>
-            <strong>Send every area:</strong> on <strong>All Areas</strong>, under{' '}
-            <strong>Area Links for CBC Scout</strong>, click <strong>Print Links</strong> for a sheet with each
-            area&apos;s name, QR code, and link, or <strong>Download CSV</strong> for one row per area. Each link is
-            the one <strong>Share Area</strong> makes. <strong>Leave out phone numbers</strong> starts ticked here,
+            <strong>Send every area:</strong> use <strong>Area Links for CBC Scout</strong> at the top of{' '}
+            <strong>All Areas</strong>, or click <strong>Share area links</strong> under <strong>Share map</strong>{' '}
+            on the Map tab, which also lists every link. <strong>Print Links</strong> makes a sheet with each area&apos;s name,
+            QR code, and link, <strong>Download CSV</strong> saves one row per area, and <strong>Copy Links</strong>{' '}
+            copies each area&apos;s name and link, one per line, to paste into an email. Each link is the one{' '}
+            <strong>Share Area</strong> makes. <strong>Leave out phone numbers</strong> starts ticked here,
             since a printed sheet often gets posted or passed around. An area with no link, such as one with no saved
             outline, is listed with the reason, and the rest still go out.
           </li>

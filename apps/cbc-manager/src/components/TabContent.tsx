@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { AreaOption, SavedCircle } from '../db/pgliteDb';
 import type { useAreaActions } from '../hooks/useAreaActions';
+import { useAreaLinks } from '../hooks/useAreaLinks';
 import type { ActiveCircleData } from '../hooks/useCircleData';
 import type { useCircleActions } from '../hooks/useCircleActions';
 import type { useRosterActions } from '../hooks/useRosterActions';
@@ -9,6 +10,8 @@ import { countDateInSeason } from '../services/countDay';
 import { countCountersByArea } from '../services/rosterSummary';
 import { AREA_RETURN_LABELS, type AreaReturnTab, type SelectedArea, type Tab } from '../tabs';
 import { AllAreasPage } from './AllAreasPage';
+import { AreaLinksDialog } from './AreaLinksDialog';
+import { AreaLinksSheet } from './AreaLinksSheet';
 import { AreaDetailPage } from './AreaDetailPage';
 import { AssignmentsTab } from './AssignmentsTab';
 import { AwaitingResultsPage } from './AwaitingResultsPage';
@@ -145,22 +148,56 @@ export function TabContent(props: Props) {
 function MapTab({ circle, data, notCountedAreas, areaActions, ebirdApiKey, onOpenArea }: Props) {
   const { assignments } = data;
   const areaParticipantCounts = useMemo(() => countCountersByArea(assignments), [assignments]);
+  const areaLinks = useAreaLinks(circle, data.areaBoundaries, assignments, data.areas);
+  const [isAreaLinksOpen, setIsAreaLinksOpen] = useState(false);
+
+  function printAreaLinks() {
+    setIsAreaLinksOpen(false);
+    areaLinks.showSheet(true);
+  }
+
   return (
-    <CircleMap
-      key={circle.code}
-      activeCode={circle.code}
-      activeName={circle.name}
-      centerLat={circle.center_lat}
-      centerLng={circle.center_lng}
-      radiusMiles={circle.radius_miles}
-      areaBoundaries={data.areaBoundaries}
-      areaParticipantCounts={areaParticipantCounts}
-      notCountedAreaCodes={notCountedAreas.map((a) => a.code)}
-      onSelectArea={(code, label) => onOpenArea(code, label, 'map')}
-      onImportBoundaries={areaActions.importBoundaries}
-      onClearBoundaries={areaActions.clearBoundaries}
-      ebirdApiKey={ebirdApiKey}
-    />
+    <>
+      {areaLinks.isSheetOpen && (
+        <AreaLinksSheet
+          circleCode={circle.code}
+          circleName={circle.name}
+          entries={areaLinks.sheetEntries}
+          backLabel="Back to Map"
+          onBack={() => areaLinks.showSheet(false)}
+        />
+      )}
+      {/* Hidden, not unmounted, so the map keeps its view and loaded eBird data behind the print sheet. */}
+      <div hidden={areaLinks.isSheetOpen}>
+        <CircleMap
+          key={circle.code}
+          activeCode={circle.code}
+          activeName={circle.name}
+          centerLat={circle.center_lat}
+          centerLng={circle.center_lng}
+          radiusMiles={circle.radius_miles}
+          areaBoundaries={data.areaBoundaries}
+          areaParticipantCounts={areaParticipantCounts}
+          notCountedAreaCodes={notCountedAreas.map((a) => a.code)}
+          onSelectArea={(code, label) => onOpenArea(code, label, 'map')}
+          onImportBoundaries={areaActions.importBoundaries}
+          onClearBoundaries={areaActions.clearBoundaries}
+          ebirdApiKey={ebirdApiKey}
+          onShareAreaLinks={data.areas.length > 0 ? () => setIsAreaLinksOpen(true) : undefined}
+        />
+      </div>
+      {isAreaLinksOpen && (
+        <AreaLinksDialog
+          circleCode={circle.code}
+          hasLeaderPhone={areaLinks.hasLeaderPhone}
+          isPhoneLeftOut={areaLinks.isPhoneLeftOut}
+          onPhoneLeftOutChange={areaLinks.setIsPhoneLeftOut}
+          buildLinks={areaLinks.buildLinks}
+          onPrint={printAreaLinks}
+          onClose={() => setIsAreaLinksOpen(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -207,6 +244,11 @@ function AreaDetail({
       onCopyBcc={onCopyBcc}
       onShareLink={onShareLink}
       onCopyLink={onCopyLink}
+      onOpenAllAreas={() => {
+        onSelectTab('areas');
+        // The link sits below the QR code, so keeping the scroll position would land past the links card.
+        window.scrollTo(0, 0);
+      }}
       onToggleCounted={areaActions.toggleAreaCounted}
       onToggleResultsReceived={areaActions.toggleResultsReceived}
       onSaveCounterNote={areaActions.saveCounterNote}

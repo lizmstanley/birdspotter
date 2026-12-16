@@ -8,6 +8,7 @@ interface Props {
   linkData: AreaLinkData;
   onShareLink: (title: string, url: string) => void;
   onCopyLink: (url: string) => void;
+  onOpenAllAreas: () => void;
 }
 
 // The densest code on record as scanning well on a phone held a 429-byte link at QR version 16, which tops out
@@ -29,7 +30,7 @@ function effortShareSummary(linkData: AreaLinkData): string {
     : "No results email is set as one plain address, so CBC Scout opens the counter's share sheet.";
 }
 
-export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Props) {
+export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpenAllAreas }: Props) {
   const [isPhoneLeftOut, setIsPhoneLeftOut] = useState(false);
   const result = useMemo(() => {
     const made = makeAreaLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData);
@@ -77,6 +78,13 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Pro
         </p>
       )}
       <img className="share-area-qr" src={qrImageUrl} alt={`QR code for the ${title} link`} />
+      <p className="muted">
+        Every area&apos;s link can be printed or downloaded at once from{' '}
+        <button type="button" className="link-btn" onClick={onOpenAllAreas}>
+          All Areas
+        </button>
+        .
+      </p>
     </div>
   );
 }
