@@ -73,7 +73,7 @@ Rejected: a hold only on a found circle's count date. Counts and scouting trips 
 
 Rejected: a PGlite table. The data is a disposable copy of eBird's, not circle data, so it stays out of backups and migrations.
 
-Every place that shows eBird data credits eBird.org with a link, as the eBird API Terms of Use require: the lists, the map's credits (the places source's `attribution`), the web app's popups, and its KML export. Each app's About (the web app's Help) lists its sources from `dataCredits.ts`; the Christmas Bird Count credit sits in `audubonCircles.ts`, word for word as Audubon's CBC Data Terms of Use require, so only apps that show circle data list it.
+Every place that shows eBird data credits eBird.org with a link, as the eBird API Terms of Use require: the lists, the map's credits (the places source's `attribution`), the web app's popups, its KML export, and the website map's credits and popups. Each app's About (the web app's Help) lists its sources from `dataCredits.ts`; the Christmas Bird Count credit sits in `audubonCircles.ts`, word for word as Audubon's CBC Data Terms of Use require, so only apps that show circle data list it.
 
 ### Import rules
 

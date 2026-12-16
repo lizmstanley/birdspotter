@@ -15,6 +15,7 @@ import { useCircleLayer } from './map/useCircleLayer';
 import { useEbirdData } from './map/useEbirdData';
 import { useEbirdMarkers } from './map/useEbirdMarkers';
 import { useMapInstance } from './map/useMapInstance';
+import { WebsiteMapCard } from './map/WebsiteMapCard';
 import { usePlaceMarkers } from './map/usePlaceMarkers';
 
 export type { AreaBoundaryItem };
@@ -200,6 +201,14 @@ export function CircleMap({
 
         <div ref={containerRef} className="map-container" />
       </div>
+
+      <WebsiteMapCard
+        circleCode={activeCode}
+        circleName={activeName}
+        circle={{ lat: centerLat, lng: centerLng, radiusMiles }}
+        areas={outlines}
+        notCountedAreaCodes={notCountedAreaCodes}
+      />
 
       {notableSightingRows.length > 0 && (
         <SightingsTable circleCode={activeCode} rows={notableSightingRows} hasAreas={hasAreas} isNotable />
