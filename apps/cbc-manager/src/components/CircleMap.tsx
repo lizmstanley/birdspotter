@@ -58,6 +58,7 @@ export function CircleMap({
   const [showHotspots, setShowHotspots] = useState(true);
   const [showSightings, setShowSightings] = useState(true);
   const [showNotableSightings, setShowNotableSightings] = useState(true);
+  const [showInatSightings, setShowInatSightings] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
 
   const ebird = useEbirdData({ ebirdApiKey, setStatus });
@@ -130,9 +131,11 @@ export function CircleMap({
     hotspots: ebird.hotspots,
     sightings: ebird.sightings,
     notableSightings: ebird.notableSightings,
+    inatSightings: ebird.inatSightings,
     showHotspots,
     showSightings,
     showNotableSightings,
+    showInatSightings,
   });
 
   return (
@@ -190,6 +193,7 @@ export function CircleMap({
           hotspotCount={ebird.hotspots.length}
           sightingCount={ebird.sightings.length}
           notableSightingCount={ebird.notableSightings.length}
+          inatSightingCount={ebird.inatSightings.length}
           savedCircle={{
             areaCount: outlines.length,
             circle: { isShown: showCircleOverlay, toggle: () => setShowCircleOverlay((v) => !v) },
@@ -198,6 +202,7 @@ export function CircleMap({
           hotspots={{ isShown: showHotspots, toggle: () => setShowHotspots((v) => !v) }}
           sightings={{ isShown: showSightings, toggle: () => setShowSightings((v) => !v) }}
           notableSightings={{ isShown: showNotableSightings, toggle: () => setShowNotableSightings((v) => !v) }}
+          inatSightings={{ isShown: showInatSightings, toggle: () => setShowInatSightings((v) => !v) }}
         />
 
         {status && <p className="status-banner">{status}</p>}
@@ -237,6 +242,9 @@ export function CircleMap({
                   notableSightings: ebird.notableSightings,
                   fetchedAt: ebird.fetchedAt,
                 }
+          }
+          inat={
+            ebird.inatFetchedAt === null ? null : { sightings: ebird.inatSightings, fetchedAt: ebird.inatFetchedAt }
           }
         />
       </section>

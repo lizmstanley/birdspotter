@@ -1,7 +1,8 @@
 import { useEffect, type RefObject } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
-import { addHotspotMarker, addNotableSightingMarker, addSightingMarker } from './markers.ts';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
+import { addHotspotMarker, addInatSightingMarker, addNotableSightingMarker, addSightingMarker } from './markers.ts';
 
 interface EbirdMarkersOptions {
   readonly mapRef: RefObject<maplibregl.Map | null>;
@@ -9,9 +10,11 @@ interface EbirdMarkersOptions {
   readonly hotspots: readonly EbirdHotspot[];
   readonly sightings: readonly EbirdObservation[];
   readonly notableSightings: readonly EbirdObservation[];
+  readonly inatSightings: readonly InatSighting[];
   readonly showHotspots: boolean;
   readonly showSightings: boolean;
   readonly showNotableSightings: boolean;
+  readonly showInatSightings: boolean;
 }
 
 function useMarkers<T>(
@@ -35,11 +38,14 @@ export function useEbirdMarkers({
   hotspots,
   sightings,
   notableSightings,
+  inatSightings,
   showHotspots,
   showSightings,
   showNotableSightings,
+  showInatSightings,
 }: EbirdMarkersOptions) {
   useMarkers(mapRef, mapReady, hotspots, showHotspots, addHotspotMarker);
   useMarkers(mapRef, mapReady, sightings, showSightings, addSightingMarker);
   useMarkers(mapRef, mapReady, notableSightings, showNotableSightings, addNotableSightingMarker);
+  useMarkers(mapRef, mapReady, inatSightings, showInatSightings, addInatSightingMarker);
 }

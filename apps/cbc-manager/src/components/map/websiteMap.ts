@@ -6,6 +6,13 @@ import {
   type EbirdHotspot,
   type EbirdObservation,
 } from '@birdspotter/birding-core/ebird.ts';
+import { INATURALIST_CREDIT } from '@birdspotter/birding-core/dataCredits.ts';
+import {
+  INATURALIST_SITE_URL,
+  inatCreditText,
+  inatObservationUrl,
+  type InatSighting,
+} from '@birdspotter/birding-core/inaturalist.ts';
 import { computeGeometryCenter, type GeoJsonGeometry } from '../../services/kmlParser.ts';
 import { buildAreaFeatures } from './areaFeatures.ts';
 import { areaDisplayName, escapeHtml } from './mapText.ts';
@@ -24,6 +31,13 @@ export interface WebsiteMapEbird {
   readonly fetchedAt: number;
 }
 
+/** The iNaturalist sightings loaded on the manager's map, written into the website map as they are now. */
+export interface WebsiteMapInat {
+  readonly sightings: readonly InatSighting[];
+  /** When iNaturalist sent them, in epoch milliseconds */
+  readonly fetchedAt: number;
+}
+
 export interface WebsiteMapInput {
   readonly circleCode: string;
   readonly circleName: string;
@@ -33,6 +47,8 @@ export interface WebsiteMapInput {
   readonly notCountedAreaCodes: readonly string[];
   /** Null for an areas-only map */
   readonly ebird: WebsiteMapEbird | null;
+  /** Null when no iNaturalist sightings were loaded */
+  readonly inat: WebsiteMapInat | null;
 }
 
 interface Feature<P> {
@@ -76,6 +92,16 @@ export interface WebsiteMapLocation {
   readonly sightings: readonly WebsiteMapSighting[];
 }
 
+export interface WebsiteMapInatSighting {
+  readonly id: number;
+  readonly comName: string;
+  /** The day seen, as YYYY-MM-DD */
+  readonly date: string;
+  /** The observer and the license, as the sighting must be credited */
+  readonly credit: string;
+  readonly url: string;
+}
+
 export interface WebsiteMapEbirdLayers {
   readonly hotspots: FeatureCollection<WebsiteMapHotspot>;
   readonly locations: FeatureCollection<WebsiteMapLocation>;
@@ -85,12 +111,15 @@ export interface WebsiteMapEbirdLayers {
 export interface WebsiteMapConfig {
   readonly styleUrl: string;
   readonly ebirdSiteUrl: string;
+  readonly inatSiteUrl: string;
   readonly bounds: readonly [number, number, number, number];
   readonly circle: FeatureCollection<Record<string, never>>;
   readonly areas: FeatureCollection<AreaStyle>;
   readonly labels: FeatureCollection<{ readonly text: string }>;
   /** Null when no eBird point was loaded */
   readonly ebird: WebsiteMapEbirdLayers | null;
+  /** Null when no iNaturalist sighting the website map may show was loaded */
+  readonly inat: FeatureCollection<WebsiteMapInatSighting> | null;
 }
 
 /** @returns the file name the download saves, the same each time so a new copy replaces the old one on the site */
@@ -98,8 +127,7 @@ export function websiteMapFileName(circleCode: string): string {
   return `${circleCode.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}-website-map.html`;
 }
 
-/** @returns the note under the map, such as "eBird data as of Dec 16, 2026, 9:05 AM CST", in this computer's time zone */
-export function ebirdAsOfText(fetchedAt: number): string {
+function asOfText(source: string, fetchedAt: number): string {
   const when = new Date(fetchedAt).toLocaleString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -108,7 +136,25 @@ export function ebirdAsOfText(fetchedAt: number): string {
     minute: '2-digit',
     timeZoneName: 'short',
   });
-  return `eBird data as of ${when}`;
+  return `${source} data as of ${when}`;
+}
+
+/** @returns the note under the map, such as "eBird data as of Dec 16, 2026, 9:05 AM CST", in this computer's time zone */
+export function ebirdAsOfText(fetchedAt: number): string {
+  return asOfText('eBird', fetchedAt);
+}
+
+/** @returns the note under the map, such as "iNaturalist data as of Dec 16, 2026, 9:05 AM CST" */
+export function inatAsOfText(fetchedAt: number): string {
+  return asOfText('iNaturalist', fetchedAt);
+}
+
+/**
+ * An observation marked all rights reserved stays off the website map: its observer has not licensed it for reuse
+ * on another site.
+ */
+export function isLicensedForWebsite(sighting: Pick<InatSighting, 'licenseCode'>): boolean {
+  return sighting.licenseCode !== null;
 }
 
 function boundsOf(ring: readonly (readonly number[])[]): readonly [number, number, number, number] {
@@ -180,16 +226,31 @@ function ebirdLayers(ebird: WebsiteMapEbird | null): WebsiteMapEbirdLayers | nul
   return { hotspots, locations };
 }
 
+function inatFeatures(inat: WebsiteMapInat | null): FeatureCollection<WebsiteMapInatSighting> | null {
+  const features = (inat?.sightings ?? []).filter(isLicensedForWebsite).map((s) =>
+    pointFeature(s.lng, s.lat, {
+      id: s.id,
+      comName: s.comName,
+      date: s.obsDt.slice(0, 10),
+      credit: inatCreditText(s),
+      url: inatObservationUrl(s.id),
+    })
+  );
+  return features.length === 0 ? null : { type: 'FeatureCollection', features };
+}
+
 export function buildWebsiteMapConfig(input: WebsiteMapInput): WebsiteMapConfig {
   const outline = buildCirclePolygon(input.circle.lng, input.circle.lat, input.circle.radiusMiles);
   return {
     styleUrl: BASEMAP_STYLE_URL,
     ebirdSiteUrl: EBIRD_SITE_URL,
+    inatSiteUrl: INATURALIST_SITE_URL,
     bounds: boundsOf(outline.geometry.coordinates[0]),
     circle: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: outline.geometry }] },
     areas: areaFeatures(input),
     labels: labelFeatures(input),
     ebird: ebirdLayers(input.ebird),
+    inat: inatFeatures(input.inat),
   };
 }
 
@@ -198,18 +259,36 @@ function scriptJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
-function ebirdCreditHtml(creditId: string, fetchedAt: number): string {
-  const link = `<a href="${EBIRD_SITE_URL}" target="_blank" rel="noopener">eBird.org</a>`;
-  return `<p id="${creditId}">${escapeHtml(ebirdAsOfText(fetchedAt))}. Data from ${link}.</p>\n`;
+function linkHtml(url: string, text: string): string {
+  return `<a href="${url}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 }
 
-/** @returns one HTML document that draws the circle, its areas, and the eBird points loaded when it was made */
+function ebirdCreditHtml(fetchedAt: number): string {
+  return `${escapeHtml(ebirdAsOfText(fetchedAt))}. Data from ${linkHtml(EBIRD_SITE_URL, 'eBird.org')}.`;
+}
+
+function inatCreditHtml(fetchedAt: number): string {
+  const credit = INATURALIST_CREDIT.parts
+    .map((part) => (typeof part === 'string' ? escapeHtml(part) : linkHtml(part.url, part.text)))
+    .join('');
+  return `${escapeHtml(inatAsOfText(fetchedAt))}. ${credit}`;
+}
+
+function creditHtml(creditId: string, config: WebsiteMapConfig, input: WebsiteMapInput): string {
+  const lines = [
+    config.ebird && input.ebird ? ebirdCreditHtml(input.ebird.fetchedAt) : null,
+    config.inat && input.inat ? inatCreditHtml(input.inat.fetchedAt) : null,
+  ].filter((line) => line !== null);
+  return lines.length === 0 ? '' : `<p id="${creditId}">${lines.join(' ')}</p>\n`;
+}
+
+/** @returns one HTML document that draws the circle, its areas, and the eBird and iNaturalist points loaded when it was made */
 export function buildWebsiteMapHtml(input: WebsiteMapInput): string {
   const config = buildWebsiteMapConfig(input);
   const mapId = `cbc-map-${input.circleCode.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`;
   const creditId = `${mapId}-credit`;
   const title = `${input.circleCode} ${input.circleName} count circle`;
-  const credit = config.ebird && input.ebird ? ebirdCreditHtml(creditId, input.ebird.fetchedAt) : '';
+  const credit = creditHtml(creditId, config, input);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -242,8 +321,9 @@ import * as maplibregl from '${MAPLIBRE_CDN_URL}/maplibre-gl.mjs';
  */
 export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElement, config: WebsiteMapConfig): void {
   const doc = container.ownerDocument;
-  const COLORS = { hotspots: '#059669', sightings: '#d97706', notable: '#dc2626' };
-  const LAYERS = { hotspots: 'cbc-ebird-hotspots', sightings: 'cbc-ebird-sightings' };
+  const COLORS = { hotspots: '#059669', sightings: '#d97706', notable: '#dc2626', inat: '#7c3aed' };
+  const LAYERS = { hotspots: 'cbc-ebird-hotspots', sightings: 'cbc-ebird-sightings', inat: 'cbc-inat-sightings' };
+  const STROKE = { 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 };
 
   function element(tag: string, text?: string): HTMLElement {
     const node = doc.createElement(tag);
@@ -260,13 +340,25 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
   function ebirdUrl(path: string, id: string): string {
     return `${config.ebirdSiteUrl}/${path}/${encodeURIComponent(id)}`;
   }
-  function popupContent(title: HTMLElement, body: readonly HTMLElement[]): HTMLElement {
+  function popupContent(title: HTMLElement, body: readonly HTMLElement[], credit?: HTMLElement): HTMLElement {
     const content = element('div');
     content.className = 'cbc-map-popup';
-    const credit = element('p', 'Data from ');
-    credit.append(link(config.ebirdSiteUrl, 'eBird.org'));
-    content.append(title, ...body, credit);
+    const ebirdCredit = element('p', 'Data from ');
+    ebirdCredit.append(link(config.ebirdSiteUrl, 'eBird.org'));
+    content.append(title, ...body, credit ?? ebirdCredit);
     return content;
+  }
+  // Observations uploaded together often share one point, so the popup lists every one under the click.
+  function inatPopup(sightings: readonly WebsiteMapInatSighting[]): HTMLElement {
+    const list = element('ul');
+    for (const s of sightings) {
+      const item = element('li');
+      item.append(link(s.url, s.comName), element('span', `: ${s.date}, ${s.credit}`));
+      list.append(item);
+    }
+    const credit = element('p', 'Observations from ');
+    credit.append(link(config.inatSiteUrl, 'iNaturalist'));
+    return popupContent(element('strong', 'iNaturalist sightings'), [list], credit);
   }
   function hotspotTitle(h: WebsiteMapHotspot): HTMLElement {
     const title = element('strong');
@@ -293,18 +385,35 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
     return popupContent(hotspotTitle(hotspot), [...hotspotLines(hotspot), list]);
   }
 
+  // A layer's properties come back flat from MapLibre, so each popup reads its point's full properties by ID.
+  const hotspots = new Map((config.ebird?.hotspots.features ?? []).map((f) => [f.properties.locId, f.properties]));
+  const locations = new Map((config.ebird?.locations.features ?? []).map((f) => [f.properties.locId, f.properties]));
+  const inatSightings = new Map((config.inat?.features ?? []).map((f) => [f.properties.id, f.properties]));
+
+  function ebirdPopup(layerId: string, locId: unknown): HTMLElement | undefined {
+    if (typeof locId !== 'string') return undefined;
+    const location = layerId === LAYERS.sightings ? locations.get(locId) : undefined;
+    const hotspot = hotspots.get(locId);
+    return location ? sightingsPopup(location, hotspot) : hotspot && hotspotPopup(hotspot);
+  }
+  function popupFor(features: readonly MapLibre.MapGeoJSONFeature[]): HTMLElement | undefined {
+    const [top] = features;
+    if (!top) return undefined;
+    if (top.layer.id !== LAYERS.inat) return ebirdPopup(top.layer.id, top.properties.locId);
+    const ids = new Set(features.filter((f) => f.layer.id === LAYERS.inat).map((f) => Number(f.properties.id)));
+    const sightings = [...ids].flatMap((id) => inatSightings.get(id) ?? []);
+    return sightings.length === 0 ? undefined : inatPopup(sightings);
+  }
+
   function addEbirdLayers(map: MapLibre.Map, ebird: WebsiteMapEbirdLayers): void {
     const attribution = `<a href="${config.ebirdSiteUrl}" target="_blank" rel="noopener">eBird</a>`;
-    const hotspots = new Map(ebird.hotspots.features.map((f) => [f.properties.locId, f.properties]));
-    const locations = new Map(ebird.locations.features.map((f) => [f.properties.locId, f.properties]));
     map.addSource(LAYERS.hotspots, { type: 'geojson', attribution, data: ebird.hotspots as never });
     map.addSource(LAYERS.sightings, { type: 'geojson', attribution, data: ebird.locations as never });
-    const stroke = { 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 };
     map.addLayer({
       id: LAYERS.hotspots,
       type: 'circle',
       source: LAYERS.hotspots,
-      paint: { 'circle-color': COLORS.hotspots, 'circle-radius': 6, ...stroke },
+      paint: { 'circle-color': COLORS.hotspots, 'circle-radius': 6, ...STROKE },
     });
     map.addLayer({
       id: LAYERS.sightings,
@@ -314,20 +423,31 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
       paint: {
         'circle-color': ['case', ['get', 'isNotable'], COLORS.notable, COLORS.sightings],
         'circle-radius': ['case', ['get', 'isNotable'], 8, 6],
-        ...stroke,
+        ...STROKE,
       },
     });
+  }
+
+  function addInatLayer(map: MapLibre.Map, inat: NonNullable<WebsiteMapConfig['inat']>): void {
+    const attribution = `<a href="${config.inatSiteUrl}" target="_blank" rel="noopener">iNaturalist</a>`;
+    map.addSource(LAYERS.inat, { type: 'geojson', attribution, data: inat as never });
+    map.addLayer({
+      id: LAYERS.inat,
+      type: 'circle',
+      source: LAYERS.inat,
+      paint: { 'circle-color': COLORS.inat, 'circle-radius': 6, ...STROKE },
+    });
+  }
+
+  // One handler for every point layer, so a click where two overlap opens one popup, the topmost.
+  function addPopups(map: MapLibre.Map, layers: readonly string[]): void {
+    if (layers.length === 0) return;
     map.on('click', (event) => {
-      const feature = map.queryRenderedFeatures(event.point, { layers: [LAYERS.sightings, LAYERS.hotspots] })[0];
-      const locId: unknown = feature?.properties.locId;
-      if (typeof locId !== 'string') return;
-      const location = feature.layer.id === LAYERS.sightings ? locations.get(locId) : undefined;
-      const hotspot = hotspots.get(locId);
-      const content = location ? sightingsPopup(location, hotspot) : hotspot && hotspotPopup(hotspot);
+      const content = popupFor(map.queryRenderedFeatures(event.point, { layers: [...layers] }));
       if (!content) return;
       new maplibregl.Popup({ maxWidth: '20rem' }).setLngLat(event.lngLat).setDOMContent(content).addTo(map);
     });
-    for (const id of Object.values(LAYERS)) {
+    for (const id of layers) {
       map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
     }
@@ -381,5 +501,12 @@ export function runWebsiteMap(maplibregl: typeof MapLibre, container: HTMLElemen
   map.once('load', () => {
     addAreaLayers(map);
     if (config.ebird) addEbirdLayers(map, config.ebird);
+    if (config.inat) addInatLayer(map, config.inat);
+    // Topmost first: iNaturalist draws last, over the eBird points.
+    const pointLayers = [
+      ...(config.inat ? [LAYERS.inat] : []),
+      ...(config.ebird ? [LAYERS.sightings, LAYERS.hotspots] : []),
+    ];
+    addPopups(map, pointLayers);
   });
 }

@@ -568,6 +568,10 @@ tbody tr:hover {
   background: #dc2626;
 }
 
+.marker-inat {
+  background: #7c3aed;
+}
+
 .map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -743,6 +747,11 @@ tbody tr:hover {
 .tag-notable {
   background: var(--danger-bg);
   color: var(--danger-text);
+}
+
+.tag-inat {
+  background: #ede9fe;
+  color: #5b21b6;
 }
 
 /* ---------- Importer, Add Circle & Help ---------- */

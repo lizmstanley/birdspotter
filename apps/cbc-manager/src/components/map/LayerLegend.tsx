@@ -1,4 +1,5 @@
 import { EBIRD_SITE_URL } from '@birdspotter/birding-core/ebird.ts';
+import { INATURALIST_SITE_URL } from '@birdspotter/birding-core/inaturalist.ts';
 import { BINOCULARS_SVG, BIRD_SVG } from './mapIcons.ts';
 
 interface LayerToggle {
@@ -10,6 +11,7 @@ interface LayerLegendProps {
   readonly hotspotCount: number;
   readonly sightingCount: number;
   readonly notableSightingCount: number;
+  readonly inatSightingCount: number;
   /** The saved circle's own layers. Absent on a map that shows no saved circle. */
   readonly savedCircle?: {
     readonly areaCount: number;
@@ -19,6 +21,7 @@ interface LayerLegendProps {
   readonly hotspots: LayerToggle;
   readonly sightings: LayerToggle;
   readonly notableSightings: LayerToggle;
+  readonly inatSightings: LayerToggle;
 }
 
 function toggleClass({ isShown }: LayerToggle): string {
@@ -29,10 +32,12 @@ export function LayerLegend({
   hotspotCount,
   sightingCount,
   notableSightingCount,
+  inatSightingCount,
   savedCircle,
   hotspots,
   sightings,
   notableSightings,
+  inatSightings,
 }: LayerLegendProps) {
   return (
     <div className="map-legend" role="group" aria-label="Show or hide map layers">
@@ -88,10 +93,24 @@ export function LayerLegend({
         <span className="legend-icon marker-sighting" dangerouslySetInnerHTML={{ __html: BIRD_SVG }} />
         Recent Sighting ({sightingCount})
       </button>
+      <button
+        type="button"
+        className={toggleClass(inatSightings)}
+        aria-pressed={inatSightings.isShown}
+        title="Show or hide recent research-grade iNaturalist sightings, the latest of each species"
+        onClick={inatSightings.toggle}
+      >
+        <span className="legend-icon marker-inat" dangerouslySetInnerHTML={{ __html: BIRD_SVG }} />
+        iNaturalist Sighting ({inatSightingCount})
+      </button>
       <span className="legend-item">
         Data from
         <a href={EBIRD_SITE_URL} target="_blank" rel="noreferrer">
           eBird.org
+        </a>
+        and
+        <a href={INATURALIST_SITE_URL} target="_blank" rel="noreferrer">
+          iNaturalist
         </a>
       </span>
     </div>

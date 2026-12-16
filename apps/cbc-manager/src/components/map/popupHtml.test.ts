@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hotspotClickHtml, hotspotHoverHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
+import { hotspotClickHtml, hotspotHoverHtml, inatSightingHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
 import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/ebird.ts';
+import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
 
 const hotspot = {
   locId: 'L123',
@@ -58,4 +59,29 @@ test('a notable sighting popup carries its review mark instead of Recent Sightin
   assert.doesNotMatch(confirmed, /Recent Sighting/);
   assert.match(notableSightingHtml(sighting), /class="tooltip-tag tag-notable">Notable</);
   assert.match(sightingHtml(sighting), /class="tooltip-tag tag-sighting">Recent Sighting</);
+});
+
+const inatSighting: InatSighting = {
+  id: 77,
+  sciName: 'Strix varia',
+  comName: 'Barred <Owl>',
+  locName: 'Creek & Woods',
+  obsDt: '2026-12-14 06:10',
+  observer: 'owl<fan>',
+  licenseCode: 'cc-by-nc',
+  lat: 1,
+  lng: 2,
+};
+
+test('an iNaturalist popup escapes its text and carries the observer, license, observation link, and credit', () => {
+  const html = inatSightingHtml(inatSighting);
+  assert.match(html, /Barred &lt;Owl&gt;/);
+  assert.match(html, /Location: Creek &amp; Woods/);
+  assert.match(html, /by owl&lt;fan&gt;, CC BY-NC/);
+  assert.match(html, /href="https:\/\/www\.inaturalist\.org\/observations\/77"/);
+  assert.match(html, /Observation from <a href="https:\/\/www\.inaturalist\.org"/);
+});
+
+test('an iNaturalist popup with no place named leaves out the location line', () => {
+  assert.doesNotMatch(inatSightingHtml({ ...inatSighting, locName: '' }), /Location:/);
 });

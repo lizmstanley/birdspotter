@@ -5,6 +5,12 @@ import {
   type EbirdHotspot,
   type EbirdObservation,
 } from '@birdspotter/birding-core/ebird.ts';
+import {
+  INATURALIST_SITE_URL,
+  inatCreditText,
+  inatObservationUrl,
+  type InatSighting,
+} from '@birdspotter/birding-core/inaturalist.ts';
 import { escapeHtml } from './mapText.ts';
 
 const EBIRD_SOURCE_TEXT_HTML = '<div class="tooltip-source">Data from eBird.org</div>';
@@ -47,4 +53,17 @@ export function sightingHtml(s: EbirdObservation): string {
 
 export function notableSightingHtml(s: EbirdObservation): string {
   return observationHtml('tag-notable', notableReportLabel(s), s);
+}
+
+export function inatSightingHtml(s: InatSighting): string {
+  const location = s.locName === '' ? '' : `<div>Location: ${escapeHtml(s.locName)}</div>`;
+  return `<div class="map-tooltip">
+        <div class="tooltip-tag tag-inat">iNaturalist</div>
+        <strong>${escapeHtml(s.comName)}</strong> <em>(${escapeHtml(s.sciName)})</em>
+        ${location}
+        <div>Date: ${escapeHtml(s.obsDt)}</div>
+        <div>${escapeHtml(inatCreditText(s))}</div>
+        <div><a href="${inatObservationUrl(s.id)}" target="_blank" rel="noreferrer">View Observation &rarr;</a></div>
+        <div class="tooltip-source">Observation from <a href="${INATURALIST_SITE_URL}" target="_blank" rel="noreferrer">iNaturalist</a></div>
+      </div>`;
 }

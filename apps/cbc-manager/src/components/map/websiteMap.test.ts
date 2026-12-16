@@ -7,9 +7,11 @@ import {
   buildWebsiteMapConfig,
   buildWebsiteMapHtml,
   ebirdAsOfText,
+  inatAsOfText,
   runWebsiteMap,
   websiteMapFileName,
   type WebsiteMapEbird,
+  type WebsiteMapInat,
   type WebsiteMapInput,
 } from './websiteMap.ts';
 
@@ -37,6 +39,7 @@ const INPUT: WebsiteMapInput = {
   ],
   notCountedAreaCodes: ['2'],
   ebird: null,
+  inat: null,
 };
 
 const SIGHTING = {
@@ -63,6 +66,33 @@ const EBIRD: WebsiteMapEbird = {
 };
 
 const NO_EBIRD_POINTS: WebsiteMapEbird = { ...EBIRD, hotspots: [], sightings: [], notableSightings: [] };
+
+const INAT_SIGHTING = {
+  id: 501,
+  sciName: 'Haliaeetus leucocephalus',
+  comName: 'Bald <i>Eagle</i>',
+  locName: 'River bottoms',
+  obsDt: '2026-12-14 10:30',
+  observer: 'river_watcher',
+  licenseCode: 'cc-by-nc',
+  lat: 44.81,
+  lng: -93.21,
+};
+
+const INAT: WebsiteMapInat = {
+  sightings: [
+    INAT_SIGHTING,
+    { ...INAT_SIGHTING, id: 502, comName: 'Common Raven', observer: 'private_owl', licenseCode: null },
+    { ...INAT_SIGHTING, id: 503, comName: 'Barred Owl', observer: 'open_owl', licenseCode: 'cc0', obsDt: '2026-12-13' },
+  ],
+  fetchedAt: new Date(2026, 11, 16, 8, 40).getTime(),
+};
+
+const ALL_RIGHTS_RESERVED: WebsiteMapInat = { ...INAT, sightings: [INAT.sightings[1]] };
+
+const INAT_CREDIT_HTML =
+  'Observations from <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a>, ' +
+  'shared by their observers under the license each one shows.';
 
 describe('buildWebsiteMapHtml', () => {
   test('loads the MapLibre version the manager pins', () => {
@@ -102,6 +132,29 @@ describe('buildWebsiteMapHtml', () => {
       credit[1],
       `${ebirdAsOfText(EBIRD.fetchedAt)}. Data from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>.`
     );
+  });
+
+  test('credits iNaturalist under the map with the time its sightings were loaded', () => {
+    const html = buildWebsiteMapHtml({ ...INPUT, inat: INAT });
+    const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
+    assert.ok(credit, 'the page has the iNaturalist credit');
+    assert.equal(credit[1], `${inatAsOfText(INAT.fetchedAt)}. ${INAT_CREDIT_HTML}`);
+  });
+
+  test('credits eBird and iNaturalist in one line when both are on the map', () => {
+    const html = buildWebsiteMapHtml({ ...INPUT, ebird: EBIRD, inat: INAT });
+    const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
+    assert.ok(credit, 'the page has the credit');
+    assert.ok(credit[1].startsWith(`${ebirdAsOfText(EBIRD.fetchedAt)}. Data from `));
+    assert.ok(credit[1].endsWith(`. ${inatAsOfText(INAT.fetchedAt)}. ${INAT_CREDIT_HTML}`));
+  });
+
+  test('leaves the iNaturalist credit out with no sighting it may show', () => {
+    for (const inat of [null, ALL_RIGHTS_RESERVED]) {
+      const html = buildWebsiteMapHtml({ ...INPUT, inat });
+      assert.doesNotMatch(html, /<p id="cbc-map-mnbl-credit">/);
+      assert.doesNotMatch(html, /iNaturalist data as of/);
+    }
   });
 
   test('leaves the eBird credit out with no eBird points', () => {
@@ -178,6 +231,42 @@ describe('buildWebsiteMapConfig', () => {
   test('has no eBird layers with no eBird data or none loaded', () => {
     assert.equal(buildWebsiteMapConfig(INPUT).ebird, null);
     assert.equal(buildWebsiteMapConfig({ ...INPUT, ebird: NO_EBIRD_POINTS }).ebird, null);
+  });
+
+  test('writes each licensed iNaturalist sighting with its credit, leaving out all rights reserved', () => {
+    const inat = buildWebsiteMapConfig({ ...INPUT, inat: INAT }).inat;
+    assert.deepEqual(
+      inat?.features.map((f) => [f.geometry.coordinates, f.properties]),
+      [
+        [
+          [-93.21, 44.81],
+          {
+            id: 501,
+            comName: 'Bald <i>Eagle</i>',
+            date: '2026-12-14',
+            credit: 'by river_watcher, CC BY-NC',
+            url: 'https://www.inaturalist.org/observations/501',
+          },
+        ],
+        [
+          [-93.21, 44.81],
+          {
+            id: 503,
+            comName: 'Barred Owl',
+            date: '2026-12-13',
+            credit: 'by open_owl, CC0',
+            url: 'https://www.inaturalist.org/observations/503',
+          },
+        ],
+      ]
+    );
+    assert.doesNotMatch(buildWebsiteMapHtml({ ...INPUT, inat: INAT }), /private_owl|Common Raven/);
+  });
+
+  test('has no iNaturalist layer with none loaded or only all-rights-reserved ones', () => {
+    assert.equal(buildWebsiteMapConfig(INPUT).inat, null);
+    assert.equal(buildWebsiteMapConfig({ ...INPUT, inat: ALL_RIGHTS_RESERVED }).inat, null);
+    assert.equal(buildWebsiteMapConfig({ ...INPUT, inat: { ...INAT, sightings: [] } }).inat, null);
   });
 
   test('keeps hotspots alone when no sighting was loaded', () => {
@@ -285,16 +374,16 @@ afterEach(() => {
   FakePopup.opened = [];
 });
 
-function loadMap(ebird: WebsiteMapEbird | null): FakeMap {
-  runFromSource(FAKE_MAPLIBRE, CONTAINER, buildWebsiteMapConfig({ ...INPUT, ebird }));
+function loadMap(ebird: WebsiteMapEbird | null, inat: WebsiteMapInat | null = null): FakeMap {
+  runFromSource(FAKE_MAPLIBRE, CONTAINER, buildWebsiteMapConfig({ ...INPUT, ebird, inat }));
   const map = FakeMap.last;
   map.emit('style.load');
   map.emit('load');
   return map;
 }
 
-function clickOn(map: FakeMap, layer: string, locId: string): FakeElement {
-  map.rendered = [{ properties: { locId }, layer: { id: layer } }];
+function clickOn(map: FakeMap, layer: string, properties: Record<string, unknown>): FakeElement {
+  map.rendered = [{ properties, layer: { id: layer } }];
   map.emit('click', { point: [0, 0], lngLat: [0, 0] });
   const [popup] = FakePopup.opened;
   assert.ok(popup, 'a popup opens');
@@ -309,7 +398,48 @@ describe('runWebsiteMap', () => {
       const map = loadMap(ebird);
       assert.deepEqual(map.layers, AREA_LAYERS);
       assert.equal(map.sources.has('cbc-ebird-hotspots'), false);
+      assert.equal(map.handlers.some((h) => h.type === 'click'), false);
     }
+  });
+
+  test('adds the iNaturalist sightings from the page, credited to iNaturalist', (t) => {
+    const fetch = t.mock.method(globalThis, 'fetch');
+    const map = loadMap(EBIRD, INAT);
+    assert.equal(fetch.mock.callCount(), 0);
+    assert.deepEqual(map.layers, [...AREA_LAYERS, 'cbc-ebird-hotspots', 'cbc-ebird-sightings', 'cbc-inat-sightings']);
+    const inat = map.sources.get('cbc-inat-sightings');
+    assert.deepEqual(inat?.data.features.map((f) => f.properties.id), [501, 503]);
+    assert.match(inat?.attribution ?? '', /href="https:\/\/www\.inaturalist\.org"/);
+    assert.equal(map.handlers.filter((h) => h.type === 'click').length, 1);
+  });
+
+  test('opens an iNaturalist popup with the observer, license, observation link, and credit', () => {
+    // MapLibre hands back a rendered feature's properties flat, and the ID may come back as a string.
+    const popup = clickOn(loadMap(null, INAT), 'cbc-inat-sightings', { id: '501' });
+    const [observation, credit] = popup.find('a');
+    assert.equal(observation.attributes.get('href'), 'https://www.inaturalist.org/observations/501');
+    assert.equal(observation.textContent, 'Bald <i>Eagle</i>');
+    assert.deepEqual(popup.find('li').map((li) => li.allText), ['Bald <i>Eagle</i>: 2026-12-14, by river_watcher, CC BY-NC']);
+    assert.match(popup.allText, /Observations from iNaturalist$/);
+    assert.equal(credit.attributes.get('href'), 'https://www.inaturalist.org');
+    assert.doesNotMatch(popup.allText, /eBird/);
+  });
+
+  test('lists every iNaturalist sighting under the click in one popup', () => {
+    const map = loadMap(EBIRD, INAT);
+    map.rendered = [
+      { properties: { id: 501 }, layer: { id: 'cbc-inat-sightings' } },
+      { properties: { id: 503 }, layer: { id: 'cbc-inat-sightings' } },
+      { properties: { locId: 'L9' }, layer: { id: 'cbc-ebird-sightings' } },
+    ];
+    map.emit('click', { point: [0, 0], lngLat: [0, 0] });
+    assert.equal(FakePopup.opened.length, 1);
+    const links = FakePopup.opened[0].find('a').map((a) => a.attributes.get('href'));
+    assert.deepEqual(links, [
+      'https://www.inaturalist.org/observations/501',
+      'https://www.inaturalist.org/observations/503',
+      'https://www.inaturalist.org',
+    ]);
   });
 
   test('adds hotspots and sightings per location from the page, credited to eBird', (t) => {
@@ -330,7 +460,7 @@ describe('runWebsiteMap', () => {
   });
 
   test('opens a sightings popup with the names as text and an eBird credit', () => {
-    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', 'L9');
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', { locId: 'L9' });
     const items = popup.find('li');
     assert.deepEqual(items.map((li) => li.textContent), [
       'Notable: Snowy <b>Owl</b>: 2, 2026-11-22 ',
@@ -343,14 +473,14 @@ describe('runWebsiteMap', () => {
   });
 
   test('links the hotspot in the popup of sightings made there', () => {
-    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', 'L1');
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-sightings', { locId: 'L1' });
     assert.equal(popup.find('a')[0].attributes.get('href'), 'https://ebird.org/hotspot/L1');
     assert.match(popup.allText, /All-time species: 212/);
     assert.deepEqual(popup.find('li').map((li) => li.textContent), ['American Crow: 2, 2026-11-22 ']);
   });
 
   test('opens a hotspot popup linking the hotspot', () => {
-    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-hotspots', 'L1');
+    const popup = clickOn(loadMap(EBIRD), 'cbc-ebird-hotspots', { locId: 'L1' });
     assert.equal(popup.find('a')[0].attributes.get('href'), 'https://ebird.org/hotspot/L1');
     assert.match(popup.allText, /All-time species: 212/);
     assert.equal(popup.find('li').length, 0);
