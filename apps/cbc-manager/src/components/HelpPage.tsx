@@ -212,6 +212,14 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             can read the note.
           </li>
           <li>
+            <strong>Send every area:</strong> on <strong>All Areas</strong>, under{' '}
+            <strong>Area Links for CBC Scout</strong>, click <strong>Print Links</strong> for a sheet with each
+            area&apos;s name, QR code, and link, or <strong>Download CSV</strong> for one row per area. Each link is
+            the one <strong>Share Area</strong> makes. <strong>Leave out phone numbers</strong> starts ticked here,
+            since a printed sheet often gets posted or passed around. An area with no link, such as one with no saved
+            outline, is listed with the reason, and the rest still go out.
+          </li>
+          <li>
             <strong>Results email:</strong> click <strong>Edit Circle Info</strong> and set{' '}
             <strong>Results Email</strong> to the inbox where you want party effort. Area links and QR codes carry
             this address, so share an area again after you change it. Leave it empty and the links carry none. It

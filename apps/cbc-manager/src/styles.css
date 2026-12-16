@@ -1389,6 +1389,72 @@ code {
   image-rendering: pixelated;
 }
 
+.area-links-skipped {
+  margin: 12px 0 0;
+}
+
+.area-links-skipped p,
+.area-links-skipped ul {
+  margin: 0;
+}
+
+.area-links-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-links-entry {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  break-inside: avoid;
+}
+
+.card .area-links-entry h3 {
+  margin: 0 0 6px;
+}
+
+.area-links-qr {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.area-links-url {
+  margin: 6px 0 0;
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .shell:has(.area-links-sheet) > :not(main),
+  .area-links-sheet .area-links-no-print {
+    display: none;
+  }
+
+  body:has(.area-links-sheet) {
+    background: none;
+  }
+
+  .shell:has(.area-links-sheet) {
+    max-width: none;
+    padding: 0;
+  }
+
+  .area-links-sheet {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+}
+
 .party-form {
   margin: 14px 0;
   padding: 14px 0;

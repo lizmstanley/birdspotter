@@ -1,15 +1,7 @@
 import { useMemo, useState } from 'react';
-import {
-  AREA_NOTE_MAX_LENGTH,
-  AreaLinkTooLargeError,
-  AreaNoteTooLongError,
-  buildAreaLink,
-  type AreaLink,
-  type AreaLinkData,
-} from '../services/areaLink';
-import { describeError } from '../services/describeError';
+import type { AreaLinkData } from '../services/areaLink';
+import { makeAreaLink, withoutPhones } from '../services/areaLinks';
 import { qrCodeDataUrl } from '../services/qrCode';
-import { CBC_SCOUT_URL } from '../services/shareApp';
 
 interface Props {
   title: string;
@@ -21,26 +13,6 @@ interface Props {
 // The densest code on record as scanning well on a phone held a 429-byte link at QR version 16, which tops out
 // at 450 bytes at medium error correction. Raise this after a phone scan test of a denser code.
 const EASY_SCAN_MAX_BYTES = 450;
-
-type LinkResult = { status: 'ok'; link: AreaLink; qrImageUrl: string } | { status: 'error'; message: string };
-
-function makeLink(linkData: AreaLinkData): LinkResult {
-  try {
-    const link = buildAreaLink(CBC_SCOUT_URL, linkData);
-    return { status: 'ok', link, qrImageUrl: qrCodeDataUrl(link.url) };
-  } catch (err) {
-    if (err instanceof AreaLinkTooLargeError) {
-      return { status: 'error', message: 'This outline is too detailed to fit in a link, even simplified.' };
-    }
-    if (err instanceof AreaNoteTooLongError) {
-      return {
-        status: 'error',
-        message: `The note for counters is ${err.length} characters. Shorten it to ${AREA_NOTE_MAX_LENGTH} or fewer to share the area.`,
-      };
-    }
-    return { status: 'error', message: `Could not make the link: ${describeError(err)}` };
-  }
-}
 
 function leaderSummary(count: number, isPhoneLeftOut: boolean): string {
   if (count === 0) return 'No area leader is set, so the link has no contact.';
@@ -57,17 +29,12 @@ function effortShareSummary(linkData: AreaLinkData): string {
     : "No results email is set as one plain address, so CBC Scout opens the counter's share sheet.";
 }
 
-function withoutPhones(linkData: AreaLinkData): AreaLinkData {
-  const leaders = linkData.leaders.map(({ name, email }) => (email ? { name, email } : { name }));
-  return { ...linkData, leaders };
-}
-
 export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink }: Props) {
   const [isPhoneLeftOut, setIsPhoneLeftOut] = useState(false);
-  const result = useMemo(
-    () => makeLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData),
-    [linkData, isPhoneLeftOut]
-  );
+  const result = useMemo(() => {
+    const made = makeAreaLink(isPhoneLeftOut ? withoutPhones(linkData) : linkData);
+    return made.status === 'ok' ? { ...made, qrImageUrl: qrCodeDataUrl(made.link.url) } : made;
+  }, [linkData, isPhoneLeftOut]);
   const canShare = typeof navigator.share === 'function';
 
   if (result.status === 'error') {
