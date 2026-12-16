@@ -30,6 +30,8 @@ export interface ServerOptions {
   readonly timeouts?: SharedDatabaseTimeouts;
   /** PGlite's own files, for a build that carries them inside; omit to load them from node_modules. */
   readonly pgliteFiles?: PgliteFiles;
+  /** A data folder saved by PGlite's `dumpDataDir`, for an in-memory server to start from. Ignored with `dataDir`. */
+  readonly initialData?: Blob;
 }
 
 export interface RunningServer {
@@ -48,9 +50,13 @@ interface OpenDatabase {
   readonly close: () => Promise<void>;
 }
 
-async function openDatabase(dataDir: string | undefined, pgliteFiles: PgliteFiles | undefined): Promise<OpenDatabase> {
+async function openDatabase(
+  dataDir: string | undefined,
+  pgliteFiles: PgliteFiles | undefined,
+  initialData: Blob | undefined
+): Promise<OpenDatabase> {
   if (dataDir === undefined) {
-    const db = await openPglite(undefined, pgliteFiles);
+    const db = await openPglite(undefined, pgliteFiles, initialData);
     return { db, token: newToken(), close: () => db.close() };
   }
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
@@ -85,7 +91,7 @@ function listen(server: Server, port: number): Promise<number> {
 
 /** Opens the database and starts the HTTP API for the app and, unless `pgPort` is null, the socket for psql. */
 export async function startServer(options: ServerOptions): Promise<RunningServer> {
-  const { db, token, close: closeDatabase } = await openDatabase(options.dataDir, options.pgliteFiles);
+  const { db, token, close: closeDatabase } = await openDatabase(options.dataDir, options.pgliteFiles, options.initialData);
   const shared = new SharedDatabase(db, options.timeouts ?? DEFAULT_TIMEOUTS);
   const handler = createApiHandler({ db: shared, token, allowedOrigins: options.allowedOrigins ?? APP_ORIGINS });
   const http = createServer((req, res) => {
