@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { NewCirclePayload } from '../components/AddCirclePanel';
 import type { CircleInfoInput } from '../components/CircleInfoBar';
 import { fetchAudubonCircleDetails } from '@birdspotter/birding-core/audubonCirclePage.ts';
+import { circleAddedNotice } from '../services/audubonCircleAreas';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import { countDateInSeason } from '../services/countDay';
 import { describeError } from '../services/describeError';
@@ -51,13 +52,17 @@ export function useCircleActions(
         audubon_url: payload.audubon_url ?? null,
         setActive: true,
       });
+      let savedAreas = 0;
       if (payload.initialBoundaries && payload.initialBoundaries.length > 0) {
-        await db.upsertCircleBoundaries(code, payload.initialBoundaries);
+        ({ saved: savedAreas } = await db.upsertCircleBoundaries(code, payload.initialBoundaries));
       }
       isAdded = true;
       await reload();
       navigation.afterCreate();
-      flash(`Added ${code} (${payload.name}) to My Circles.`);
+      // After reload, which clears the page error.
+      const notice = circleAddedNotice(code, payload.name, savedAreas, payload.audubonAreas);
+      if (notice.isProblem) setError(notice.message);
+      else flash(notice.message);
     });
     return isAdded;
   }
