@@ -8,17 +8,20 @@ import { useLatest } from '@birdspotter/birding-core/useLatest.ts';
 interface MapInstanceOptions {
   readonly centerLat: number;
   readonly centerLng: number;
+  /** Given, called live as the draggable center pin moves. */
+  readonly onPinDrag?: (lat: number, lng: number) => void;
   /** Given, the center pin can be dragged and this gets its new spot. Absent, the pin stays put. */
   readonly onPinDragged?: (lat: number, lng: number) => void;
   readonly onMapNotice: (message: string) => void;
 }
 
 /** Builds the map once. Layers exist once `mapReady` is true. */
-export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice }: MapInstanceOptions) {
+export function useMapInstance({ centerLat, centerLng, onPinDrag, onPinDragged, onMapNotice }: MapInstanceOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const onPinDragRef = useLatest(onPinDrag);
   const onPinDraggedRef = useLatest(onPinDragged);
   const onMapNoticeRef = useLatest(onMapNotice);
   const isPinDraggable = onPinDragged !== undefined;
@@ -43,8 +46,13 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
     const centerMarker = new maplibregl.Marker({ draggable: isPinDraggable, color: '#dc2626' })
       .setLngLat([center.lng, center.lat])
       .addTo(map);
+    centerMarker.getElement().style.zIndex = '4';
     markerRef.current = centerMarker;
 
+    centerMarker.on('drag', () => {
+      const { lng, lat } = centerMarker.getLngLat().wrap();
+      onPinDragRef.current?.(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
+    });
     centerMarker.on('dragend', () => {
       const { lng, lat } = centerMarker.getLngLat().wrap();
       onPinDraggedRef.current?.(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
@@ -69,7 +77,7 @@ export function useMapInstance({ centerLat, centerLng, onPinDragged, onMapNotice
       map.remove();
       mapRef.current = null;
     };
-  }, [centerRef, onPinDraggedRef, onMapNoticeRef, isPinDraggable]);
+  }, [centerRef, onPinDragRef, onPinDraggedRef, onMapNoticeRef, isPinDraggable]);
 
   return { containerRef, mapRef, markerRef, mapReady };
 }

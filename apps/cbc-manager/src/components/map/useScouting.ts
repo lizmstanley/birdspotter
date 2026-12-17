@@ -13,17 +13,25 @@ function coordinatesName(lat: number, lng: number): string {
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
+export function movedScoutTarget(prev: ScoutTarget, lat: number, lng: number): ScoutTarget {
+  // A target named by its coordinates keeps naming where it is.
+  const isNamedByCoordinates = prev.name === coordinatesName(prev.lat, prev.lng);
+  return { ...prev, lat, lng, name: isNamedByCoordinates ? coordinatesName(lat, lng) : prev.name };
+}
+
 export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
   const [target, setTarget] = useState<ScoutTarget | null>(null);
+  const [fitKey, setFitKey] = useState(0);
   const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<CircleSearchResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const latestPreviewRef = useRef(0);
 
-  function scout(next: ScoutTarget, message: string) {
+  function scout(next: ScoutTarget, message: string, shouldFit: boolean) {
     latestPreviewRef.current += 1;
     setTarget(next);
+    if (shouldFit) setFitKey((k) => k + 1);
     setResults([]);
     setError(null);
     clearEbirdResults();
@@ -31,24 +39,24 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
   }
 
   function movePin(lat: number, lng: number) {
-    setTarget((prev) => {
-      if (!prev) return prev;
-      // A target named by its coordinates keeps naming where it is.
-      const isNamedByCoordinates = prev.name === coordinatesName(prev.lat, prev.lng);
-      return { ...prev, lat, lng, name: isNamedByCoordinates ? coordinatesName(lat, lng) : prev.name };
-    });
+    setTarget((prev) => (prev ? movedScoutTarget(prev, lat, lng) : prev));
   }
 
   function scoutPoint(lat: number, lng: number) {
     const name = coordinatesName(lat, lng);
-    scout({ code: 'SCOUT', name, lat, lng }, `Scouting 15-mile circle at ${name}. Drag the red pin or click "Load Hotspots & Sightings".`);
+    scout(
+      { code: 'SCOUT', name, lat, lng },
+      `Scouting 15-mile circle at ${name}. Drag the red pin or click "Load Hotspots & Sightings".`,
+      true
+    );
   }
 
   function scoutClickedPoint(lat: number, lng: number) {
     const name = coordinatesName(lat, lng);
     scout(
       { code: 'SCOUT', name, lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)), isClickedOnMap: true },
-      `Scouting 15-mile circle at ${name}. Click elsewhere or drag the red pin to move it, then click "Load Hotspots & Sightings".`
+      `Scouting 15-mile circle at ${name}. Click elsewhere or drag the red pin to move it, then click "Load Hotspots & Sightings".`,
+      false
     );
   }
 
@@ -100,8 +108,10 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
           lng: r.lng,
           countDate: circle?.countDate,
           audubonUrl: circle?.joinUrl,
+          audubonOrigin: circle ? { code: circle.code, lat: circle.lat, lng: circle.lng } : undefined,
         },
-        `Scouting ${r.code} — ${r.name}. Drag the red pin to test new circle placements, then click "Load Hotspots & Sightings".`
+        `Scouting ${r.code} — ${r.name}. Drag the red pin to test new circle placements, then click "Load Hotspots & Sightings".`,
+        true
       );
     } catch (err) {
       if (request === latestPreviewRef.current) setError(describeError(err));
@@ -127,7 +137,8 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
             lat: Number(pos.coords.latitude.toFixed(5)),
             lng: Number(pos.coords.longitude.toFixed(5)),
           },
-          'Scouting 15-mile circle at your current location. Drag the red pin or click "Load Hotspots & Sightings".'
+          'Scouting 15-mile circle at your current location. Drag the red pin or click "Load Hotspots & Sightings".',
+          true
         );
       },
       (err) => setError(`Location error: ${err.message}`)
@@ -136,6 +147,7 @@ export function useScouting({ setStatus, clearEbirdResults }: ScoutingOptions) {
 
   return {
     target,
+    fitKey,
     query,
     setQuery,
     isSearching,

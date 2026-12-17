@@ -3,6 +3,7 @@ import type { EbirdHotspot, EbirdObservation } from '@birdspotter/birding-core/e
 import type { InatSighting } from '@birdspotter/birding-core/inaturalist.ts';
 import { areaDisplayName } from './mapText.ts';
 import { BINOCULARS_SVG, BIRD_SVG } from './mapIcons.ts';
+import { nearbyCircleLabelText } from './nearbyAudubonCircles.ts';
 import { hotspotClickHtml, hotspotHoverHtml, inatSightingHtml, notableSightingHtml, sightingHtml } from './popupHtml.ts';
 
 const MARKER_LOOKS = {
@@ -98,4 +99,28 @@ export function addAreaLabelMarker(
     onClick();
   });
   return new maplibregl.Marker({ element: el }).setLngLat(center).addTo(map);
+}
+
+export interface NearbyCircleLabelHandle {
+  update(isOverlapping: boolean): void;
+  remove(): void;
+}
+
+export function addNearbyCircleLabelMarker(
+  map: maplibregl.Map,
+  circle: { readonly code: string; readonly name: string; readonly lat: number; readonly lng: number },
+  isOverlapping: boolean
+): NearbyCircleLabelHandle {
+  const el = document.createElement('div');
+  el.className = `nearby-circle-label${isOverlapping ? ' is-overlapping' : ''}`;
+  el.textContent = nearbyCircleLabelText(circle);
+  const marker = new maplibregl.Marker({ element: el }).setLngLat([circle.lng, circle.lat]).addTo(map);
+  return {
+    update(nextOverlapping) {
+      el.classList.toggle('is-overlapping', nextOverlapping);
+    },
+    remove() {
+      marker.remove();
+    },
+  };
 }

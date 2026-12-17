@@ -6,6 +6,12 @@ export interface AreaBoundaryItem {
   boundary_geojson: GeoJsonGeometry;
 }
 
+export interface CircleOrigin {
+  readonly code: string;
+  readonly lat: number;
+  readonly lng: number;
+}
+
 export interface ScoutTarget {
   code: string;
   name: string;
@@ -16,6 +22,8 @@ export interface ScoutTarget {
   isClickedOnMap?: boolean;
   countDate?: string;
   audubonUrl?: string;
+  /** Listed Audubon circle where scouting began, so initial self-overlap is suppressed until dragged away. */
+  audubonOrigin?: CircleOrigin;
 }
 
 export interface ScoutedCircleDraft {
