@@ -527,6 +527,11 @@ tbody tr:hover {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+/* Scope marker z-index stacking inside the canvas container so controls and popups stay on top. */
+.map-container .maplibregl-canvas-container {
+  isolation: isolate;
+}
+
 .map-icon-marker {
   width: 30px;
   height: 30px;
@@ -538,6 +543,7 @@ tbody tr:hover {
   border: 2px solid #ffffff;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
   cursor: pointer;
+  z-index: 2;
   transition: transform 0.12s ease;
 }
 
@@ -651,6 +657,35 @@ tbody tr:hover {
 
 .dot-area {
   background: #7c3aed;
+}
+
+.dot-nearby-circle {
+  background: #64748b;
+  border: 1px dashed #334155;
+}
+
+.dot-nearby-overlap {
+  background: #ea580c;
+}
+
+.nearby-circle-label {
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(71, 85, 105, 0.45);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 0;
+}
+
+.nearby-circle-label.is-overlapping {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #ea580c;
 }
 
 .area-label-pill {

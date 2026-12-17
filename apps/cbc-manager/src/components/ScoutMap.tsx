@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import { EbirdControls } from './map/EbirdControls';
@@ -7,15 +7,16 @@ import { downloadMapKml } from './map/kmlExport';
 import { LayerLegend } from './map/LayerLegend';
 import { ScoutPanel } from './map/ScoutPanel';
 import type { ScoutedCircleDraft } from './map/types';
-import { useCircleLayer } from './map/useCircleLayer';
+import { setCircleSourceData, useCircleLayer } from './map/useCircleLayer';
 import { useEbirdData } from './map/useEbirdData';
 import { useEbirdMarkers } from './map/useEbirdMarkers';
 import { useMapClick } from './map/useMapClick';
 import { useMapInstance } from './map/useMapInstance';
+import { useNearbyAudubonCircles } from './map/useNearbyAudubonCircles';
 import { useScouting } from './map/useScouting';
 
 export interface ScoutMapProps {
-  /** Where the map opens before anything is scouted. Nothing is drawn there. */
+  /** Where the map opens before a scouting circle is placed. */
   startLat: number;
   startLng: number;
   onSaveScoutedCircle?: (circle: ScoutedCircleDraft) => Promise<boolean>;
@@ -24,6 +25,7 @@ export interface ScoutMapProps {
 }
 
 export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey }: ScoutMapProps) {
+  const [showNearbyCircles, setShowNearbyCircles] = useState(true);
   const [showHotspots, setShowHotspots] = useState(true);
   const [showSightings, setShowSightings] = useState(true);
   const [showNotableSightings, setShowNotableSightings] = useState(true);
@@ -37,10 +39,16 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
   const sightingRows = ebird.sightings.map((s) => ({ ...s, area: null }));
   const notableSightingRows = ebird.notableSightings.map((s) => ({ ...s, area: null }));
 
+  const dragHandlersRef = useRef<{
+    onDrag: (lat: number, lng: number) => void;
+    onDragEnd: (lat: number, lng: number) => void;
+  }>({ onDrag: () => {}, onDragEnd: () => {} });
+
   const { containerRef, mapRef, markerRef, mapReady } = useMapInstance({
     centerLat: startLat,
     centerLng: startLng,
-    onPinDragged: scouting.movePin,
+    onPinDrag: (lat, lng) => dragHandlersRef.current.onDrag(lat, lng),
+    onPinDragged: (lat, lng) => dragHandlersRef.current.onDragEnd(lat, lng),
     onMapNotice: setStatus,
   });
 
@@ -52,6 +60,29 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
     lng: target?.lng ?? startLng,
     radiusMiles: CBC_CIRCLE_RADIUS_MILES,
     isCircleShown: target !== null,
+    fitKey: scouting.fitKey,
+  });
+
+  const nearbyCircles = useNearbyAudubonCircles({
+    mapRef,
+    mapReady,
+    target,
+    isShown: showNearbyCircles,
+    radiusMiles: CBC_CIRCLE_RADIUS_MILES,
+    onNotice: setStatus,
+  });
+
+  useLayoutEffect(() => {
+    dragHandlersRef.current = {
+      onDrag: (lat, lng) => {
+        if (mapRef.current) setCircleSourceData(mapRef.current, lat, lng, CBC_CIRCLE_RADIUS_MILES, true);
+        nearbyCircles.updateForDrag(lat, lng);
+      },
+      onDragEnd: (lat, lng) => {
+        nearbyCircles.clearDrag();
+        scouting.movePin(lat, lng);
+      },
+    };
   });
 
   useMapClick({ mapRef, mapReady, onClick: scouting.scoutClickedPoint });
@@ -135,6 +166,13 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
           sightingCount={ebird.sightings.length}
           notableSightingCount={ebird.notableSightings.length}
           inatSightingCount={ebird.inatSightings.length}
+          nearbyCircles={{
+            status: nearbyCircles.status,
+            count: nearbyCircles.count,
+            overlapCount: nearbyCircles.overlapCount,
+            hasTarget: target !== null,
+            toggle: { isShown: showNearbyCircles, toggle: () => setShowNearbyCircles((v) => !v) },
+          }}
           hotspots={{ isShown: showHotspots, toggle: () => setShowHotspots((v) => !v) }}
           sightings={{ isShown: showSightings, toggle: () => setShowSightings((v) => !v) }}
           notableSightings={{ isShown: showNotableSightings, toggle: () => setShowNotableSightings((v) => !v) }}

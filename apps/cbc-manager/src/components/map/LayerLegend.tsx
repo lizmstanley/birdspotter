@@ -18,10 +18,24 @@ interface LayerLegendProps {
     readonly circle: LayerToggle;
     readonly areas: LayerToggle;
   };
+  /** Nearby existing Audubon circles. Shown on the Circle Scout map. */
+  readonly nearbyCircles?: {
+    readonly status: 'loading' | 'ready' | 'error';
+    readonly count: number;
+    readonly overlapCount: number;
+    readonly hasTarget: boolean;
+    readonly toggle: LayerToggle;
+  };
   readonly hotspots: LayerToggle;
   readonly sightings: LayerToggle;
   readonly notableSightings: LayerToggle;
   readonly inatSightings: LayerToggle;
+}
+
+function nearbyCirclesLegendText(status: 'loading' | 'ready' | 'error', count: number): string {
+  if (status === 'loading') return 'Audubon Circles (...)';
+  if (status === 'error') return 'Audubon Circles (unavailable)';
+  return `Audubon Circles (${count})`;
 }
 
 function toggleClass({ isShown }: LayerToggle): string {
@@ -34,6 +48,7 @@ export function LayerLegend({
   notableSightingCount,
   inatSightingCount,
   savedCircle,
+  nearbyCircles,
   hotspots,
   sightings,
   notableSightings,
@@ -61,6 +76,28 @@ export function LayerLegend({
           >
             <span className="legend-dot dot-area" /> Imported Areas ({savedCircle.areaCount})
           </button>
+        </>
+      )}
+      {nearbyCircles && (
+        <>
+          <button
+            type="button"
+            className={toggleClass(nearbyCircles.toggle)}
+            aria-pressed={nearbyCircles.toggle.isShown}
+            title="Show or hide nearby existing Audubon CBC circles"
+            onClick={nearbyCircles.toggle.toggle}
+          >
+            <span className="legend-dot dot-nearby-circle" />{' '}
+            {nearbyCirclesLegendText(nearbyCircles.status, nearbyCircles.count)}
+          </button>
+          {nearbyCircles.hasTarget && nearbyCircles.toggle.isShown && nearbyCircles.status === 'ready' && (
+            <span
+              className="legend-item"
+              title="Existing Audubon circles whose center is under 15 miles from the scouting center"
+            >
+              <span className="legend-dot dot-nearby-overlap" /> Overlaps ({nearbyCircles.overlapCount})
+            </span>
+          )}
         </>
       )}
       <button
