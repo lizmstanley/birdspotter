@@ -161,8 +161,9 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <strong>Copy HTML</strong> or{' '}
             <strong>Download HTML</strong> makes a live map of your circle and its areas, with their labels, for your
             count&apos;s website. Paste the HTML into an HTML or embed block, or upload the file and show it in an
-            iframe. It needs no key or account, and no server of yours. The areas are written into it, so after you
-            change them, make it again. To show eBird hotspots and recent and notable sightings too, load eBird data on
+            iframe. It needs no key or account, and no server of yours. Under the map, it says it was made with CBC
+            Circle Manager, with a link to the app. The areas are written into it, so after you change them, make it
+            again. To show eBird hotspots and recent and notable sightings too, load eBird data on
             the map first. The map includes what is loaded, with the time it came from eBird and a link to eBird.org.
             It includes the iNaturalist sightings loaded too, each with its observer and license, with the time they
             came from iNaturalist and a link to iNaturalist. It leaves out an iNaturalist sighting marked all rights

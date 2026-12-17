@@ -13,6 +13,7 @@ import {
   inatObservationUrl,
   type InatSighting,
 } from '@birdspotter/birding-core/inaturalist.ts';
+import { CIRCLE_MANAGER_URL } from '../../services/shareApp.ts';
 import { computeGeometryCenter, type GeoJsonGeometry } from '../../services/kmlParser.ts';
 import { buildAreaFeatures } from './areaFeatures.ts';
 import { areaDisplayName, escapeHtml } from './mapText.ts';
@@ -276,10 +277,11 @@ function inatCreditHtml(fetchedAt: number): string {
 
 function creditHtml(creditId: string, config: WebsiteMapConfig, input: WebsiteMapInput): string {
   const lines = [
+    `Map made with ${linkHtml(CIRCLE_MANAGER_URL, 'CBC Circle Manager')}.`,
     config.ebird && input.ebird ? ebirdCreditHtml(input.ebird.fetchedAt) : null,
     config.inat && input.inat ? inatCreditHtml(input.inat.fetchedAt) : null,
   ].filter((line) => line !== null);
-  return lines.length === 0 ? '' : `<p id="${creditId}">${lines.join(' ')}</p>\n`;
+  return `<p id="${creditId}">${lines.join(' ')}</p>\n`;
 }
 
 /** @returns one HTML document that draws the circle, its areas, and the eBird and iNaturalist points loaded when it was made */
