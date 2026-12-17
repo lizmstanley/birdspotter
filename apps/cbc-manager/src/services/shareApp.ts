@@ -3,7 +3,7 @@ import { describeError } from './describeError.ts';
 
 // Shared links always point at the hosted copy, even from a copy running on someone's own computer.
 const HOSTED_SITE_URL = 'https://lizstanley.com/birdspotter/';
-const CIRCLE_MANAGER_URL = `${HOSTED_SITE_URL}cbc/manager/`;
+export const CIRCLE_MANAGER_URL = `${HOSTED_SITE_URL}cbc/manager/`;
 export const CBC_SCOUT_URL = `${HOSTED_SITE_URL}cbc/scout/`;
 export const BIRDSPOTTER_URL = `${HOSTED_SITE_URL}app/`;
 

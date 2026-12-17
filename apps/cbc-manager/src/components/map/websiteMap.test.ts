@@ -15,6 +15,9 @@ import {
   type WebsiteMapInput,
 } from './websiteMap.ts';
 
+const APP_CREDIT_HTML =
+  'Map made with <a href="https://lizstanley.com/birdspotter/cbc/manager/" target="_blank" rel="noopener">CBC Circle Manager</a>.';
+
 const SQUARE = {
   type: 'Polygon' as const,
   coordinates: [
@@ -130,7 +133,7 @@ describe('buildWebsiteMapHtml', () => {
     assert.ok(credit, 'the page has the eBird credit');
     assert.equal(
       credit[1],
-      `${ebirdAsOfText(EBIRD.fetchedAt)}. Data from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>.`
+      `${APP_CREDIT_HTML} ${ebirdAsOfText(EBIRD.fetchedAt)}. Data from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>.`
     );
   });
 
@@ -138,21 +141,20 @@ describe('buildWebsiteMapHtml', () => {
     const html = buildWebsiteMapHtml({ ...INPUT, inat: INAT });
     const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
     assert.ok(credit, 'the page has the iNaturalist credit');
-    assert.equal(credit[1], `${inatAsOfText(INAT.fetchedAt)}. ${INAT_CREDIT_HTML}`);
+    assert.equal(credit[1], `${APP_CREDIT_HTML} ${inatAsOfText(INAT.fetchedAt)}. ${INAT_CREDIT_HTML}`);
   });
 
   test('credits eBird and iNaturalist in one line when both are on the map', () => {
     const html = buildWebsiteMapHtml({ ...INPUT, ebird: EBIRD, inat: INAT });
     const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
     assert.ok(credit, 'the page has the credit');
-    assert.ok(credit[1].startsWith(`${ebirdAsOfText(EBIRD.fetchedAt)}. Data from `));
+    assert.ok(credit[1].startsWith(`${APP_CREDIT_HTML} ${ebirdAsOfText(EBIRD.fetchedAt)}. Data from `));
     assert.ok(credit[1].endsWith(`. ${inatAsOfText(INAT.fetchedAt)}. ${INAT_CREDIT_HTML}`));
   });
 
   test('leaves the iNaturalist credit out with no sighting it may show', () => {
     for (const inat of [null, ALL_RIGHTS_RESERVED]) {
       const html = buildWebsiteMapHtml({ ...INPUT, inat });
-      assert.doesNotMatch(html, /<p id="cbc-map-mnbl-credit">/);
       assert.doesNotMatch(html, /iNaturalist data as of/);
     }
   });
@@ -160,9 +162,15 @@ describe('buildWebsiteMapHtml', () => {
   test('leaves the eBird credit out with no eBird points', () => {
     for (const ebird of [null, NO_EBIRD_POINTS]) {
       const html = buildWebsiteMapHtml({ ...INPUT, ebird });
-      assert.doesNotMatch(html, /<p id="cbc-map-mnbl-credit">/);
       assert.doesNotMatch(html, /eBird data as of/);
     }
+  });
+
+  test('credits CBC Circle Manager with a link to the app when no data is on the map', () => {
+    const html = buildWebsiteMapHtml({ ...INPUT, ebird: null, inat: null });
+    const credit = /<p id="cbc-map-mnbl-credit">(.*)<\/p>/.exec(html);
+    assert.ok(credit, 'the page has the app credit');
+    assert.equal(credit[1], APP_CREDIT_HTML);
   });
 });
 
