@@ -140,13 +140,30 @@ export function AreaLinksPanel({
         </label>
       )}
       <div className="row-actions">
-        <button type="button" className="btn-primary" disabled={progress !== null} onClick={onShowQrCodes}>
+        <button
+          type="button"
+          className="btn-primary"
+          title="Show each area's name and QR code on your screen, one at a time, for counters to scan"
+          disabled={progress !== null}
+          onClick={onShowQrCodes}
+        >
           Show QR codes
         </button>
-        <button type="button" disabled={progress !== null} onClick={() => void exportCsv()}>
+        <button
+          type="button"
+          title="Save a CSV file with one row per area and its CBC Scout link"
+          disabled={progress !== null}
+          onClick={() => void exportCsv()}
+        >
           Download CSV
         </button>
-        <button type="button" className="icon-text-btn" disabled={progress !== null} onClick={() => void copyLinks()}>
+        <button
+          type="button"
+          className="icon-text-btn"
+          title="Copy each area's name and CBC Scout link, one per line, to paste into an email"
+          disabled={progress !== null}
+          onClick={() => void copyLinks()}
+        >
           <CopyIcon />
           Copy Links
         </button>

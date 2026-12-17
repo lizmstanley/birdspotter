@@ -517,16 +517,6 @@ tbody tr:hover {
   min-width: 210px;
 }
 
-/* Wraps a control that needs an eBird key, so its tooltip shows while the control is disabled. */
-.needs-key {
-  display: inline-flex;
-  cursor: not-allowed;
-}
-
-.needs-key > :disabled {
-  pointer-events: none;
-}
-
 .map-container {
   width: 100%;
   /* Tall enough to show the whole circle at a useful size; the map zooms to fit the circle. */

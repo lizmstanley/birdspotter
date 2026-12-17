@@ -76,7 +76,7 @@ export function ShareAreaPanel({ title, linkData, onShareLink, onCopyLink, onOpe
         <MadeLink title={title} result={result} canShare={canShare} onShareLink={onShareLink} onCopyLink={onCopyLink} />
       )}
       <p className="muted">
-        Every area&apos;s link can be printed or downloaded at once from{' '}
+        Every area&apos;s link can be shown as a QR code, downloaded, or copied at once from{' '}
         <button type="button" className="link-btn" onClick={onOpenAllAreas}>
           All Areas
         </button>
@@ -100,11 +100,21 @@ function MadeLink({ title, result, canShare, onShareLink, onCopyLink }: MadeLink
     <>
       <div className="row-actions">
         {canShare && (
-          <button type="button" className="btn-primary" onClick={() => onShareLink(title, link.url)}>
+          <button
+            type="button"
+            className="btn-primary"
+            title="Send this area's CBC Scout link with your computer's share menu"
+            onClick={() => onShareLink(title, link.url)}
+          >
             Share Link
           </button>
         )}
-        <button type="button" className={canShare ? undefined : 'btn-primary'} onClick={() => onCopyLink(link.url)}>
+        <button
+          type="button"
+          className={canShare ? undefined : 'btn-primary'}
+          title="Copy this area's CBC Scout link to paste into an email or message"
+          onClick={() => onCopyLink(link.url)}
+        >
           Copy Link
         </button>
       </div>
@@ -119,7 +129,7 @@ function MadeLink({ title, result, canShare, onShareLink, onCopyLink }: MadeLink
           The outline was simplified to fit: {link.pointsKept} of {link.pointsIn} points kept.
         </p>
       )}
-      <p className="muted">Or print this QR code, or show it on screen, for counters in person.</p>
+      <p className="muted">Or show this QR code on your screen for counters in person to scan.</p>
       {link.bytes > EASY_SCAN_MAX_BYTES && (
         <p className="muted">
           This QR code is dense and may be hard for some phones to scan. Share Link or Copy Link sends the same area.

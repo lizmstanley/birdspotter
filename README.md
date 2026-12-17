@@ -30,7 +30,8 @@ Hover over a recent sighting to see the species, count, place, and date, with a 
 
 ## Before you start
 
-- **It's bring your own key (BYOK).** The map's eBird hotspots and recent sightings need your own eBird API key. Everything else works without one, including scouting a new location. See [Set up your eBird key](#set-up-your-ebird-key).
+- **Quick start.** The **Help & API Keys** tab opens with five steps for a new compiler: add your circle, add notes for counters, send counters their links, show QR codes in person, and put a map on your website. Hover over a sharing button to see what it does.
+- **It's bring your own key (BYOK).** The map's eBird hotspots and recent eBird sightings need your own eBird API key. Everything else works without one, including iNaturalist sightings on the map and scouting a new location. See [Set up your eBird key](#set-up-your-ebird-key).
 - **It doesn't draw areas.** The app shows the 15-mile circle, but it can't draw your count areas (sectors) on it. If your count entered its area outlines on its Audubon circle page, adding the circle from Audubon's circle list brings them in by name. Otherwise make them somewhere else and import them as a KML, KMZ, or GeoJSON file. Google My Maps works: draw each area as a shape, name it with its area code (for example `12 - Richfield`), and export the map to KML.
 - **Areas only on paper?** If your area maps are scans or photos, with each boundary drawn on a street map and its roads written in the margin, a coding agent such as Claude Code or Codex can turn them into an import file. Clone this repo, put the images in an `area-maps/` folder at its root (git ignores it), and ask the agent to use the [`circle-maps-from-images`](.agents/skills/circle-maps-from-images/SKILL.md) skill. It builds each outline from OpenStreetMap roads and rivers, checks that the areas cover the 15-mile circle without overlaps, and asks you to confirm each area.
 
@@ -61,7 +62,7 @@ In the web app, you set the key once, on the **Help & API Keys** tab. It isn't o
 3. Back in the app, click **Paste key**, or paste the key into the box and click **Save key**. The app checks the key with eBird before saving it. A key eBird turns down stays in the box with a message. If eBird can't answer, the app saves the key and says it could not check it yet.
 4. Go to **Map**, pick how many days back you want, and click **Load Hotspots & Sightings**.
 
-Until a key is saved, **Load Hotspots & Sightings** and the days dropdown are grayed out. Hover over them and they tell you where to add the key. The key is saved only in this browser's `localStorage` and is sent only to eBird. To forget it, click **Remove Key** on the same tab. The hosted copy and a copy you run yourself each need the key saved once, because each address has its own browser storage.
+With no key saved, **Load Hotspots & Sightings** loads iNaturalist sightings only and says that a key adds hotspots and eBird sightings. Hover over the button to see what it loads. The key is saved only in this browser's `localStorage` and is sent only to eBird. To forget it, click **Remove Key** on the same tab. The hosted copy and a copy you run yourself each need the key saved once, because each address has its own browser storage.
 
 The web app saves each eBird result in this browser: hotspots for the rest of the day, sightings for up to 6 hours. Asking again for the same circle center and day range shows the saved copy instead of calling eBird. A new day, sightings older than 6 hours, a moved pin, or a different day range fetches fresh data.
 
@@ -92,7 +93,7 @@ The web app, CBC Scout, and Birdspotter share one saved key, but only in the sam
 
 ### Send counters their area
 
-In the web app, open an area and click **Share Area**. It makes a link and a QR code. Send the link with **Share Link** or **Copy Link**, or print the QR code or show it on screen for counters in person. To post a link or code in public, such as on your count's web page, tick **Leave out phone numbers**: the link then carries the leaders' names and emails only.
+In the web app, open an area and click **Share Area**. It makes a link and a QR code. Send the link with **Share Link** or **Copy Link**, or show the QR code on your screen for counters in person. To post a link or code in public, such as on your count's web page, tick **Leave out phone numbers**: the link then carries the leaders' names and emails only.
 
 To send every area at once, open **All Areas** and use **Area Links for CBC Scout**. **Show QR codes** shows one area's name and QR code at a time, large enough for a counter to scan from your screen, with **Previous** and **Next** to move between areas. **Download CSV** saves a file with each area's code, name, and link. Each link is the one **Share Area** makes. **Leave out phone numbers** applies to every area and starts ticked, since links often get posted or passed around. An area with no link, such as one with no saved outline or a note over 300 characters, is listed with the reason, and the rest still go out.
 

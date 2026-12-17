@@ -66,7 +66,7 @@ export function ScoutPanel({ scouting, onSaveScoutedCircle }: ScoutPanelProps) {
           type="button"
           className="btn-primary"
           disabled={isSearching}
-          title="Look at any circle, town, or latitude and longitude on the map without adding it to My Circles. Loading its hotspots and sightings needs an eBird key."
+          title="Look at any circle, town, or latitude and longitude on the map without adding it to My Circles. Its eBird hotspots and sightings need an eBird key; iNaturalist sightings load without one."
           onClick={() => void scouting.search()}
         >
           {isSearching ? 'Searching...' : 'Scout Location'}
