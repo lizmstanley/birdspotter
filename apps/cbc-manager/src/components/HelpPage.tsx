@@ -40,14 +40,52 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
   return (
     <div className="stack">
       <div className="card">
+        <h2>Quick Start for Compilers</h2>
+        <ol className="help-list">
+          <li>
+            <strong>Add your circle:</strong> click <strong>+ Add Circle</strong> in the top bar, search by circle code
+            or name, and click <strong>Add &amp; Select</strong>. A circle from Audubon&apos;s list brings in the
+            sectors its count entered on its Audubon circle page as areas. To add or replace outlines, click{' '}
+            <strong>Import KML / KMZ / GeoJSON</strong> on the <strong>Map</strong> tab.
+          </li>
+          <li>
+            <strong>Add notes for counters:</strong> on the <strong>All Areas</strong> tab, click an area, type in{' '}
+            <strong>Note for counters</strong>, and click <strong>Save Note</strong>. The note goes in the area&apos;s
+            link, so anyone with the link can read it.
+          </li>
+          <li>
+            <strong>Send counters their links:</strong> for one area, click <strong>Share Area</strong> on its page,
+            then <strong>Share Link</strong> or <strong>Copy Link</strong>. For every area, use{' '}
+            <strong>Area Links for CBC Scout</strong> at the top of the <strong>All Areas</strong> tab:{' '}
+            <strong>Copy Links</strong> to paste into an email, or <strong>Download CSV</strong>. Each link opens the
+            area in CBC Scout on the counter&apos;s phone.
+          </li>
+          <li>
+            <strong>Show QR codes in person:</strong> in <strong>Area Links for CBC Scout</strong>, click{' '}
+            <strong>Show QR codes</strong>. Each area&apos;s name and QR code show large on your screen, one at a time, for counters to scan; use{' '}
+            <strong>Previous</strong> and <strong>Next</strong> to move between areas.
+          </li>
+          <li>
+            <strong>Put a map on your website:</strong> on the <strong>Map</strong> tab, under{' '}
+            <strong>Share map</strong>, click <strong>Copy HTML</strong> and paste it into an HTML or embed block, or{' '}
+            <strong>Download HTML</strong> and upload the file.
+          </li>
+        </ol>
+        <p className="muted">
+          Hotspots and eBird sightings on the map need your own free eBird key (section 1). iNaturalist sightings
+          load without one: click <strong>Load Hotspots &amp; Sightings</strong> on the <strong>Map</strong> tab.
+        </p>
+      </div>
+
+      <div className="card">
         <h2>API Keys &amp; Setup Guide</h2>
         <p className="muted">
           CBC Circle Manager runs on your computer with no central server. Only{' '}
-          <strong>one free API key</strong> (eBird) is needed to load live hotspots and recent
-          sightings.
+          <strong>one free API key</strong> (eBird) is needed to load live hotspots and recent eBird
+          sightings. iNaturalist sightings need no key.
         </p>
 
-        <h3>1. eBird API Key (Required for Hotspots &amp; Recent Sightings)</h3>
+        <h3>1. eBird API Key (Required for Hotspots &amp; eBird Sightings)</h3>
         {/* A new key remounts the form, so Remove Key also clears the box. */}
         <EbirdKeyForm key={ebirdApiKey} appName="CBC Circle Manager" device="computer" savedKey={ebirdApiKey} onSave={onSaveEbirdKey} />
         <div className="ebird-bar">
@@ -73,7 +111,8 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             <a href="https://www.inaturalist.org" target="_blank" rel="noreferrer">
               iNaturalist
             </a>
-            , shared by their observers under the license each one shows.
+            , shared by their observers under the license each one shows. With no eBird key saved, it loads the
+            iNaturalist sightings alone and says that a key adds hotspots and eBird sightings.
           </li>
           <li>
             Your key is saved only in your browser&apos;s <code>localStorage</code> and sent
@@ -223,15 +262,15 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
           </li>
           <li>
             <strong>eBird key:</strong> the area, map, notes, and count work without one. Sightings and
-            hotspots need it: the <strong>Sightings</strong> and <strong>Hotspots</strong> tabs show{' '}
-            <strong>Add eBird key</strong> until one is saved. Get one as in section 1, paste it, and tap{' '}
+            hotspots need it, unless the counter&apos;s circle has shared eBird lists: without either, the{' '}
+            <strong>Sightings</strong> and <strong>Hotspots</strong> tabs show <strong>Add eBird key</strong>. Get one as in section 1, paste it, and tap{' '}
             <strong>Save key</strong>. To change it later, open the menu and tap <strong>eBird key</strong>. The web app, CBC Scout, and Birdspotter share one saved
             key, but only in the same browser on the same device, so a counter&apos;s phone needs it entered
             once.
           </li>
           <li>
             <strong>Send an area:</strong> open an area and click <strong>Share Area</strong>. Send the
-            link, or print or show its QR code. The counter opens the link, or opens{' '}
+            link, or show its QR code on your screen. The counter opens the link, or opens{' '}
             <strong>Your areas</strong> from the menu and taps <strong>Paste link</strong> or{' '}
             <strong>Scan QR code</strong>. CBC Scout keeps every area it loads, one active at a time.
             The link carries the area leader&apos;s contact and the <strong>Note for counters</strong> you save

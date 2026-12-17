@@ -21,6 +21,8 @@ interface Props {
   ebird: WebsiteMapInput['ebird'];
   /** The iNaturalist sightings loaded on the map, or null with none loaded */
   inat: WebsiteMapInput['inat'];
+  /** Whether an eBird key is saved, so loading the map can add eBird data */
+  hasKey: boolean;
 }
 
 function downloadHtml(fileName: string, html: string) {
@@ -32,7 +34,10 @@ function downloadHtml(fileName: string, html: string) {
   URL.revokeObjectURL(url);
 }
 
-function ebirdNote(ebird: WebsiteMapInput['ebird']): string {
+function ebirdNote(ebird: WebsiteMapInput['ebird'], hasKey: boolean): string {
+  if (!hasKey) {
+    return 'To include eBird hotspots and sightings, add your free eBird key on the Help & API Keys tab, then click Load Hotspots & Sightings on the map above again.';
+  }
   const hasPoints = ebird !== null && ebird.hotspots.length + ebird.sightings.length + ebird.notableSightings.length > 0;
   if (!hasPoints) return 'To include eBird hotspots and sightings, load eBird data on the map above first.';
   const { hotspots, sightings, notableSightings, fetchedAt } = ebird;
@@ -64,7 +69,7 @@ function inatNote(inat: WebsiteMapInput['inat']): string | null {
   );
 }
 
-export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes, ebird, inat }: Props) {
+export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCountedAreaCodes, ebird, inat, hasKey }: Props) {
   const inatText = inatNote(inat);
   const [status, setStatus] = useState<string | null>(null);
   const areaCount = areas.filter((a) => !isOuterCircleBoundary(a.code, a.label)).length;
@@ -103,13 +108,22 @@ export function WebsiteMapCard({ circleCode, circleName, circle, areas, notCount
         in your site builder, or download the file, upload it to your site, and show it in an iframe. The areas are
         written into the map, so after you change them, make it again.
       </p>
-      <p className="muted">{ebirdNote(ebird)}</p>
+      <p className="muted">{ebirdNote(ebird, hasKey)}</p>
       {inatText && <p className="muted">{inatText}</p>}
       <div className="row-actions">
-        <button type="button" className="btn-primary" onClick={copyHtml}>
+        <button
+          type="button"
+          className="btn-primary"
+          title="Copy a live map of your circle and its areas as HTML, to paste into an HTML or embed block on your site"
+          onClick={copyHtml}
+        >
           Copy HTML
         </button>
-        <button type="button" onClick={saveHtml}>
+        <button
+          type="button"
+          title="Save the live map as an HTML file, to upload to your site and show in an iframe"
+          onClick={saveHtml}
+        >
           Download HTML
         </button>
       </div>

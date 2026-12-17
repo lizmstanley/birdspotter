@@ -218,10 +218,15 @@ export function CircleMap({
           <div className="card">
             <h2>Area Links for CBC Scout</h2>
             <p className="muted">
-              Every area&apos;s CBC Scout link in one place, to print, download, or copy into an email to your counters.
+              Every area&apos;s CBC Scout link in one place, to show as QR codes on your screen, download, or copy into an email to your counters.
             </p>
             <div className="row-actions">
-              <button type="button" className="btn-primary" onClick={onShareAreaLinks}>
+              <button
+                type="button"
+                className="btn-primary"
+                title="Open every area's CBC Scout link, to show QR codes, download a CSV file, or copy the links"
+                onClick={onShareAreaLinks}
+              >
                 Share area links
               </button>
             </div>
@@ -243,6 +248,7 @@ export function CircleMap({
                   fetchedAt: ebird.fetchedAt,
                 }
           }
+          hasKey={Boolean(ebirdApiKey)}
           inat={
             ebird.inatFetchedAt === null ? null : { sightings: ebird.inatSightings, fetchedAt: ebird.inatFetchedAt }
           }
