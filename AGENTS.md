@@ -182,9 +182,9 @@ Other workflows:
 
 ## Dependabot
 
-- `dependabot.yml` runs weekly with a cooldown. npm groups minor and patch updates as `react`, `maplibre`, `turf`, `lint`, `build`, and security fixes as `security`; each npm major version update gets its own PR.
+- `dependabot.yml` runs weekly with a cooldown. npm groups minor and patch updates as `react`, `maplibre`, `turf`, `lint`, `build`, all `@electric-sql/*` updates as `electric-sql` (pglite-socket depends on pglite, so they move together), and security fixes as `security`; each other npm major version update gets its own PR.
 - birding-core repeats its `maplibre-gl` peer as a dev dependency, because Dependabot rewrites a peer only next to a matching dev dependency.
-- A `maplibre-gl` bump also sets `WEBSITE_MAP_MAPLIBRE_VERSION` in the manager's `components/map/websiteMap.ts`, the version the website map loads from jsDelivr. Its test fails until the two match.
+- The website map in the manager's `components/map/websiteMap.ts` loads MapLibre from jsDelivr at the manager's `maplibre-gl` version, read from its `package.json`. Keep that pin exact: a range breaks the jsDelivr URL, and its test fails.
 - Actions updates, majors too, come as one `actions` PR.
 
 ## Releases

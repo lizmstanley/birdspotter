@@ -29,6 +29,9 @@ updates:
       maplibre:
         patterns: [maplibre-gl]
         update-types: [minor, patch]
+      # pglite-socket depends on pglite, so a lone bump of either installs two pglite copies whose types clash.
+      electric-sql:
+        patterns: ['@electric-sql/*']
       turf:
         patterns: ['@turf/*']
         update-types: [minor, patch]

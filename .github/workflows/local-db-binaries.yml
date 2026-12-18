@@ -11,7 +11,6 @@ on:
       - scripts/smoke-local-db-binary.ts
       - .github/workflows/local-db-binaries.yml
       - .bun-version
-      - package-lock.json
   workflow_call:
     inputs:
       tag:
