@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type * as MapLibre from 'maplibre-gl';
 import {
-  WEBSITE_MAP_MAPLIBRE_VERSION,
   buildWebsiteMapConfig,
   buildWebsiteMapHtml,
   ebirdAsOfText,
@@ -102,10 +101,11 @@ describe('buildWebsiteMapHtml', () => {
     const manifest = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as {
       dependencies: Record<string, string>;
     };
-    assert.equal(WEBSITE_MAP_MAPLIBRE_VERSION, manifest.dependencies['maplibre-gl']);
+    const pin = manifest.dependencies['maplibre-gl'];
+    assert.match(pin, /^\d+\.\d+\.\d+$/, 'jsDelivr needs an exact version, not a range');
     const html = buildWebsiteMapHtml(INPUT);
-    assert.match(html, /maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.mjs'/);
-    assert.match(html, /maplibre-gl@6\.20\.0\/dist\/maplibre-gl\.css"/);
+    assert.ok(html.includes(`maplibre-gl@${pin}/dist/maplibre-gl.mjs'`));
+    assert.ok(html.includes(`maplibre-gl@${pin}/dist/maplibre-gl.css"`));
   });
 
   test('keeps a name that closes a script tag inside the script', () => {

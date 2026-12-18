@@ -1,4 +1,5 @@
 import type * as MapLibre from 'maplibre-gl';
+import managerManifest from '../../../package.json' with { type: 'json' };
 import { BASEMAP_STYLE_URL } from '@birdspotter/birding-core/basemap.ts';
 import {
   EBIRD_SITE_URL,
@@ -19,9 +20,8 @@ import { buildAreaFeatures } from './areaFeatures.ts';
 import { areaDisplayName, escapeHtml } from './mapText.ts';
 import type { AreaBoundaryItem } from './types.ts';
 
-/** Must equal the manager's `maplibre-gl` pin, so the map on a website draws as the app's does. */
-export const WEBSITE_MAP_MAPLIBRE_VERSION = '6.20.0';
-const MAPLIBRE_CDN_URL = `https://cdn.jsdelivr.net/npm/maplibre-gl@${WEBSITE_MAP_MAPLIBRE_VERSION}/dist`;
+/** At the manager's `maplibre-gl` pin, so the map on a website draws as the app's does. */
+const MAPLIBRE_CDN_URL = `https://cdn.jsdelivr.net/npm/maplibre-gl@${managerManifest.dependencies['maplibre-gl']}/dist`;
 
 /** The eBird data loaded on the manager's map, written into the website map as it is now. */
 export interface WebsiteMapEbird {
