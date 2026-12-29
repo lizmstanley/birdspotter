@@ -467,6 +467,10 @@ button {
   padding-left: var(--birding-space-5);
 }
 
+.birding-key-steps > li {
+  margin-bottom: var(--birding-space-4);
+}
+
 .birding-key-steps > li::marker {
   font-weight: var(--birding-font-weight-strong);
 }

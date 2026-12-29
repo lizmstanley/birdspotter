@@ -111,7 +111,8 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
           Terms of Use
         </a>
-        . If the form is blank after you sign in, open the link again. The key shows up right away. Copy it, then tap{' '}
+        . If the form is blank after you sign in, open the link again. After you press{' '}
+        <strong>Submit Request</strong>, the key shows up right away. Copy it, then tap{' '}
         <strong>Paste key</strong> where {appName} asks for it, or paste it into the box and tap <strong>Save
         key</strong>. {appName} checks the key with eBird before saving it. If eBird can&apos;t answer, such as with
         no signal, it saves the key and says it could not check it yet.

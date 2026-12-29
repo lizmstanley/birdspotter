@@ -114,7 +114,8 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave, onDraftChange 
             <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
               Terms of Use
             </a>
-            . If the form is blank, or you don&apos;t see it, come back here and press the button again.
+            . If the form is blank, or you don&apos;t see it, come back here and press{' '}
+            <strong>Get your free eBird key</strong> again.
           </p>
         </li>
         <li>
