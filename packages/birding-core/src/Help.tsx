@@ -102,16 +102,17 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
 
       <h2>The eBird key</h2>
       <p>
-        {appName} uses your own free eBird API key. Sign in to eBird and request one on the{' '}
+        {appName} uses your own free eBird API key. Request one on the{' '}
         <a href={ebirdKeyRequestUrl(appName)} target="_blank" rel="noreferrer">
           eBird API key request page
         </a>
-        . The form is already filled in for you. All you have to do is press <strong>Submit Request</strong>, which
-        accepts eBird&apos;s{' '}
+        . Sign in there, on eBird&apos;s website, even if you are signed in to the eBird app. The form is already
+        filled in for you. All you have to do is press <strong>Submit Request</strong>, which accepts eBird&apos;s{' '}
         <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
           Terms of Use
         </a>
-        . If the form is blank after you sign in, open the link again. The key shows up right away. Copy it, then tap{' '}
+        . If the form is blank after you sign in, open the link again. After you press{' '}
+        <strong>Submit Request</strong>, the key shows up right away. Copy it, then tap{' '}
         <strong>Paste key</strong> where {appName} asks for it, or paste it into the box and tap <strong>Save
         key</strong>. {appName} checks the key with eBird before saving it. If eBird can&apos;t answer, such as with
         no signal, it saves the key and says it could not check it yet.

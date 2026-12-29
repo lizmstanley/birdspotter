@@ -12,7 +12,7 @@ export function BirdspotterHelp() {
       </p>
       <p>
         Without a key, the map shows iNaturalist sightings as purple dots, and <strong>Sightings</strong> lists them
-        under a box that says what a key adds, with <strong>Add eBird key</strong> and <strong>Get a free key</strong>.{' '}
+        under a box that says what a key adds, with <strong>Add eBird key</strong>, which shows how to get one.{' '}
         <strong>Hotspots</strong> shows the same box. It stays until you save a key. To add or change the key any time,
         open the menu and tap <strong>eBird key</strong>. The phone keeps a note that you have left the first screen, so it
         does not show again.

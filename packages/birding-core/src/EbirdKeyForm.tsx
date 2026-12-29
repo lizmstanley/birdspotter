@@ -91,25 +91,36 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave, onDraftChange 
   return (
     <form className="birding-key" onSubmit={handleSubmit}>
       <p>
-        {appName} uses your own free eBird key. It takes about a minute to get. The key stays on this {device} and is
-        sent only to eBird.
+        To show eBird sightings, {appName} needs a free key from eBird. A key is a short code that lets {appName} look
+        up birds for you. It takes about a minute to get, and you do it once. The key stays on this {device} and is sent
+        only to eBird.
       </p>
       <ol className="birding-key-steps">
         <li>
+          <strong>Sign in on eBird&apos;s website.</strong>
+          <p>
+            This button opens it. Sign in there even if you already use the eBird app, because the website can&apos;t see
+            the app&apos;s sign-in. No account? Create a free one there.
+          </p>
           <a className="birding-key-get birding-button-primary" href={ebirdKeyRequestUrl(appName)} target="_blank" rel="noreferrer">
             Get your free eBird key
           </a>
+        </li>
+        <li>
+          <strong>Press Submit Request.</strong>
           <p>
-            Sign in or create a free eBird account. The form is already filled in for you.{' '}
-            <strong>All you have to do is press Submit Request</strong>, then copy the key eBird shows.
-          </p>
-          <p>
-            Submitting accepts eBird&apos;s{' '}
+            eBird shows a form that is already filled in. You don&apos;t need to change anything. Submitting accepts
+            eBird&apos;s{' '}
             <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
               Terms of Use
             </a>
-            . If the form is blank after you sign in, come back here and use the button again.
+            . If the form is blank, or you don&apos;t see it, come back here and press{' '}
+            <strong>Get your free eBird key</strong> again.
           </p>
+        </li>
+        <li>
+          <strong>Copy the key eBird shows you.</strong>
+          <p>It is a short code of letters and numbers. Then come back to {appName}.</p>
         </li>
         <li>
           <label htmlFor="ebird-key">Put your key here</label>
