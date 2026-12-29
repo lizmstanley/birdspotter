@@ -6,6 +6,7 @@ import {
   PLACE_SEARCH_CREDIT,
   type DataCredit,
 } from '@birdspotter/birding-core/dataCredits.ts';
+import { EBIRD_TERMS_URL } from '@birdspotter/birding-core/ebird.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import type { CbcDb } from '../db/cbcDb';
 import type { DataStore } from '../services/dataStore';
@@ -123,7 +124,7 @@ export function HelpPage({ ebirdApiKey, onSaveEbirdKey, dataStore, db, confirm }
             sightings for up to 6 hours, so they stay fresh. CBC Scout checks for new sightings
             more often (see section 4). Bird data comes from{' '}
             <a href="https://ebird.org" target="_blank" rel="noreferrer">eBird.org</a> under the{' '}
-            <a href="https://www.birds.cornell.edu/home/ebird-api-terms-of-use/" target="_blank" rel="noreferrer">
+            <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
               eBird API Terms of Use
             </a>
             .

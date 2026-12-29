@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { canReadClipboard, readClipboardText } from './clipboard.ts';
-import { checkEbirdKey, EBIRD_KEY_REQUEST_URL, isSendableEbirdKey, UNSENDABLE_KEY_TEXT } from './ebird.ts';
+import {
+  checkEbirdKey,
+  EBIRD_TERMS_URL,
+  ebirdKeyRequestUrl,
+  isSendableEbirdKey,
+  UNSENDABLE_KEY_TEXT,
+} from './ebird.ts';
 
 const REJECTED_KEY_TEXT = "eBird didn't accept that key. Copy the key again from eBird and put it here.";
 
@@ -90,10 +96,20 @@ export function EbirdKeyForm({ appName, device, savedKey, onSave, onDraftChange 
       </p>
       <ol className="birding-key-steps">
         <li>
-          <a className="birding-key-get birding-button-primary" href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
+          <a className="birding-key-get birding-button-primary" href={ebirdKeyRequestUrl(appName)} target="_blank" rel="noreferrer">
             Get your free eBird key
           </a>
-          <p>Sign in or create a free eBird account, then copy the key eBird shows.</p>
+          <p>
+            Sign in or create a free eBird account. The form is already filled in for you.{' '}
+            <strong>All you have to do is press Submit Request</strong>, then copy the key eBird shows.
+          </p>
+          <p>
+            Submitting accepts eBird&apos;s{' '}
+            <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
+              Terms of Use
+            </a>
+            . If the form is blank after you sign in, come back here and use the button again.
+          </p>
         </li>
         <li>
           <label htmlFor="ebird-key">Put your key here</label>

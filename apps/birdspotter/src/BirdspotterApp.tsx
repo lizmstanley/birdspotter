@@ -4,7 +4,7 @@ import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
 import { BirdingMap, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
-import { EBIRD_KEY_REQUEST_URL } from '@birdspotter/birding-core/ebird.ts';
+import { ebirdKeyRequestUrl } from '@birdspotter/birding-core/ebird.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { EbirdKeyNeeded, EbirdKeyNeededPanel } from '@birdspotter/birding-core/EbirdKeyNeeded.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
@@ -199,7 +199,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
 
   const openKeyScreen = () => setScreen('ebird-key');
   const getKeyLink = (
-    <a href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
+    <a href={ebirdKeyRequestUrl(BIRDSPOTTER.name)} target="_blank" rel="noreferrer">
       Get a free key
     </a>
   );

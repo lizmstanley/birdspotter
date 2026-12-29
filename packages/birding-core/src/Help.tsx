@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DistanceUnit } from './distanceUnit.ts';
-import { EBIRD_KEY_REQUEST_URL } from './ebird.ts';
+import { EBIRD_TERMS_URL, ebirdKeyRequestUrl } from './ebird.ts';
 import { AppleInstallStepsList } from './InstallBanner.tsx';
 import { allowLocationSteps } from './locationHelp.ts';
 
@@ -103,12 +103,18 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
       <h2>The eBird key</h2>
       <p>
         {appName} uses your own free eBird API key. Sign in to eBird and request one on the{' '}
-        <a href={EBIRD_KEY_REQUEST_URL} target="_blank" rel="noreferrer">
+        <a href={ebirdKeyRequestUrl(appName)} target="_blank" rel="noreferrer">
           eBird API key request page
         </a>
-        . It shows up right away. Copy it, then tap <strong>Paste key</strong> where {appName} asks for it, or paste
-        it into the box and tap <strong>Save key</strong>. {appName} checks the key with eBird before saving it. If
-        eBird can&apos;t answer, such as with no signal, it saves the key and says it could not check it yet.
+        . The form is already filled in for you. All you have to do is press <strong>Submit Request</strong>, which
+        accepts eBird&apos;s{' '}
+        <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
+          Terms of Use
+        </a>
+        . If the form is blank after you sign in, open the link again. The key shows up right away. Copy it, then tap{' '}
+        <strong>Paste key</strong> where {appName} asks for it, or paste it into the box and tap <strong>Save
+        key</strong>. {appName} checks the key with eBird before saving it. If eBird can&apos;t answer, such as with
+        no signal, it saves the key and says it could not check it yet.
       </p>
       <p>
         To change it later, open the menu and tap <strong>eBird key</strong>. If eBird rejects the key, the lists
@@ -149,8 +155,9 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
         the key, the places to search, the days back, and any species whose places you open to eBird, the place to
         search and the days back to iNaturalist unless its sightings are hidden, and map views to OpenFreeMap for the
         map. GitHub, which hosts the site, sends {appName}&apos;s files. {appSends && `${appSends} `}
-        Each of them sees your phone&apos;s IP address. Nothing goes to any other server. The directions button, checklist links, and
-        observation links open Apple Maps, Google Maps, eBird, or iNaturalist only when tapped.
+        Each of them sees your phone&apos;s IP address. Nothing goes to any other server. The directions button, checklist links,
+        observation links, and eBird&apos;s Terms of Use link open Apple Maps, Google Maps, eBird, iNaturalist, or the
+        Cornell Lab only when tapped.
       </p>
       <p>
         <a href={privacyUrl} target="_blank" rel="noreferrer">
