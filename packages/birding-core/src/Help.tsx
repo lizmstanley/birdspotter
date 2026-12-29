@@ -102,12 +102,12 @@ export function Help({ appName, privacyUrl, distanceUnit, appSends, noSignalNote
 
       <h2>The eBird key</h2>
       <p>
-        {appName} uses your own free eBird API key. Sign in to eBird and request one on the{' '}
+        {appName} uses your own free eBird API key. Request one on the{' '}
         <a href={ebirdKeyRequestUrl(appName)} target="_blank" rel="noreferrer">
           eBird API key request page
         </a>
-        . The form is already filled in for you. All you have to do is press <strong>Submit Request</strong>, which
-        accepts eBird&apos;s{' '}
+        . Sign in there, on eBird&apos;s website, even if you are signed in to the eBird app. The form is already
+        filled in for you. All you have to do is press <strong>Submit Request</strong>, which accepts eBird&apos;s{' '}
         <a href={EBIRD_TERMS_URL} target="_blank" rel="noreferrer">
           Terms of Use
         </a>

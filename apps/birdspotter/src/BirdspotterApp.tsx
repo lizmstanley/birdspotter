@@ -4,7 +4,6 @@ import { About } from '@birdspotter/birding-core/About.tsx';
 import { BirdingBar, BirdingScreen } from '@birdspotter/birding-core/BirdingBar.tsx';
 import { BirdingMap, type ReadyMap } from '@birdspotter/birding-core/BirdingMap.tsx';
 import { localeDistanceUnit } from '@birdspotter/birding-core/distanceUnit.ts';
-import { ebirdKeyRequestUrl } from '@birdspotter/birding-core/ebird.ts';
 import { EbirdKeyForm } from '@birdspotter/birding-core/EbirdKeyForm.tsx';
 import { EbirdKeyNeeded, EbirdKeyNeededPanel } from '@birdspotter/birding-core/EbirdKeyNeeded.tsx';
 import { Help } from '@birdspotter/birding-core/Help.tsx';
@@ -198,15 +197,9 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
   }
 
   const openKeyScreen = () => setScreen('ebird-key');
-  const getKeyLink = (
-    <a href={ebirdKeyRequestUrl(BIRDSPOTTER.name)} target="_blank" rel="noreferrer">
-      Get a free key
-    </a>
-  );
   const keyPrompt = sightingsKeyPrompt(ebirdApiKey !== '', settings.isInatShown);
   const sightingsKeyNeeded = keyPrompt && (
     <EbirdKeyNeeded text={keyPrompt.text} onAddKey={openKeyScreen}>
-      {getKeyLink}
       {keyPrompt.isInatOffered && (
         <button type="button" onClick={() => changeSettings({ ...settings, isInatShown: true })}>
           Show iNaturalist sightings
@@ -299,9 +292,7 @@ export function BirdspotterApp({ installPrompt, storage }: BirdspotterAppProps) 
               />
             )}
             {panel === 'hotspots' && !ebirdApiKey && (
-              <EbirdKeyNeededPanel text={HOTSPOTS_KEY_TEXT} onAddKey={openKeyScreen}>
-                {getKeyLink}
-              </EbirdKeyNeededPanel>
+              <EbirdKeyNeededPanel text={HOTSPOTS_KEY_TEXT} onAddKey={openKeyScreen} />
             )}
             {panel === 'hotspots' && ebirdApiKey && (
               <SuggestionsPanel
