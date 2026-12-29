@@ -58,7 +58,7 @@ Hover over a recent sighting to see the species, count, place, and date, with a 
 In the web app, you set the key once, on the **Help & API Keys** tab. It isn't on the map page, and it isn't per circle: one key works for every circle and for scouting. CBC Scout and Birdspotter ask for the key on their own screens. See [Add an eBird key](#add-an-ebird-key).
 
 1. In the app, open the **Help & API Keys** tab.
-2. Click **Get your free eBird key**. It opens eBird's key page at [ebird.org/api/keygen](https://ebird.org/api/keygen). Sign in or create a free eBird account, and copy the key eBird shows.
+2. Click **Get your free eBird key**. It opens eBird's key page at [ebird.org/api/keygen](https://ebird.org/api/keygen). Sign in or create a free eBird account. The form is already filled in for you. All you have to do is press **Submit Request**, which accepts eBird's [Terms of Use](https://www.birds.cornell.edu/home/ebird-api-terms-of-use/), and copy the key eBird shows. If the form is blank after you sign in, click the button again.
 3. Back in the app, click **Paste key**, or paste the key into the box and click **Save key**. The app checks the key with eBird before saving it. A key eBird turns down stays in the box with a message. If eBird can't answer, the app saves the key and says it could not check it yet.
 4. Go to **Map**, pick how many days back you want, and click **Load Hotspots & Sightings**.
 

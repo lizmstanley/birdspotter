@@ -14,7 +14,8 @@ import {
 import { FETCH_TIMEOUT_MS, isRecord } from './http.ts';
 
 export const EBIRD_SITE_URL = 'https://ebird.org';
-export const EBIRD_KEY_REQUEST_URL = 'https://ebird.org/api/keygen';
+export const EBIRD_TERMS_URL = 'https://www.birds.cornell.edu/home/ebird-api-terms-of-use/';
+const EBIRD_KEY_REQUEST_URL = 'https://ebird.org/api/keygen';
 
 const EBIRD_KEY_REJECTED_STATUS = 403;
 
@@ -22,6 +23,19 @@ export type { EbirdHotspot, EbirdObservation };
 
 /** How long eBird data is shown with a signal, so the sightings shown stay fresh. */
 export const EBIRD_DATA_LIFETIME_MS = 6 * 60 * 60 * 1000;
+
+/** eBird's key request form, filled in from the address. The names and values are that form's own fields. */
+export function ebirdKeyRequestUrl(appName: string): string {
+  const fields = new URLSearchParams([
+    ['title', appName],
+    ['description', `Personal use of ${appName}, a free web app, to see recent eBird sightings and hotspots.`],
+    ['projectType', 'General'],
+    ['useCases', 'web'],
+    ['useCases', 'personal'],
+    ['acceptTermsOfUse', 'true'],
+  ]);
+  return `${EBIRD_KEY_REQUEST_URL}?${fields}`;
+}
 
 export function buildCirclePolygon(lng: number, lat: number, radiusMiles: number) {
   return circle([lng, lat], radiusMiles, {

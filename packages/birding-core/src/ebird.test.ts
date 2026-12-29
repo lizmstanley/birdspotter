@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   checkEbirdKey,
   ebirdChecklistUrl,
+  ebirdKeyRequestUrl,
   fetchHotspotsInCircle,
   fetchRecentNotableSightingsInCircle,
   fetchRecentSightingsAtPlace,
@@ -718,6 +719,19 @@ test('the sightings at one place are saved, and the saved copy is shown with no 
 });
 
 const DELAWARE_COUNTY = { code: 'US-DE-001', name: 'Kent' };
+
+test('the key request link fills in each field of the eBird form, with the app named', () => {
+  const url = new URL(ebirdKeyRequestUrl('Birds & Co'));
+  assert.equal(url.origin + url.pathname, 'https://ebird.org/api/keygen');
+  assert.deepEqual([...url.searchParams], [
+    ['title', 'Birds & Co'],
+    ['description', 'Personal use of Birds & Co, a free web app, to see recent eBird sightings and hotspots.'],
+    ['projectType', 'General'],
+    ['useCases', 'web'],
+    ['useCases', 'personal'],
+    ['acceptTermsOfUse', 'true'],
+  ]);
+});
 
 test('a key eBird answers for is accepted, sent trimmed, and checked with eBird every time', async (t) => {
   const fetchMock = t.mock.method(globalThis, 'fetch', respondWith([DELAWARE_COUNTY]));
