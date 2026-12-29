@@ -725,12 +725,16 @@ test('the key request link fills in each field of the eBird form, with the app n
   assert.equal(url.origin + url.pathname, 'https://ebird.org/api/keygen');
   assert.deepEqual([...url.searchParams], [
     ['title', 'Birds & Co'],
-    ['description', 'Personal use of Birds & Co, a free web app, to see recent eBird sightings and hotspots.'],
+    ['description', 'Personal use of Birds & Co, a free web app, to see recent eBird reports and hotspots.'],
     ['projectType', 'General'],
     ['useCases', 'web'],
     ['useCases', 'personal'],
     ['acceptTermsOfUse', 'true'],
   ]);
+});
+
+test('the key request link leaves out the word that makes eBird fail for a signed-out person', () => {
+  assert.doesNotMatch(ebirdKeyRequestUrl('Birdspotter'), /sightings/i);
 });
 
 test('a key eBird answers for is accepted, sent trimmed, and checked with eBird every time', async (t) => {
