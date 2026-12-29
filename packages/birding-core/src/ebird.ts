@@ -24,11 +24,14 @@ export type { EbirdHotspot, EbirdObservation };
 /** How long eBird data is shown with a signal, so the sightings shown stay fresh. */
 export const EBIRD_DATA_LIFETIME_MS = 6 * 60 * 60 * 1000;
 
-/** eBird's key request form, filled in from the address. The names and values are that form's own fields. */
+/**
+ * eBird's key request form, filled in from the address. The names and values are that form's own fields.
+ * Keep the word "sightings" out of it: eBird then skips its sign-in page and shows a signed-out person an error.
+ */
 export function ebirdKeyRequestUrl(appName: string): string {
   const fields = new URLSearchParams([
     ['title', appName],
-    ['description', `Personal use of ${appName}, a free web app, to see recent eBird sightings and hotspots.`],
+    ['description', `Personal use of ${appName}, a free web app, to see recent eBird reports and hotspots.`],
     ['projectType', 'General'],
     ['useCases', 'web'],
     ['useCases', 'personal'],
