@@ -122,7 +122,7 @@ export function AppHeader({
             Rename
           </button>
         )}
-        {activeCircle && savedCircles.length > 1 && (
+        {activeCircle && (
           <button
             type="button"
             title="Permanently delete this circle and all its people, areas, notes, and map outlines from this browser"
