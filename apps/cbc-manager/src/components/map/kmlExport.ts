@@ -33,11 +33,15 @@ export interface MapKmlInput {
   readonly notableSightings: readonly WithArea<EbirdObservation>[];
 }
 
+export type OnxKmlInput = Pick<MapKmlInput, 'title' | 'circle' | 'areas' | 'places' | 'notCountedAreaCodes'>;
+
 const CIRCLE_STYLE_ID = 'circle';
 const HOTSPOT_STYLE_ID = 'hotspot';
 const SIGHTING_STYLE_ID = 'sighting';
 const NOTABLE_STYLE_ID = 'notable';
 const PLACE_STYLE_ID = 'place';
+const CIRCLE_STYLE = `<Style id="${CIRCLE_STYLE_ID}"><LineStyle><color>${toKmlColor('#1d4ed8', 1)}</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`;
+const PLACE_COLOR_STYLE = `<Style id="${PLACE_STYLE_ID}"><IconStyle><color>${toKmlColor('#0f766e', 1)}</color></IconStyle></Style>`;
 const EBIRD_CREDIT_HTML = `<p>Data from <a href="${EBIRD_SITE_URL}">eBird.org</a></p>`;
 
 /** @returns `#rrggbb` with an opacity as KML's `aabbggrr` */
@@ -103,12 +107,15 @@ function circleFolder(circle: KmlCircle | null): string {
   ]);
 }
 
+type AreaFeature = ReturnType<typeof buildAreaFeatures>[number];
+
+function areaStyle({ id, properties: p }: AreaFeature): string {
+  return `<Style id="area-${id}"><LineStyle><color>${toKmlColor(p.strokeColor, 1)}</color><width>${p.lineWidth}</width></LineStyle><PolyStyle><color>${toKmlColor(p.fillColor, p.fillOpacity)}</color></PolyStyle></Style>`;
+}
+
 function areasKml(areas: readonly AreaBoundaryItem[], notCountedAreaCodes: readonly string[]) {
   const features = buildAreaFeatures(areas, notCountedAreaCodes);
-  const styles = features.map(
-    ({ id, properties: p }) =>
-      `<Style id="area-${id}"><LineStyle><color>${toKmlColor(p.strokeColor, 1)}</color><width>${p.lineWidth}</width></LineStyle><PolyStyle><color>${toKmlColor(p.fillColor, p.fillOpacity)}</color></PolyStyle></Style>`
-  );
+  const styles = features.map(areaStyle);
   const placemarks = features.map(({ id, properties: p, geometry }) =>
     placemark(
       areaDisplayName(p.code),
@@ -118,6 +125,10 @@ function areasKml(areas: readonly AreaBoundaryItem[], notCountedAreaCodes: reado
     )
   );
   return { styles, folder: folder('Areas', placemarks) };
+}
+
+function placesFolder(places: readonly AreaBoundaryItem[]): string {
+  return folder('Places', places.map((p) => placemark(p.label ?? p.code, PLACE_STYLE_ID, geometryKml(p.boundary_geojson))));
 }
 
 function areaLineHtml(area: string | null, hasAreas: boolean): string {
@@ -155,12 +166,21 @@ function notableSightingPlacemark(s: WithArea<EbirdObservation>, hasAreas: boole
   return placemark(s.comName, NOTABLE_STYLE_ID, pointKml(s.lng, s.lat), description);
 }
 
+function kmlDocument(title: string, content: string): string {
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    `<name>${escapeHtml(title)}</name>${content}` +
+    '</Document></kml>\n'
+  );
+}
+
 /** @returns a KML document of the given circle, areas, hotspots, and notable and recent sightings, one folder per layer */
 export function buildMapKml(input: MapKmlInput): string {
   const hasAreas = input.areas.length > 0;
   const areas = areasKml(input.areas, input.notCountedAreaCodes);
   const styles = [
-    `<Style id="${CIRCLE_STYLE_ID}"><LineStyle><color>${toKmlColor('#1d4ed8', 1)}</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`,
+    CIRCLE_STYLE,
     iconStyle(HOTSPOT_STYLE_ID, toKmlColor('#059669', 1), 'https://maps.google.com/mapfiles/kml/shapes/binoculars.png'),
     iconStyle(SIGHTING_STYLE_ID, toKmlColor('#d97706', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
     iconStyle(NOTABLE_STYLE_ID, toKmlColor('#dc2626', 1), 'https://maps.google.com/mapfiles/kml/shapes/birds.png'),
@@ -170,28 +190,55 @@ export function buildMapKml(input: MapKmlInput): string {
   const body = [
     circleFolder(input.circle),
     areas.folder,
-    folder('Places', input.places.map((p) => placemark(p.label ?? p.code, PLACE_STYLE_ID, geometryKml(p.boundary_geojson)))),
+    placesFolder(input.places),
     folder('eBird Hotspots', input.hotspots.map((h) => hotspotPlacemark(h, hasAreas))),
     folder('Notable eBird Sightings', input.notableSightings.map((s) => notableSightingPlacemark(s, hasAreas))),
     folder('Recent eBird Sightings', input.sightings.map((s) => sightingPlacemark(s, hasAreas))),
   ].join('');
   const hasEbirdData = input.hotspots.length + input.notableSightings.length + input.sightings.length > 0;
   const credit = hasEbirdData ? `<description>${escapeHtml(EBIRD_CREDIT_HTML)}</description>` : '';
-  return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
-    `<name>${escapeHtml(input.title)}</name>${credit}${styles.join('')}${body}` +
-    '</Document></kml>\n'
+  return kmlDocument(input.title, `${credit}${styles.join('')}${body}`);
+}
+
+/** onX's import help doesn't mention MultiGeometry, so each part of a MultiPolygon becomes its own polygon. */
+function singleGeometries(geometry: GeoJsonGeometry): GeoJsonGeometry[] {
+  if (geometry.type !== 'MultiPolygon') return [geometry];
+  return (geometry.coordinates as Position[][][]).map((coordinates) => ({ type: 'Polygon', coordinates }));
+}
+
+/**
+ * An imported outline of the whole circle is left out when the circle itself is exported, so onX doesn't get it twice.
+ * @returns a KML document of the circle, areas, and places, with no HTML descriptions or web icons, for onX Hunt's Web Map import
+ */
+export function buildOnxKml(input: OnxKmlInput): string {
+  const features = buildAreaFeatures(input.areas, input.notCountedAreaCodes).filter(
+    ({ properties: p }) => !(input.circle && p.isOuter)
   );
+  const areaPlacemarks = features.flatMap(({ id, properties: p, geometry }) =>
+    singleGeometries(geometry).map((single) =>
+      placemark(p.label && p.label !== p.code ? p.label : areaDisplayName(p.code), `area-${id}`, geometryKml(single))
+    )
+  );
+  const styles = [CIRCLE_STYLE, PLACE_COLOR_STYLE, ...features.map(areaStyle)].join('');
+  const body = [circleFolder(input.circle), folder('Areas', areaPlacemarks), placesFolder(input.places)].join('');
+  return kmlDocument(input.title, `${styles}${body}`);
 }
 
 /** Builds the map's KML and saves it as `<circle code>-map-<today>.kml`. */
 export function downloadMapKml(circleCode: string, input: MapKmlInput) {
-  const kml = buildMapKml(input);
+  downloadKml(circleCode, 'map', buildMapKml(input));
+}
+
+/** Builds the onX Hunt KML and saves it as `<circle code>-onx-hunt-<today>.kml`. */
+export function downloadOnxKml(circleCode: string, input: OnxKmlInput) {
+  downloadKml(circleCode, 'onx-hunt', buildOnxKml(input));
+}
+
+function downloadKml(circleCode: string, kind: 'map' | 'onx-hunt', kml: string) {
   const url = URL.createObjectURL(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${circleCode.replace(/[^A-Za-z0-9_-]+/g, '-')}-map-${isoDay(new Date())}.kml`;
+  link.download = `${circleCode.replace(/[^A-Za-z0-9_-]+/g, '-')}-${kind}-${isoDay(new Date())}.kml`;
   link.click();
   URL.revokeObjectURL(url);
 }
