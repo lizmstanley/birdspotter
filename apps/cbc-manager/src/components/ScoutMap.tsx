@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import { EbirdControls } from './map/EbirdControls';
 import { HotspotsTable, SightingsTable } from './map/EbirdTables';
-import { downloadMapKml } from './map/kmlExport';
+import { downloadMapKml, downloadOnxKml } from './map/kmlExport';
 import { LayerLegend } from './map/LayerLegend';
 import { ScoutPanel } from './map/ScoutPanel';
 import type { ScoutedCircleDraft } from './map/types';
@@ -114,6 +114,17 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
     });
   }
 
+  function exportOnxKml() {
+    if (!target) return;
+    downloadOnxKml(target.code, {
+      title: `${target.code} — ${target.name}`,
+      circle: { lat: target.lat, lng: target.lng, radiusMiles: CBC_CIRCLE_RADIUS_MILES },
+      areas: [],
+      places: [],
+      notCountedAreaCodes: [],
+    });
+  }
+
   return (
     <div className="stack">
       <ScoutPanel scouting={scouting} onSaveScoutedCircle={onSaveScoutedCircle} />
@@ -150,15 +161,24 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
             />
           )}
 
-          <button
-            type="button"
-            className="toolbar-end"
-            disabled={!target}
-            title="Download the scouted circle, with the eBird hotspots and sightings turned on below, as a KML file for Google Earth or My Maps"
-            onClick={exportKml}
-          >
-            Export Map as KML
-          </button>
+          <div className="toolbar-group toolbar-end">
+            <button
+              type="button"
+              disabled={!target}
+              title="Download the scouted circle, with the eBird hotspots and sightings turned on below, as a KML file for Google Earth or My Maps"
+              onClick={exportKml}
+            >
+              Export Map as KML
+            </button>
+            <button
+              type="button"
+              disabled={!target}
+              title="Download the scouted circle as a KML file for onX Hunt. Import it on the onX Hunt Web Map; the phone app can't open KML."
+              onClick={exportOnxKml}
+            >
+              Export for onX Hunt
+            </button>
+          </div>
         </div>
 
         <LayerLegend
