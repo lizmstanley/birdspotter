@@ -84,7 +84,7 @@ export function useCircleActions(
     confirm({
       title: `Delete Circle ${target.code} — ${target.name}?`,
       message:
-        'Deleting this circle permanently removes ALL data associated with it from your local browser database.',
+        'Deleting this circle permanently removes ALL data associated with it from your local browser database. If Auto-Save is on, its file is rewritten without this circle.',
       details: [
         'All participants, emails, and multi-year assignment history for this circle',
         'All areas, notes, and active restrictions',
@@ -97,6 +97,7 @@ export function useCircleActions(
         attempt(async () => {
           await db.removeFavoriteCircle(target.code);
           await reload();
+          navigation.afterSwitch();
           flash(`Removed ${target.code} from My Circles.`);
         }),
     });
