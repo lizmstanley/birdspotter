@@ -17,7 +17,6 @@ export function buildMapGeoJson(shapes: MapShapes): string {
   const circleFeatures = circle
     ? [
         feature(
-          // The import reads a leading number as an area code, so "15-mile circle" would overwrite area 15.
           `Count circle (${circle.radiusMiles * 2}-mile)`,
           buildCirclePolygon(circle.lng, circle.lat, circle.radiusMiles).geometry as GeoJsonGeometry
         ),
