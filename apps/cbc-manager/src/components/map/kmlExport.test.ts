@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMapKml, buildOnxKml, toKmlColor, type MapKmlInput } from './kmlExport.ts';
+import { buildMapKml, toKmlColor, type MapKmlInput } from './kmlExport.ts';
 
 const EMPTY: MapKmlInput = {
   title: 'MNBL — Test Circle',
@@ -160,50 +160,4 @@ test('a document with eBird places credits eBird.org in its description, and one
     /<Document><name>[^<]*<\/name><description>&lt;p&gt;Data from &lt;a href=&quot;https:\/\/ebird\.org&quot;&gt;eBird\.org&lt;\/a&gt;&lt;\/p&gt;<\/description>/
   );
   assert.doesNotMatch(buildMapKml(EMPTY), /<Document><name>[^<]*<\/name><description>/);
-});
-
-test('the onX export splits a multipolygon area into one named polygon per part', () => {
-  const near = [[0, 0], [1, 0], [1, 1], [0, 0]];
-  const far = [[5, 5], [6, 5], [6, 6], [5, 5]];
-  const kml = buildOnxKml({
-    ...EMPTY,
-    areas: [{ code: '2', label: '2 - River & Lake', boundary_geojson: { type: 'MultiPolygon', coordinates: [[near], [far]] } }],
-  });
-  assert.equal(kml.includes('<MultiGeometry>'), false);
-  assert.equal(kml.match(/<Placemark><name>2 - River &amp; Lake<\/name><styleUrl>#area-1<\/styleUrl><Polygon>/g)?.length, 2);
-  assert.match(kml, /<Style id="area-1">/);
-  assert.match(kml, /<coordinates>0,0 1,0 1,1 0,0<\/coordinates>/);
-  assert.match(kml, /<coordinates>5,5 6,5 6,6 5,5<\/coordinates>/);
-});
-
-test('the onX export names an area by its code when its label is missing or only the code', () => {
-  const ring = [[0, 0], [1, 0], [1, 1], [0, 0]];
-  const kml = buildOnxKml({ ...EMPTY, areas: [
-    { code: '3', boundary_geojson: { type: 'Polygon', coordinates: [ring] } },
-    { code: '12', label: '12', boundary_geojson: { type: 'Polygon', coordinates: [ring] } },
-  ] });
-  assert.match(kml, /<Placemark><name>Area 3<\/name>/);
-  assert.match(kml, /<Placemark><name>Area 12<\/name>/);
-});
-
-test('the onX export keeps an imported whole-circle outline only when the circle is left out', () => {
-  const ring = [[0, 0], [1, 0], [1, 1], [0, 0]];
-  const areas = [{ code: 'Full CBC 15 mile circle', boundary_geojson: { type: 'Polygon' as const, coordinates: [ring] } }];
-  const circle = { lat: 45, lng: -93, radiusMiles: 7.5 };
-  assert.equal(buildOnxKml({ ...EMPTY, areas, circle }).match(/<Polygon>/g)?.length, 1);
-  assert.equal(buildOnxKml({ ...EMPTY, areas }).match(/<Polygon>/g)?.length, 1);
-});
-
-test('the onX export holds the circle, center, and places, with no descriptions or web icons', () => {
-  const kml = buildOnxKml({
-    ...EMPTY,
-    circle: { lat: 45, lng: -93, radiusMiles: 7.5 },
-    places: [{ code: 'point:Oak Feeder', label: 'Oak Feeder', boundary_geojson: { type: 'Point', coordinates: [-93.2, 44.9] } }],
-  });
-  assert.match(kml, /<name>15-mile circle<\/name><styleUrl>#circle<\/styleUrl><Polygon>/);
-  assert.match(kml, /<name>Circle center<\/name>.*?<coordinates>-93,45</);
-  assert.match(kml, /<name>Oak Feeder<\/name>.*?<coordinates>-93.2,44.9</);
-  assert.match(kml, /<Style id="place">/);
-  assert.equal(placemarkCount(kml), 3);
-  assert.doesNotMatch(kml, /<description>|<href>/);
 });
