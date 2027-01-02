@@ -58,6 +58,25 @@ test('lines and polygons on the globe keep their coordinates', () => {
   );
 });
 
+test('a whole-circle outline named by its size does not take the code of area 15', () => {
+  const parsed = parseGeoJsonText(
+    featureCollection(
+      feature('15 - West', 'Polygon', SQUARE),
+      feature('15-mile circle', 'Polygon', SQUARE),
+      feature('15 mile circle', 'Polygon', SQUARE)
+    )
+  );
+
+  assert.deepEqual(
+    parsed.map((b) => [b.code, b.isOuterCircle]),
+    [
+      ['15', false],
+      ['15-mile circle', true],
+      ['15 mile circle', true],
+    ]
+  );
+});
+
 test('points and unknown geometry types are skipped', () => {
   const parsed = parseGeoJsonText(
     featureCollection(feature('Parking', 'Point', [-93.3, 44.8]), feature('Odd', 'toString', SQUARE))

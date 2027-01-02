@@ -80,6 +80,8 @@ export function isOuterCircleName(name: string): boolean {
 function extractAreaCode(rawName: string, fallbackIndex: number): string {
   const trimmed = rawName.trim();
   if (!trimmed) return `A${fallbackIndex + 1}`;
+  // A whole-circle outline is not an area, and "15-mile circle" would read as area 15.
+  if (isOuterCircleName(trimmed)) return trimmed.slice(0, 28);
 
   // Match "Area #12", "Area 12", "Sector 4N", "Zone 3E", or leading "12 - Richfield"
   const labeled = trimmed.match(/^(?:area|sector|zone|territory)\s*#?\s*([0-9]{1,2}[A-Za-z]?)\b/i);
