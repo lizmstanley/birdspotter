@@ -3,8 +3,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { CBC_CIRCLE_RADIUS_MILES } from '../services/cbcCircle';
 import { EbirdControls } from './map/EbirdControls';
 import { HotspotsTable, SightingsTable } from './map/EbirdTables';
-import { downloadMapKml, downloadOnxKml } from './map/kmlExport';
+import type { MapKmlInput } from './map/kmlExport';
 import { LayerLegend } from './map/LayerLegend';
+import { MapExportButtons } from './map/MapExportButtons';
 import { ScoutPanel } from './map/ScoutPanel';
 import type { ScoutedCircleDraft } from './map/types';
 import { setCircleSourceData, useCircleLayer } from './map/useCircleLayer';
@@ -100,30 +101,16 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
     showInatSightings,
   });
 
-  function exportKml() {
-    if (!target) return;
-    downloadMapKml(target.code, {
-      title: `${target.code} — ${target.name}`,
-      circle: { lat: target.lat, lng: target.lng, radiusMiles: CBC_CIRCLE_RADIUS_MILES },
-      areas: [],
-      places: [],
-      notCountedAreaCodes: [],
-      hotspots: showHotspots ? hotspotRows : [],
-      sightings: showSightings ? sightingRows : [],
-      notableSightings: showNotableSightings ? notableSightingRows : [],
-    });
-  }
-
-  function exportOnxKml() {
-    if (!target) return;
-    downloadOnxKml(target.code, {
-      title: `${target.code} — ${target.name}`,
-      circle: { lat: target.lat, lng: target.lng, radiusMiles: CBC_CIRCLE_RADIUS_MILES },
-      areas: [],
-      places: [],
-      notCountedAreaCodes: [],
-    });
-  }
+  const shownMap: MapKmlInput | null = target && {
+    title: `${target.code} — ${target.name}`,
+    circle: { lat: target.lat, lng: target.lng, radiusMiles: CBC_CIRCLE_RADIUS_MILES },
+    areas: [],
+    places: [],
+    notCountedAreaCodes: [],
+    hotspots: showHotspots ? hotspotRows : [],
+    sightings: showSightings ? sightingRows : [],
+    notableSightings: showNotableSightings ? notableSightingRows : [],
+  };
 
   return (
     <div className="stack">
@@ -161,24 +148,7 @@ export function ScoutMap({ startLat, startLng, onSaveScoutedCircle, ebirdApiKey 
             />
           )}
 
-          <div className="toolbar-group toolbar-end">
-            <button
-              type="button"
-              disabled={!target}
-              title="Download the scouted circle, with the eBird hotspots and sightings turned on below, as a KML file for Google Earth or My Maps"
-              onClick={exportKml}
-            >
-              Export Map as KML
-            </button>
-            <button
-              type="button"
-              disabled={!target}
-              title="Download the scouted circle as a KML file for onX Hunt. Import it on the onX Hunt Web Map; the phone app can't open KML."
-              onClick={exportOnxKml}
-            >
-              Export for onX Hunt
-            </button>
-          </div>
+          <MapExportButtons circleCode={target?.code ?? ''} map={shownMap} />
         </div>
 
         <LayerLegend

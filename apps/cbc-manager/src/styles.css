@@ -508,10 +508,6 @@ tbody tr:hover {
   color: var(--text-muted);
 }
 
-.toolbar-end {
-  margin-left: auto;
-}
-
 .ebird-bar input {
   flex: 1;
   min-width: 210px;

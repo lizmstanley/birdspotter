@@ -7,8 +7,9 @@ import { AreaImportBar } from './map/AreaImportBar';
 import { excludeNotCounted } from './map/areaFeatures';
 import { EbirdControls } from './map/EbirdControls';
 import { HotspotsTable, SightingsTable } from './map/EbirdTables';
-import { downloadMapKml, downloadOnxKml } from './map/kmlExport';
+import type { MapKmlInput } from './map/kmlExport';
 import { LayerLegend } from './map/LayerLegend';
+import { MapExportButtons } from './map/MapExportButtons';
 import type { AreaBoundaryItem } from './map/types';
 import { useAreaLayer } from './map/useAreaLayer';
 import { useCircleLayer } from './map/useCircleLayer';
@@ -84,28 +85,16 @@ export function CircleMap({
     [ebird.notableSightings, areaOutlines]
   );
 
-  function exportKml() {
-    downloadMapKml(activeCode, {
-      title: `${activeCode} — ${activeName}`,
-      circle: showCircleOverlay ? { lat: centerLat, lng: centerLng, radiusMiles } : null,
-      areas: showAreas ? outlines : [],
-      places: showAreas ? places : [],
-      notCountedAreaCodes,
-      hotspots: showHotspots ? hotspotRows : [],
-      sightings: showSightings ? sightingRows : [],
-      notableSightings: showNotableSightings ? notableSightingRows : [],
-    });
-  }
-
-  function exportOnxKml() {
-    downloadOnxKml(activeCode, {
-      title: `${activeCode} — ${activeName}`,
-      circle: showCircleOverlay ? { lat: centerLat, lng: centerLng, radiusMiles } : null,
-      areas: showAreas ? outlines : [],
-      places: showAreas ? places : [],
-      notCountedAreaCodes,
-    });
-  }
+  const shownMap: MapKmlInput = {
+    title: `${activeCode} — ${activeName}`,
+    circle: showCircleOverlay ? { lat: centerLat, lng: centerLng, radiusMiles } : null,
+    areas: showAreas ? outlines : [],
+    places: showAreas ? places : [],
+    notCountedAreaCodes,
+    hotspots: showHotspots ? hotspotRows : [],
+    sightings: showSightings ? sightingRows : [],
+    notableSightings: showNotableSightings ? notableSightingRows : [],
+  };
 
   const { containerRef, mapRef, markerRef, mapReady } = useMapInstance({
     centerLat,
@@ -189,23 +178,7 @@ export function CircleMap({
             onClearBoundaries={onClearBoundaries}
           />
 
-          <div className="toolbar-group toolbar-end">
-            <button
-              type="button"
-              title="Download the layers turned on below, with eBird hotspots and sightings, as a KML file for Google Earth or My Maps"
-              onClick={exportKml}
-            >
-              Export Map as KML
-            </button>
-            <button
-              type="button"
-              disabled={!showCircleOverlay && !(showAreas && areaBoundaries.length > 0)}
-              title="Download the circle, areas, and places turned on below as a KML file for onX Hunt. Import it on the onX Hunt Web Map; the phone app can't open KML."
-              onClick={exportOnxKml}
-            >
-              Export for onX Hunt
-            </button>
-          </div>
+          <MapExportButtons circleCode={activeCode} map={shownMap} />
         </div>
 
         <LayerLegend
